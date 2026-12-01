@@ -11,6 +11,7 @@ import { trainedDateSet, cardioCounts } from './trained-days.js';
 import { getExcusedDay, listExcusedDays } from './excused-days.js';
 import { zoneFor } from './user-zone.js';
 import { readSettingRaw } from './secret-settings.js';
+import { linkRowNames } from './exercise-names.js';
 
 /**
  * Server-side scheduler — runs every 15 minutes.
@@ -241,6 +242,9 @@ async function _processUser(userId) {
       const workouts = userId
         ? db.prepare('SELECT date, exercises, duration_min FROM workout_log WHERE user_id = ? AND deleted_at IS NULL').all(userId)
         : db.prepare('SELECT date, exercises, duration_min FROM workout_log WHERE deleted_at IS NULL').all();
+      // Name-only exercises (#171) count as their library exercise.
+      for (const w of workouts) { try { w.exercises = JSON.parse(w.exercises || '[]'); } catch { w.exercises = []; } }
+      linkRowNames(workouts, userId);
       const cardioOn = cardioCounts(userId);
       const cardio = cardioOn
         ? db.prepare(`SELECT date FROM cardio_log WHERE ${userId ? 'user_id = ?' : 'user_id IS NULL'}`).all(...(userId ? [userId] : []))

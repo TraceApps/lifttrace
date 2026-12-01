@@ -49,7 +49,7 @@ test('the defaults are the app\'s own defaults for those settings', () => {
 
 test('the Diary, Trace and the server plan through it', () => {
   const diary = read('../src/routes/Diary.svelte');
-  assert.match(diary, /import \{ buildPlannedExercises \} from '\.\.\/lib\/planned-workout\.js';/);
+  assert.match(diary, /import \{ buildPlannedExercises, linkByName \} from '\.\.\/lib\/planned-workout\.js';/);
   const load = diary.slice(diary.indexOf('async function loadTemplate('), diary.indexOf('// ── Load from prescription'));
   assert.match(load, /const withWarmups = buildPlannedExercises\(exs, \{\s*planWeek,\s*lastSets: \(ex, i\) => lastAll\[i\],\s*autoWarmups: \$autoGenerateWarmups,\s*weightUnit: \$weightUnit,\s*\}\);/);
   assert.match(load, /exercises: withFreshIds\(withWarmups\),/);

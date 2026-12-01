@@ -13,6 +13,7 @@ import db from '../../../db.js';
 import { setVolume, isTimedSet, isRepSet, setKind } from '../../volume.js';
 import { DATE_RE, resolveDateRange, toolResult, toolError, validateDateRange } from '../_util.js';
 import { foldText } from '../../search-text.js';
+import { linkRowNames } from '../../exercise-names.js';
 
 /**
  * Core lookup, shared by the MCP tool below and the public REST API
@@ -55,10 +56,11 @@ export function getExerciseProgressCore(userId, { exercise_name, start, end } = 
     `SELECT * FROM workout_log WHERE user_id = ? AND ${conditions.join(' AND ')} ORDER BY date ASC`
   ).all(...params);
 
+  for (const row of rows) row.exercises = JSON.parse(row.exercises || '[]');
+  linkRowNames(rows, userId); // name-only exercises (#171)
   const progress = [];
   for (const row of rows) {
-    const exercises = JSON.parse(row.exercises || '[]');
-    const ex = exercises.find(e => e.exercise_id === exercise.id);
+    const ex = row.exercises.find(e => Number(e?.exercise_id) === Number(exercise.id));
     if (!ex) continue;
     // Same split as GET /api/stats/progress (issue #89): timed sets report
     // the longest hold whatever the load; rep sets still need weight.
