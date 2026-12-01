@@ -535,11 +535,21 @@
     // change so toggling reminders off cancels them immediately.
     try {
       const { scheduleNativeReminders, rescheduleRemindersSoon } = await import('./lib/notifications.js');
-      await scheduleNativeReminders();
+      // Not waited for: it asks the server, and the sign-in check after it
+      // shouldn't wait on that (#169).
+      scheduleNativeReminders();
       // Which days they fire on follows your training (reminder-plan.js):
-      // set again when it changes here, by a sync, from the watch, and each
-      // time the app comes back (a new day: the resume listeners above).
-      for (const ev of ['lt:training-changed', 'lt:sync-complete', 'lt:watch-saved']) window.addEventListener(ev, rescheduleRemindersSoon);
+      // set again when it changes here, from the watch, each time the app
+      // comes back (a new day: the resume listeners above), and after a sync
+      // that brought something. A sync with nothing new still does every
+      // half hour, for cardio logged elsewhere, which pulls don't carry (#169).
+      for (const ev of ['lt:training-changed', 'lt:watch-saved']) window.addEventListener(ev, rescheduleRemindersSoon);
+      let _remindersSyncedAt = Date.now();
+      window.addEventListener('lt:sync-complete', (e) => {
+        if (!e.detail?.changed && Date.now() - _remindersSyncedAt < 30 * 60 * 1000) return;
+        _remindersSyncedAt = Date.now();
+        rescheduleRemindersSoon();
+      });
       window.addEventListener('wl:setting', e => {
         const k = e.detail?.key || '';
         // The weekly summary reminder is scheduled from weeklySummaryDay and
