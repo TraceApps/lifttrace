@@ -2,7 +2,8 @@
   import { closeOnBack } from '../lib/back-stack.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { withFreshIds } from '../lib/workout-uuid.js';
-  import { buildPlannedExercises } from '../lib/planned-workout.js';
+  import { buildPlannedExercises, linkByName } from '../lib/planned-workout.js';
+  import { foldText } from '../lib/search-text.js';
   import { push, replace, querystring } from 'svelte-spa-router';
   import { shortcutFromQuery, startWorkoutPlan } from '../lib/app-shortcut.js';
   import { _ } from 'svelte-i18n';
@@ -1365,7 +1366,12 @@
     // enabled: the rule start_program_workout uses on the server too
     // (lib/planned-workout.js, issue #140). Last session's sets, warm-ups
     // included, fetched first for every exercise at once.
-    const exs = template.exercises || [];
+    let exs = template.exercises || [];
+    // A starter program's exercises have names only (#171): linked to the
+    // library's, they find last session and log with their ids.
+    if (exs.some(ex => ex && ex.exercise_id == null && ex.exercise_name)) {
+      try { exs = linkByName(exs, await LtApi.getExercises(), foldText); } catch { /* left by name */ }
+    }
     const lastAll = await Promise.all(exs.map(ex => getLastSets(ex.exercise_id, { withWarmups: true })));
     const withWarmups = buildPlannedExercises(exs, {
       planWeek,

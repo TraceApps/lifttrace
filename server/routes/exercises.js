@@ -3,7 +3,7 @@ import { localizeDataUrl } from '../lib/image-localizer.js';
 import db from '../db.js';
 import { wrap } from '../logger.js';
 import { requireAuth, uid, userMgmtActive } from '../middleware/auth.js';
-import { SOURCES } from '../exercise-sources/index.js';
+import { visibleExercisesSql } from '../lib/exercise-names.js';
 import { canChangeExercise } from '../lib/exercise-owner.js';
 import { exerciseUsable } from '../lib/program-access.js';
 import { foldText } from '../lib/search-text.js';
@@ -28,28 +28,12 @@ router.get('/', wrap((req, res) => {
   if (equipment) { sql += " AND fold(equipment) LIKE ?"; params.push(`%${foldText(equipment)}%`); }
   if (search) { sql += ' AND fold(name) LIKE ?'; params.push(`%${foldText(search)}%`); }
 
-  // Show global + user's own exercises, excluding disabled catalogs
+  // Show global + user's own exercises, excluding disabled catalogs (the
+  // same library a name-only exercise is read against, lib/exercise-names.js).
   const userId = uid(req);
-  if (userId != null) {
-    sql += ' AND (is_global = 1 OR created_by = ?)';
-    params.push(userId);
-  }
-  // Get disabled sources/catalogs for this user
-  const disabledRows = userId
-    ? db.prepare("SELECT key FROM user_settings WHERE user_id = ? AND key LIKE 'catalog_disabled_%' AND value = 'true'").all(userId)
-    : [];
-  if (disabledRows.length > 0) {
-    const sourceIds = new Set(SOURCES.map(s => s.id));
-    const disabledSources = disabledRows.map(r => {
-      const name = r.key.replace('catalog_disabled_', '');
-      // Online sources use their id directly (wger, free-db, exercisedb,
-      // exercisedb-oss); anything else is a custom XLSX import using
-      // 'import:<name>' for the source column.
-      return sourceIds.has(name) ? name : 'import:' + name;
-    });
-    sql += ` AND source NOT IN (${disabledSources.map(() => '?').join(',')})`;
-    params.push(...disabledSources);
-  }
+  const visible = visibleExercisesSql(userId);
+  sql += visible.sql;
+  params.push(...visible.params);
 
   sql += ' ORDER BY name ASC';
   if (limit) { sql += ' LIMIT ?'; params.push(parseInt(limit)); }

@@ -12,6 +12,7 @@ import db from '../../../db.js';
 import { DATE_RE, toolError, toolResult, validateDateRange } from '../_util.js';
 import { isRepSet, setKind, newRecord, accumulateRecord } from '../../volume.js';
 import { includesFolded } from '../../search-text.js';
+import { linkRowNames } from '../../exercise-names.js';
 
 const AMOUNT_FIELD = { time: 'duration_sec', distance: 'distance_m', calories: 'calories' };
 
@@ -61,6 +62,7 @@ export function getRecordsCore(userId, { exercise_name, start, end } = {}) {
     `SELECT * FROM workout_log WHERE deleted_at IS NULL AND ${conditions.join(' AND ')} ORDER BY date ASC`
   ).all(...params);
   for (const r of rows) r.exercises = JSON.parse(r.exercises || '[]');
+  linkRowNames(rows, userId); // name-only exercises (#171)
   const withSets = rows.filter(r => hasCompletedSet(r.exercises));
 
   const records = {}; // exerciseId -> newRecord() shape, see lib/volume.js

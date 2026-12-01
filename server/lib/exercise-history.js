@@ -5,16 +5,20 @@
  * way the Diary's Load Workout reads that route (issue #140).
  */
 import db from '../db.js';
+import { linkRowNames } from './exercise-names.js';
 
 export function exerciseHistory(userId, exerciseId) {
   const rows = userId != null
     ? db.prepare('SELECT * FROM workout_log WHERE user_id = ? AND deleted_at IS NULL ORDER BY date DESC').all(userId)
     : db.prepare('SELECT * FROM workout_log WHERE user_id IS NULL AND deleted_at IS NULL ORDER BY date DESC').all();
 
+  for (const row of rows) row.exercises = JSON.parse(row.exercises || '[]');
+  // Entries logged by name only count as the library's exercise of that name (#171).
+  linkRowNames(rows, userId);
   const history = [];
   for (const row of rows) {
-    const exercises = JSON.parse(row.exercises || '[]');
-    const match = exercises.find(e => e.exercise_id === exerciseId);
+    const exercises = row.exercises;
+    const match = exercises.find(e => Number(e?.exercise_id) === exerciseId);
     if (match) {
       history.push({
         date: row.date, sets: match.sets || [], notes: match.notes,

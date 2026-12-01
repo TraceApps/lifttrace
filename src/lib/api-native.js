@@ -25,6 +25,8 @@ import { normalizeMuscle } from './muscle-groups.js';
 import { getServerUrl } from './platform.js';
 import { newTempId } from './offline-edits.js';
 import { trainedDates, currentStreak, longestStreak, trainedDaysByWeek, weekdayCounts, hasWorkingSet, cleanExcuse, isCalendarDate } from './trained-day.js';
+import { nameIndex, withNameIds } from './planned-workout.js';
+import { foldText } from './search-text.js';
 
 const ME = 1; // single-user id in standalone mode
 
@@ -1067,10 +1069,10 @@ const Workout = {
         WHERE user_id = ? AND deleted_at IS NULL ORDER BY date DESC`,
       [ME]
     );
+    const workouts = await _linkNames(rows.map(r => ({ date: r.date, exercises: _parseJson(r.exercises, []) })));
     const out = [];
-    for (const r of rows) {
-      const exs = _parseJson(r.exercises, []);
-      const hit = exs.find(e => Number(e.exercise_id) === Number(exerciseId));
+    for (const r of workouts) {
+      const hit = r.exercises.find(e => Number(e?.exercise_id) === Number(exerciseId));
       if (hit) out.push({ date: r.date, ...hit });
       if (out.length >= 50) break;
     }
@@ -1236,13 +1238,24 @@ const Cardio = {
   },
 };
 
+// Exercises saved by name only (the starter programs', #171) read as the
+// library exercise of that name, by the rule the server uses
+// (planned-workout.js nameIndex). The library is read only when one is there.
+const _nameOnly = (ex) => ex && typeof ex === 'object' && (ex.exercise_id == null || ex.exercise_id === '') && ex.exercise_name;
+async function _linkNames(workouts) {
+  if (!workouts.some(w => Array.isArray(w.exercises) && w.exercises.some(_nameOnly))) return workouts;
+  const index = nameIndex(await dbQuery(`SELECT id, name, is_global FROM exercises WHERE deleted_at IS NULL`, []), foldText);
+  for (const w of workouts) w.exercises = withNameIds(w.exercises, index, foldText);
+  return workouts;
+}
+
 const Stats = {
   async _allWorkouts() {
     const rows = await dbQuery(
       `SELECT * FROM workout_log WHERE user_id = ? AND deleted_at IS NULL`,
       [ME]
     );
-    return rows.map(_workoutFromRow);
+    return _linkNames(rows.map(_workoutFromRow));
   },
   // Any ticked set: a workout worth reading for volume, records and the
   // rest. Whether its DAY was trained is the shared rule's (_trained).

@@ -90,6 +90,42 @@ export function lastCompletedSession(history, { before } = {}) {
 }
 
 /**
+ * Exercises saved by name only, with no id: the starter programs' (#171),
+ * and every day logged from one before Load Workout linked them. Each such
+ * name stands for one library exercise, the same everywhere that reads a
+ * workout (history, the Last row, Auto-Fill, statistics, records): the one
+ * named the same, case and accents aside (`fold`, foldText), your own before
+ * a catalog's, then the lowest id. `library`: the exercises you see, as
+ * GET /api/exercises lists them.
+ */
+export function nameIndex(library, fold) {
+  const rank = (e) => [e?.is_global ? 1 : 0, Number(e?.id) > 0 ? 0 : 1, Math.abs(Number(e?.id))];
+  const sorted = [...(library || [])].filter(e => e && e.id != null && e.name)
+    .sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  const ids = new Map();
+  for (const e of sorted) {
+    const key = fold(String(e.name).trim());
+    if (key && !ids.has(key)) ids.set(key, Number(e.id));
+  }
+  return ids;
+}
+
+/** `exercises` with each name-only one given its id from `index` (nameIndex); the rest as they were. */
+export function withNameIds(exercises, index, fold) {
+  if (!Array.isArray(exercises)) return exercises;
+  return exercises.map(ex => {
+    if (!ex || typeof ex !== 'object' || (ex.exercise_id != null && ex.exercise_id !== '') || !ex.exercise_name) return ex;
+    const id = index.get(fold(String(ex.exercise_name).trim()));
+    return id == null ? ex : { ...ex, exercise_id: id };
+  });
+}
+
+/** A template's name-only exercises linked to `library` (nameIndex), so a day loaded from it logs the ids. */
+export function linkByName(exercises, library, fold) {
+  return withNameIds(exercises || [], nameIndex(library, fold), fold);
+}
+
+/**
  * Generate a reasonable warm-up progression from a working weight.
  * Classic 5-step ramp: bar x 8, 50% x 5, 70% x 3, 85% x 2, then the working set.
  * Returns only the warm-up sets (up to 4); caller appends working sets.
