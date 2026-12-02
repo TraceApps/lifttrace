@@ -1,4 +1,35 @@
 {
+  "trace_turn": {
+    "printed_only": "The model wrote out a tool step instead of running it, so nothing was done. Try again, or pick a model that supports tools in Settings > AI Assistant.",
+    "printed_some": "Left out a tool step the model wrote as text: it ran nothing.",
+    "count": "{count}",
+    "some_failed": "{count} failed",
+    "failed": "failed"
+  },
+  "trace_steps": {
+    "get_workouts": "Looked at your workouts",
+    "get_workout": "Opened a workout",
+    "get_exercises": "Looked at exercises",
+    "get_exercise": "Opened an exercise",
+    "get_programs": "Looked at programs",
+    "get_program": "Opened a program",
+    "get_active_program": "Looked at your active program",
+    "get_prs": "Looked at your records",
+    "get_body_stats": "Looked at your body stats",
+    "get_progress_photos": "Looked at your progress photos",
+    "get_cardio": "Looked at your cardio",
+    "log_cardio": "Logged cardio",
+    "get_excused_days": "Looked at your excused days",
+    "get_stats_overview": "Looked at your stats",
+    "get_coach_prescription": "Looked at your coach's plan",
+    "log_workout": "Logged a workout",
+    "add_exercise_to_diary": "Added an exercise",
+    "log_set": "Logged a set",
+    "log_body_stat": "Logged a body stat",
+    "start_workout_from_template": "Started a workout",
+    "set_active_program": "Set your active program",
+    "add_coach_prescription": "Added a coach plan"
+  },
   "trace_reply": {
     "stopped_length": "The reply was cut off before the end, so it wasn't used. Try again, or ask for less at once.",
     "stopped_thinking": "The model gave its reasoning but no answer. Try again, or turn its reasoning down.",
