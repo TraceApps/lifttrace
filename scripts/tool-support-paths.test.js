@@ -237,7 +237,7 @@ test('Trace adds the note once per conversation, in words for each setup, and ne
   const trace = readFileSync(new URL('../src/components/ai/Trace.svelte', import.meta.url), 'utf8');
   assert.equal((trace.match(/onToolsUnsupported,\s*\}\);/g) || []).length, 2, 'both the direct call and the server call');
   assert.match(trace, /toolsNote = routed \? 'trace_ai\.tools_unsupported_routed'\s*: hasClientConfig \? 'trace_ai\.tools_unsupported' : 'trace_ai\.tools_unsupported_server';/);
-  assert.match(trace, /messages = \[\.\.\.messages, aMsg\];\s*if \(toolsNote\) messages = toolsNotice\.add\(messages, \$_\(toolsNote\)\);/);
+  assert.match(trace, /messages = \[\.\.\.messages, shown\];\s*if \(toolsNote\) messages = toolsNotice\.add\(messages, \$_\(toolsNote\)\);/);
   assert.match(trace, /messages = \[\];\s*toolsNotice\.reset\(\);/, 'a cleared chat is a new conversation');
   assert.match(trace, /const apiMessages = messages\s*\.filter\(m => m\.role === 'user' \|\| m\.role === 'assistant'\)/, 'the note is never sent to a model');
   assert.match(trace, /\{#if msg\.role === 'note'\}\s*<div class="lb-note" role="status">/);
