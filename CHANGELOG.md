@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Optional Prometheus metrics for HTTP requests** ([#136](https://github.com/TraceApps/lifttrace/issues/136), by @benniemosher). Set `METRICS_ENABLED=true` to serve `/metrics` on its own port (`METRICS_PORT`, default 9464): request count, duration and status per route, named after the OpenTelemetry HTTP conventions so standard Grafana dashboards and alerts work unchanged. Off by default, and never on the app's port.
 - **Defaults for everyone** (from [nutritrace#326](https://github.com/TraceApps/nutritrace/issues/326), thanks @stupleb). An admin can pick the language, date format and time format that anyone who hasn't chosen their own starts with, in Settings > Users > Defaults for Everyone, or set them with `DEFAULT_*` environment variables, which lock them there. Without one, each device's own language and region decide: a British browser starts with day-first dates and the 24-hour clock. A person's own choice always wins, and nothing is written into their settings, so a later change reaches everyone who still hasn't chosen. An account that never picked a date or time format now follows its device's region instead of the US format. The weight unit isn't one: a logged set is a number in the account's unit, so it stays what each account has. Reset to Defaults sets the date and time format to today's defaults.
 
 ### Fixed
