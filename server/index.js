@@ -62,7 +62,7 @@ import { autoSeed }        from './exercise-sources/index.js';
 import { seedPrograms }    from './seed-templates.js';
 import { startScheduler }  from './lib/scheduler.js';
 import { adoptExistingPairings } from './lib/coaching.js';
-import { createMetrics, metricsMiddleware, startMetricsServer } from './lib/metrics.js';
+import { createMetrics, metricsMiddleware, startMetricsServer, metricsEnabled, metricsPort } from './lib/metrics.js';
 
 // Initialise DB (runs schema)
 import db from './db.js';
@@ -186,7 +186,7 @@ router.use((req, res, next) => {
 
 // Optional Prometheus metrics (METRICS_ENABLED=true), served on their own
 // port so they never go through the public app port. See lib/metrics.js.
-const METRICS_ENABLED = process.env.METRICS_ENABLED === 'true';
+const METRICS_ENABLED = metricsEnabled(process.env.METRICS_ENABLED);
 const appMetrics = METRICS_ENABLED ? createMetrics() : null;
 if (appMetrics) router.use(metricsMiddleware(appMetrics));
 
@@ -352,9 +352,8 @@ process.on('uncaughtException', (err) => {
 app.listen(PORT, async () => {
   logger.info(`LiftTrace running on port ${PORT}`);
   if (appMetrics) {
-    const metricsPort = Number(process.env.METRICS_PORT || 9464);
-    startMetricsServer(appMetrics, { port: metricsPort });
-    logger.info(`Metrics on port ${metricsPort} at /metrics`);
+    const port = metricsPort(process.env.METRICS_PORT);
+    startMetricsServer(appMetrics, { port }).once('listening', () => logger.info(`Metrics on port ${port} at /metrics`));
   }
 
   // Pictures stored inline as data URLs become files (lib/img-url-migration.js).

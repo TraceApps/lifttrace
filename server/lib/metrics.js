@@ -18,6 +18,7 @@
  * directly.
  */
 import http from 'node:http';
+import { logger } from '../logger.js';
 
 // OpenTelemetry's default buckets for http.server.request.duration, in seconds.
 export const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10];
@@ -98,7 +99,28 @@ export function metricsMiddleware(metrics) {
   };
 }
 
-/** Serves GET /metrics on its own port. Returns the http.Server. */
+/**
+ * METRICS_ENABLED read like the server's other switches (MCP_ENABLED,
+ * PUBLIC_API_ENABLED): 1, true, yes or on.
+ */
+export function metricsEnabled(v) {
+  return ['1', 'true', 'yes', 'on'].includes(String(v ?? '').trim().toLowerCase());
+}
+
+/** METRICS_PORT as a port, or 9464 (with a warning when something else was set). */
+export function metricsPort(v) {
+  if (v == null || String(v).trim() === '') return 9464;
+  const n = Number(v);
+  if (Number.isInteger(n) && n > 0 && n < 65536) return n;
+  logger.warn(`METRICS_PORT ${JSON.stringify(String(v))} isn't a port; serving metrics on 9464`);
+  return 9464;
+}
+
+/**
+ * Serves GET /metrics on its own port. Returns the http.Server. A port it
+ * can't take (already in use, say) is logged and leaves the app running:
+ * metrics never stop LiftTrace.
+ */
 export function startMetricsServer(metrics, { port = 9464, host = '0.0.0.0' } = {}) {
   const server = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url.split('?')[0] === '/metrics') {
@@ -109,6 +131,7 @@ export function startMetricsServer(metrics, { port = 9464, host = '0.0.0.0' } = 
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not found\n');
   });
+  server.on('error', (err) => logger.warn(`Metrics not served on port ${port}: ${err.message}`));
   server.listen(port, host);
   return server;
 }

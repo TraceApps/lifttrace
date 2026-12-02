@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createMetrics, routeLabel, startMetricsServer, DEFAULT_BUCKETS } from '../server/lib/metrics.js';
+import { createMetrics, routeLabel, startMetricsServer, metricsEnabled, metricsPort, DEFAULT_BUCKETS } from '../server/lib/metrics.js';
 
 const labels = { method: 'GET', route: '/api/workout/:date', status: 200 };
 
@@ -73,7 +73,29 @@ test('the metrics server answers GET /metrics and nothing else', async () => {
 
 test('index.js only turns metrics on with METRICS_ENABLED=true, on a separate port', () => {
   const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
-  assert.match(src, /process\.env\.METRICS_ENABLED === 'true'/);
-  assert.match(src, /startMetricsServer\(appMetrics, \{ port: metricsPort \}\)/);
-  assert.match(src, /process\.env\.METRICS_PORT \|\| 9464/);
+  assert.match(src, /const METRICS_ENABLED = metricsEnabled\(process\.env\.METRICS_ENABLED\);/);
+  assert.match(src, /const port = metricsPort\(process\.env\.METRICS_PORT\);\s*\n\s*startMetricsServer\(appMetrics, \{ port \}\)/);
+});
+
+test('METRICS_ENABLED reads like the other switches', () => {
+  for (const v of ['true', '1', 'yes', 'on', ' TRUE ']) assert.equal(metricsEnabled(v), true, v);
+  for (const v of [undefined, '', 'false', '0', 'no', 'off']) assert.equal(metricsEnabled(v), false, String(v));
+});
+
+test('METRICS_PORT that is not a port falls back to 9464', () => {
+  assert.equal(metricsPort(undefined), 9464);
+  assert.equal(metricsPort(''), 9464);
+  assert.equal(metricsPort('9500'), 9500);
+  for (const v of ['abc', '0', '70000', '12.5', '-1']) assert.equal(metricsPort(v), 9464, v);
+});
+
+test('a metrics port already in use leaves the app running', async () => {
+  const m = createMetrics();
+  const first = startMetricsServer(m, { port: 0, host: '127.0.0.1' });
+  await new Promise((r) => first.once('listening', r));
+  const second = startMetricsServer(m, { port: first.address().port, host: '127.0.0.1' });
+  const err = await new Promise((r) => second.once('error', r));
+  assert.equal(err.code, 'EADDRINUSE');
+  assert.equal(second.listenerCount('error') >= 1, true, 'the error is handled, not thrown');
+  first.close();
 });
