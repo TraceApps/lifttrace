@@ -310,11 +310,16 @@ object WatchUpdate {
      * costs nothing.
      */
     fun confirm(ctx: Context, confirm: Intent, tag: String) {
+        // Not allowed to install apps yet: Android's screen for that sends a
+        // Pixel Watch to the top of Settings. Ours says what to tap and opens
+        // the right page (AllowInstallActivity).
+        val ask = if (ctx.packageManager.canRequestPackageInstalls()) confirm
+            else Intent(ctx, AllowInstallActivity::class.java).putExtra(AllowInstallActivity.EXTRA_TAG, tag)
         if (onScreen) {
-            val shown = runCatching { ctx.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+            val shown = runCatching { ctx.startActivity(Intent(ask).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
             if (shown) return
         }
-        askToInstall(ctx, confirm, tag)
+        askToInstall(ctx, ask, tag)
     }
 
     private fun askToInstall(ctx: Context, confirm: Intent, tag: String) {
