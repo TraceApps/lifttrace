@@ -24,4 +24,6 @@
     <string name="rest_resume">Resume</string>
     <string name="rest_paused">Paused</string>
     <string name="rest_paused_left">Rest paused, %1$s left</string>
+    <string name="allow_updates_title">Allow Updates</string>
+    <string name="allow_updates_text">LiftTrace updates itself from GitHub, and your watch needs to allow that once. On the next screen, tap Install unknown apps, then OK.</string>
 </resources>
