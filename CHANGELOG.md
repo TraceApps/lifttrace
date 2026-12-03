@@ -27,6 +27,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Security
 
 - **Another member's private exercise can't be opened by its number** (an access audit after [cooktrace#110](https://github.com/TraceApps/cooktrace/issues/110)). It now follows the same rule as logging a set: the library, your own, one from your coach or your own history, and, for a coach, ones their clients made or logged. The list of pictures and videos kept for offline use leaves other members' exercises out too.
+- **cross-spawn** 7.1.2 closes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). It only affects Windows, and only the MCP library brings it in, so LiftTrace in Docker was never exposed.
 
 ---
 
