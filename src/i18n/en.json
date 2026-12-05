@@ -1146,6 +1146,7 @@
     },
     "preview_failed": "Preview failed",
     "import_failed": "Import failed",
+    "outcome_unknown": "Could not confirm the import. Check your workout history on the server before retrying.",
     "imported": "Imported {count, plural, one {# workout} other {# workouts}}",
     "reading": "Reading…",
     "choose_file": "Choose {source} {kind} file",
