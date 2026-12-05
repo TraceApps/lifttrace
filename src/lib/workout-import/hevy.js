@@ -7,7 +7,7 @@ import { parseCsv, convertWeight } from './common.js';
  *   duration_seconds,rpe
  *
  * Comma-delimited. One row per set. Start/end times give us workout duration.
- * Weight is ALWAYS kg, distance ALWAYS km. Has superset_id which we preserve.
+ * Weight and distance units follow the CSV header. Has superset_id which we preserve.
  */
 export function parseHevy(csvText, userUnit) {
   const rows = parseCsv(csvText, ',');
@@ -24,8 +24,10 @@ export function parseHevy(csvText, userUnit) {
     setIndex:      'set_index',
     setType:       'set_type',
     weightKg:      'weight_kg',
+    weightLbs:     'weight_lbs',
     reps:          'reps',
     distanceKm:    'distance_km',
+    distanceMiles: 'distance_miles',
     durationSec:   'duration_seconds',
     rpe:           'rpe',
   };
@@ -45,7 +47,14 @@ export function parseHevy(csvText, userUnit) {
     const exName = row[f.exercise] || '';
     if (!exName) continue;
 
-    const weight = convertWeight(row[f.weightKg] || '0', 'kg', userUnit);
+    // A blank metric cell has no value to prefer. The CSV parser returns
+    // strings, so an explicitly entered '0' is still authoritative.
+    const metricWeight = Boolean(row[f.weightKg]);
+    const weight = convertWeight(
+      row[metricWeight ? f.weightKg : f.weightLbs] || '0',
+      metricWeight ? 'kg' : 'lbs',
+      userUnit,
+    );
     const reps = parseInt(row[f.reps] || '0', 10) || 0;
     // Timed set (issue #89): Hevy exports holds with duration_seconds and no
     // reps. Previously read and discarded, so they arrived as empty sets.
@@ -53,8 +62,10 @@ export function parseHevy(csvText, userUnit) {
     const timed = durationSec > 0 && reps === 0;
     // Distance set (issue #119): rows, runs, sleds and carries come with
     // distance_km and no reps. A duration beside it (a timed run) is kept.
-    const km = parseFloat(row[f.distanceKm] || '0') || 0;
-    const distanceM = km > 0 && reps === 0 ? Math.round(km * 1000 * 1000) / 1000 : 0;
+    const metricDistance = Boolean(row[f.distanceKm]);
+    const distance = parseFloat(row[metricDistance ? f.distanceKm : f.distanceMiles] || '0') || 0;
+    const meters = distance * (metricDistance ? 1000 : 1609.344);
+    const distanceM = meters > 0 && reps === 0 ? Math.round(meters * 1000) / 1000 : 0;
     const rpe = parseFloat(row[f.rpe] || '') || null;
     const setType = (row[f.setType] || 'normal').toLowerCase();
     const exerciseNotes = row[f.exerciseNotes] || '';
