@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Offline CSV imports no longer skip or replace differently named workouts logged on the same day.
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-03 (pre-release)

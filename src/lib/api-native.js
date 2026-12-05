@@ -12,6 +12,7 @@
  */
 
 import {
+  dbExec,
   dbQuery,
   dbRun,
   enqueueSync,
@@ -1957,13 +1958,23 @@ async function handle(method, path, body, query) {
           else unmatched.set(ex.sourceName, (unmatched.get(ex.sourceName) || 0) + 1);
         }
       }
-      const dates = workouts.map(w => w.date);
-      const dateSet = new Set(dates);
-      const existingRows = await dbQuery(
-        `SELECT date FROM workout_log WHERE user_id = ? AND deleted_at IS NULL AND date IN (${dates.map(() => '?').join(',') || "''"})`,
-        [ME, ...dates]
-      );
-      const dupeDates = new Set(existingRows.map(r => r.date).filter(d => dateSet.has(d)));
+      // Preview and commit use the same date + name key as the server.
+      const dates = [...new Set(workouts.map(w => w.date))];
+      const namesByDate = new Map();
+      // Batch placeholders to keep large CSVs below SQLite's parameter limit.
+      for (let i = 0; i < dates.length; i += 400) {
+        const batch = dates.slice(i, i + 400);
+        const rows = await dbQuery(
+          `SELECT date, name FROM workout_log
+           WHERE user_id = ? AND deleted_at IS NULL AND date IN (${batch.map(() => '?').join(',')})`,
+          [ME, ...batch]
+        );
+        for (const row of rows) {
+          if (!namesByDate.has(row.date)) namesByDate.set(row.date, new Set());
+          namesByDate.get(row.date).add(row.name);
+        }
+      }
+      const duplicateCount = workouts.filter(w => namesByDate.get(w.date)?.has(w.name || 'Imported')).length;
       return {
         workouts: workouts.length,
         sets: totalSets,
@@ -1973,7 +1984,7 @@ async function handle(method, path, body, query) {
           .sort((a, b) => b[1] - a[1])
           .slice(0, 40)
           .map(([name, count]) => ({ name, count })),
-        duplicateDates: dupeDates.size,
+        duplicateDates: duplicateCount,
         dateRange: { from: workouts[0].date, to: workouts[workouts.length - 1].date },
       };
     }
@@ -1983,18 +1994,18 @@ async function handle(method, path, body, query) {
       const dupeMode = String(body.get('onDuplicate') || '') === 'replace' ? 'replace' : 'skip';
       let imported = 0, skipped = 0, replaced = 0;
       for (const w of workouts) {
+        const name = w.name || 'Imported';
         const existing = (await dbQuery(
-          `SELECT id FROM workout_log WHERE user_id = ? AND date = ? AND deleted_at IS NULL`,
-          [ME, w.date]
+          `SELECT id, session_seq FROM workout_log
+           WHERE user_id = ? AND date = ? AND name = ? AND deleted_at IS NULL
+           ORDER BY session_seq, id LIMIT 1`,
+          [ME, w.date, name]
         ))[0];
-        if (existing) {
-          if (dupeMode === 'skip') { skipped++; continue; }
-          await dbRun(
-            `UPDATE workout_log SET deleted_at = ?, sync_state = 'pending' WHERE id = ?`,
-            [_now(), existing.id]
-          );
-          replaced++;
-        }
+        if (existing && dupeMode === 'skip') { skipped++; continue; }
+        const sessionSeq = existing ? existing.session_seq : (await dbQuery(
+          `SELECT COALESCE(MAX(session_seq), -1) + 1 AS n FROM workout_log WHERE user_id = ? AND date = ?`,
+          [ME, w.date]
+        ))[0].n;
         const exerciseRows = w.exercises.map(ex => {
           const match = matchExercise(ex.sourceName, library);
           return {
@@ -2006,12 +2017,24 @@ async function handle(method, path, body, query) {
             ...(ex.set_type ? { set_type: ex.set_type } : {}),
           };
         });
-        await dbRun(
-          `INSERT INTO workout_log (user_id, date, name, notes, duration_min, exercises, completed, created_at, updated_at, sync_state)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, 'pending')`,
-          [ME, w.date, w.name || 'Imported', w.notes || null, w.duration_min || null,
-           JSON.stringify(exerciseRows), _now(), _now()]
-        );
+        const now = _now();
+        const insert = {
+          statement: `INSERT INTO workout_log
+            (user_id, date, name, notes, duration_min, exercises, completed, session_seq, created_at, updated_at, sync_state)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'pending')`,
+          values: [ME, w.date, name, w.notes || null, w.duration_min || null,
+            JSON.stringify(exerciseRows), sessionSeq, now, now],
+        };
+        if (existing) {
+          // Keep the old id as a sync tombstone only when the replacement succeeds.
+          await dbExec([{
+            statement: `UPDATE workout_log SET deleted_at = ?, sync_state = 'pending' WHERE id = ?`,
+            values: [now, existing.id],
+          }, insert]);
+          replaced++;
+        } else {
+          await dbRun(insert.statement, insert.values);
+        }
         imported++;
       }
       return { imported, skipped, replaced };
