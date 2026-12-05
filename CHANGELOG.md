@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The plate calculator now shows the unloaded difference for weights above the bar that cannot fit the smallest available plate pair.
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-03 (pre-release)
