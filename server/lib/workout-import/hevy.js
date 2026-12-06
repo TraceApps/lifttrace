@@ -133,8 +133,22 @@ export function parseHevy(csvText, userUnit) {
   return out;
 }
 
+// US-locale Hevy exports put the month first and use a 12-hour clock.
+function _normalizeHevyTimestamp(raw) {
+  const us = raw.match(/^([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
+  if (!us) return raw;
+  const [, month, day, year, hour, minute, period] = us;
+  const monthIndex = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(month.toLowerCase());
+  if (monthIndex < 0 || Number(year) < 1000 || Number(day) < 1 ||
+      Number(day) > new Date(Date.UTC(Number(year), monthIndex + 1, 0)).getUTCDate() ||
+      Number(hour) < 1 || Number(hour) > 12 || Number(minute) > 59) return raw;
+  const hour24 = Number(hour) % 12 + (period.toUpperCase() === 'PM' ? 12 : 0);
+  return `${day} ${month} ${year}, ${hour24}:${minute}`;
+}
+
 // "01 Aug 2024, 18:23" -> "2024-08-01"
 function _parseHevyDate(raw) {
+  raw = _normalizeHevyTimestamp(raw);
   const months = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
   const m = raw.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
   if (!m) {
@@ -157,6 +171,7 @@ function _hevyDurationMin(start, end) {
 }
 
 function _parseHevyDateTime(raw) {
+  raw = _normalizeHevyTimestamp(raw);
   const m = raw.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})/);
   if (!m) return null;
   const months = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
