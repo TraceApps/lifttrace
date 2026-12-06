@@ -1850,8 +1850,10 @@
     }
     // Pause timer + persist elapsed
     let finalDuration = $todayLog?.duration_min || 0;
+    let finishedTimer = null;
     if ($timerState && $timerState.date === $currentDate) {
       if (!$timerState.paused) pauseTimer();
+      finishedTimer = $timerState;
       finalDuration = Math.round($timerMs / 60000 * 10) / 10;
     }
     const saved = await saveWorkout($currentDate, {
@@ -1859,10 +1861,9 @@
       duration_min: finalDuration,
       completed: 1,
     });
-    // Workout's done — clear the running timer so the pill disappears
-    // instead of staying around offering a misleading "Resume". Final
-    // elapsed has already been captured into duration_min above.
-    resetTimer();
+    // Only clear the timer that supplied this workout's duration. Another
+    // timer may have started or synced while the save was pending.
+    if (finishedTimer && $timerState === finishedTimer) resetTimer();
     // Kill any rest still counting down.
     stopRest(false);
     // Not when the server says it was finished already: the watch finished

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Finishing a workout no longer clears a timer from a different date or one started while the workout was saving.
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-03 (pre-release)
