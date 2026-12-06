@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Workout imports no longer appear to succeed after a connection drops.** The connected phone app does not queue workout files for later; if the save reply is lost, it asks you to check workout history on the server before retrying.
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-03 (pre-release)
