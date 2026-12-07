@@ -113,6 +113,9 @@
           : data.error || $_('settings_workout_import.import_failed');
         throw new Error(message);
       }
+      if (!Number.isSafeInteger(data?.imported) || data.imported < 0) {
+        throw new Error($_('settings_workout_import.outcome_unknown'));
+      }
       importResult = data;
       showSuccess($_('settings_workout_import.imported', { values: { count: data.imported } }));
     } catch(e) { showError(e.message); }

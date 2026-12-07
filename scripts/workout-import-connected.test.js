@@ -111,38 +111,86 @@ test('unrelated connected writes still queue', async () => {
 const importView = readFileSync(new URL('../src/components/settings/SettingsWorkoutImport.svelte', import.meta.url), 'utf8');
 const runCommitSource = importView.slice(importView.indexOf('  async function runCommit()'), importView.indexOf('  function resetImport()'));
 
-async function runCommitWith(reply) {
+async function runCommitWith(reply, { duplicateDates = 0, replace = false } = {}) {
   const messages = [];
+  const requests = [];
+  const prompts = [];
+  const successCounts = [];
   const scope = {
     FormData,
     importFile: new Blob(['exercise,sets\nSquat,1']),
-    importPreview: { duplicateDates: 0 },
+    importPreview: { duplicateDates },
     importSource: 'hevy',
     importBusy: false,
     importResult: null,
-    $_: key => key,
-    fetch: async () => reply,
+    $_: (key, options) => {
+      if (key === 'settings_workout_import.imported') successCounts.push(options.values.count);
+      return key;
+    },
+    confirmDialog: async options => { prompts.push(options); return replace; },
+    fetch: async (url, init) => { requests.push({ url, ...init }); return reply; },
     showError: message => messages.push(['error', message]),
     showSuccess: message => messages.push(['success', message]),
   };
   await vm.runInNewContext(runCommitSource + '\nrunCommit()', scope);
   assert.equal(scope.importBusy, false);
-  return messages;
+  return { messages, requests, prompts, successCounts, importResult: scope.importResult };
 }
 
 test('success headers with an unreadable body warn to check history, not retry blindly', async () => {
   const brokenBody = new ReadableStream({
     start(controller) { controller.error(new TypeError('connection closed')); },
   });
-  assert.deepEqual(await runCommitWith(new Response(brokenBody, { status: 200 })),
-    [['error', 'settings_workout_import.outcome_unknown']]);
+  const { messages } = await runCommitWith(new Response(brokenBody, { status: 200 }));
+  assert.deepEqual(messages, [['error', 'settings_workout_import.outcome_unknown']]);
 });
 
 test('a fetch-rejection outcome code, a received error and a successful import show distinct messages', async () => {
-  assert.deepEqual(await runCommitWith(Response.json({ code: 'workout_import_outcome_unknown' }, { status: 503 })),
-    [['error', 'settings_workout_import.outcome_unknown']]);
-  assert.deepEqual(await runCommitWith(Response.json({ error: 'invalid file' }, { status: 400 })),
-    [['error', 'invalid file']]);
-  assert.deepEqual(await runCommitWith(Response.json({ imported: 1 })),
-    [['success', 'settings_workout_import.imported']]);
+  const lost = await runCommitWith(Response.json({ code: 'workout_import_outcome_unknown' }, { status: 503 }));
+  assert.deepEqual(lost.messages, [['error', 'settings_workout_import.outcome_unknown']]);
+  const bad = await runCommitWith(Response.json({ error: 'invalid file' }, { status: 400 }));
+  assert.deepEqual(bad.messages, [['error', 'invalid file']]);
+  const ok = await runCommitWith(Response.json({ imported: 1 }));
+  assert.deepEqual(ok.messages, [['success', 'settings_workout_import.imported']]);
+});
+
+for (const [name, payload] of [
+  ['missing count', {}],
+  ['string count', { imported: '1' }],
+  ['null response', null],
+]) {
+  test(`a successful response with ${name} does not confirm an import`, async () => {
+    const { messages, requests, importResult } = await runCommitWith(Response.json(payload));
+    assert.deepEqual(messages, [['error', 'settings_workout_import.outcome_unknown']]);
+    assert.equal(importResult, null);
+    assert.equal(requests.length, 1);
+  });
+}
+
+test('skipping duplicate workouts may legitimately import zero', async () => {
+  const data = { imported: 0, skipped: 2, replaced: 0 };
+  const { messages, requests, prompts, successCounts, importResult } = await runCommitWith(
+    Response.json(data), { duplicateDates: 2 },
+  );
+  assert.equal(prompts.length, 1);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/api/workout-import/commit');
+  assert.equal(requests[0].method, 'POST');
+  assert.equal(requests[0].body.get('onDuplicate'), 'skip');
+  assert.deepEqual(messages, [['success', 'settings_workout_import.imported']]);
+  assert.deepEqual(successCounts, [0]);
+  assert.deepEqual(importResult, data);
+});
+
+test('choosing to replace duplicate workouts still sends replace', async () => {
+  const data = { imported: 2, skipped: 0, replaced: 2 };
+  const { messages, requests, prompts, successCounts, importResult } = await runCommitWith(
+    Response.json(data), { duplicateDates: 2, replace: true },
+  );
+  assert.equal(prompts.length, 1);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.get('onDuplicate'), 'replace');
+  assert.deepEqual(messages, [['success', 'settings_workout_import.imported']]);
+  assert.deepEqual(successCounts, [2]);
+  assert.deepEqual(importResult, data);
 });
