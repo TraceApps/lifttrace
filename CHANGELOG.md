@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Finishing a workout no longer clears a timer from a different date or one started while the workout was saving.
+- **Hevy exports from the website, and in any language, import** ([#174](https://github.com/TraceApps/lifttrace/issues/174), thanks @fatman00). Only the date the Hevy app writes in English was read, so a file exported from Hevy's website ("Oct 28, 2026, 6:04 PM") or from the app in another language ("13 Okt. 2026") said No workouts found in file. Every date Hevy writes now reads, weights and distances exported in pounds and miles come in converted instead of as 0, and a workout note with a line break no longer splits the file. Strong and FitNotes files with a line break inside a quoted note import correctly too. A file whose dates can't be read says so.
 
 ---
 
