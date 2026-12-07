@@ -34,7 +34,13 @@ register('data:text/javascript,' + encodeURIComponent(`
 
 const { ensureExerciseUuids } = await import('../src/lib/workout-uuid.js');
 const { mergeExercises, changedUuidsOf } = await import('../server/lib/workout-merge.js');
-const DAY = '2026-10-07';
+// Days a few back from today: Trace asks before writing more than 60 days
+// back (ai-date-guard), so fixed dates stopped passing once they aged.
+const _local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return _local(d); };
+const DAY = daysAgo(3);
+const DAY_BEFORE = daysAgo(4);
+const DAY_AFTER_NEXT = daysAgo(1);
 let rows = [];
 // The program the user follows, in its third week.
 let program = { id: 1, is_active: true, current_week: 3, duration_weeks: 6 };
@@ -168,7 +174,7 @@ test('the by-date tools write into the workout open in the Diary', async () => {
 
 test("with the Diary on another date, or nothing open, a date's first workout is used as before", async () => {
   day();
-  open('2026-10-06', 2);
+  open(DAY_BEFORE, 2);
   await runTool('add_exercise_to_diary', { exercise_name: 'Dips', date: DAY });
   assert.deepEqual(names(1), ['Hip Opener', 'Dips']);
   assert.ok(!requests.some(r => r.path.includes('?id=')), 'no workout named');
@@ -180,21 +186,21 @@ test("with the Diary on another date, or nothing open, a date's first workout is
 
 test('the open workout deleted elsewhere: the date\'s first, and the deleted one stays deleted', async () => {
   day();
-  rows[1].deleted_at = '2026-10-07 19:00:00';
+  rows[1].deleted_at = `${DAY} 19:00:00`;
   open(DAY, 2);
   await runTool('add_exercise_to_diary', { exercise_name: 'Dips', date: DAY });
   assert.deepEqual(names(1), ['Hip Opener', 'Dips']);
   assert.deepEqual(names(2), ['Bench Press']);
-  assert.equal(rows[1].deleted_at, '2026-10-07 19:00:00');
+  assert.equal(rows[1].deleted_at, `${DAY} 19:00:00`);
 });
 
 test('a day with no workout yet gets a new one', async () => {
   day();
-  open('2026-10-09', null);
-  const out = await runTool('add_exercise_to_diary', { exercise_name: 'Dips', date: '2026-10-09' });
+  open(DAY_AFTER_NEXT, null);
+  const out = await runTool('add_exercise_to_diary', { exercise_name: 'Dips', date: DAY_AFTER_NEXT });
   assert.equal(requests.find(r => r.method === 'PUT').id, undefined);
-  assert.ok(rows.some(r => r.id === out.workout_id && r.date === '2026-10-09'));
-  assert.equal(get(store.currentDate), '2026-10-09', 'the tools never move the Diary');
+  assert.ok(rows.some(r => r.id === out.workout_id && r.date === DAY_AFTER_NEXT));
+  assert.equal(get(store.currentDate), DAY_AFTER_NEXT, 'the tools never move the Diary');
 });
 
 test('a template loaded while the open workout is under way becomes a new workout of the day', async () => {
@@ -414,10 +420,10 @@ test('what the Diary did change still goes up', () => {
 
 test("what Trace saves carries its exercises' and sets' ids, so the Diary's next save of it can't make a second copy", async () => {
   for (const [tool, args] of [
-    ['add_exercise_to_diary', { exercise_name: 'Dips', date: '2026-10-09' }],
+    ['add_exercise_to_diary', { exercise_name: 'Dips', date: DAY_AFTER_NEXT }],
     ['log_set', { workout_id: 2, exercise_name: 'Bench', weight: 62.5, reps: 8 }],
     ['log_workout', { date: DAY, exercises: [{ name: 'Dips', sets: [{ weight: 0, reps: 10 }] }] }],
-    ['start_workout_from_template', { template_id: 3, date: '2026-10-09' }],
+    ['start_workout_from_template', { template_id: 3, date: DAY_AFTER_NEXT }],
   ]) {
     day();
     open(DAY, 2);
