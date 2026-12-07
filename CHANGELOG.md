@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Clearing distance, heart rate, or notes while editing a cardio session now removes the saved value.
+
 ---
 
 ## [1.5.0-dev03] - 2026-12-03 (pre-release)
