@@ -1,1 +1,9 @@
-{}
+{
+  "trace_turn": {
+    "printed_only": "Das Modell hat einen Tool-Aufruf ausgeschrieben, anstatt ihn auszuführen. Daher wurde keine Aktion durchgeführt. Versuche es erneut oder wähle unter Einstellungen > KI-Assistent ein Modell aus, das Tool-Aufrufe unterstützt.",
+    "printed_some": "Ein vom Modell als Text ausgegebener Tool-Aufruf wurde übersprungen. Es wurde nichts ausgeführt.",
+    "count": "{count}",
+    "some_failed": "{count} ist fehlgeschlagen",
+    "failed": "fehlgeschlagen"
+  }
+}
