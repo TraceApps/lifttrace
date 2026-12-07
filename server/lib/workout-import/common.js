@@ -41,13 +41,50 @@ export function splitCsvLine(line, delim) {
   return out.map(s => s.trim());
 }
 
+/**
+ * Every record of a CSV, its fields trimmed. A quoted field may hold the
+ * delimiter, a doubled quote and line breaks (Hevy's website export keeps a
+ * workout note's line breaks, lifttrace#174), a leading byte-order mark is
+ * dropped, and blank lines are skipped. A quote opens a quoted field only at
+ * the start of one: in the middle (Box Jump 24", 5'10") it is just a quote,
+ * so a stray one can't swallow the rest of the file.
+ */
+export function csvRecords(text, delim) {
+  const s = String(text ?? '').replace(/^\uFEFF/, '');
+  const out = [];
+  let row = [], cur = '', inQuote = false, any = false;
+  const endRow = () => {
+    row.push(cur);
+    if (any) out.push(row.map(f => f.trim()));
+    row = []; cur = ''; any = false;
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQuote) {
+      if (c === '"' && s[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inQuote = false;
+      else if (c === '\r') { if (s[i + 1] !== '\n') cur += '\n'; }
+      else cur += c;
+    } else if (c === '"' && !cur.trim()) { inQuote = true; cur = ''; any = true; }
+    else if (c === delim) { row.push(cur); cur = ''; any = true; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && s[i + 1] === '\n') i++;
+      endRow();
+    } else {
+      cur += c;
+      if (c.trim()) any = true;
+    }
+  }
+  endRow();
+  return out;
+}
+
 /** Parse a CSV with a header row into array of keyed objects. */
 export function parseCsv(text, delim) {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim());
-  if (lines.length === 0) return [];
-  const header = splitCsvLine(lines[0], delim).map(h => h.toLowerCase());
-  return lines.slice(1).map(line => {
-    const cols = splitCsvLine(line, delim);
+  const records = csvRecords(text, delim);
+  if (records.length === 0) return [];
+  const header = records[0].map(h => h.toLowerCase());
+  return records.slice(1).map(cols => {
     const row = {};
     for (let i = 0; i < header.length; i++) row[header[i]] = cols[i] ?? '';
     return row;
