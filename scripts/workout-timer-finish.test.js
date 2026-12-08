@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const diary = readFileSync(new URL('../src/routes/Diary.svelte', import.meta.url), 'utf8');
+const first = diary.indexOf('  async function finishWorkout(');
+const last = diary.indexOf('    // Kill any rest still counting down.', first);
+assert.ok(first !== -1 && last > first);
+const finishPrefix = diary.slice(first, last) + '\n}';
+const date = '2026-12-05';
+const timer = (d = date) => ({ date: d, paused: false });
+
+function fixture(initialTimer) {
+  let finishSave;
+  const pending = new Promise(resolve => { finishSave = resolve; });
+  const calls = [];
+  const state = vm.createContext({
+    isNative: false, isFuture: false,
+    $currentDate: date, $todayLog: { id: 12, duration_min: 12 },
+    $timerState: initialTimer, $timerMs: 25 * 60000,
+    pauseTimer() { calls.push('pause'); state.$timerState = { ...state.$timerState, paused: true }; },
+    resetTimer() { calls.push('reset'); state.$timerState = null; },
+    saveWorkout(d, w) { calls.push(['save', d, w.id, w.duration_min, w.completed]); return pending; },
+  });
+  const finish = vm.runInContext(finishPrefix + '\nfinishWorkout', state);
+  return { state, calls, finish, finishSave };
+}
+
+test('a timer for another date keeps running and does not change the saved duration', async () => {
+  const other = timer('2026-12-04');
+  const f = fixture(other);
+  const saving = f.finish();
+  f.finishSave();
+  await saving;
+  assert.equal(f.state.$timerState, other);
+  assert.deepEqual(f.calls, [['save', date, 12, 12, 1]]);
+});
+
+test('a new timer started while the save is pending is not cleared', async () => {
+  const f = fixture(timer());
+  const saving = f.finish();
+  const next = timer(date);
+  f.state.$timerState = next;
+  f.finishSave();
+  await saving;
+  assert.equal(f.state.$timerState, next);
+  assert.deepEqual(f.calls, ['pause', ['save', date, 12, 25, 1]]);
+});
+
+test('a timer started during a save with no initial timer is not cleared', async () => {
+  const f = fixture(null);
+  const saving = f.finish();
+  const next = timer(date);
+  f.state.$timerState = next;
+  f.finishSave();
+  await saving;
+  assert.equal(f.state.$timerState, next);
+  assert.deepEqual(f.calls, [['save', date, 12, 12, 1]]);
+});
+
+test('the timer used for the save is cleared if it is still current', async () => {
+  const f = fixture(timer());
+  const saving = f.finish();
+  f.finishSave();
+  await saving;
+  assert.equal(f.state.$timerState, null);
+  assert.deepEqual(f.calls, ['pause', ['save', date, 12, 25, 1], 'reset']);
+});
+
