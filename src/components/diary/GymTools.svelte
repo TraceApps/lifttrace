@@ -21,10 +21,10 @@
     ? [25, 20, 15, 10, 5, 2.5, 1.25]
     : [45, 35, 25, 10, 5, 2.5];
   let targetWeight = '';
+  $: targetTotal = parseFloat(targetWeight) || 0;
 
   $: perSide = (() => {
-    const total = parseFloat(targetWeight) || 0;
-    const remaining = (total - barWeight) / 2;
+    const remaining = (targetTotal - barWeight) / 2;
     if (remaining <= 0) return [];
     let left = remaining;
     const result = [];
@@ -38,9 +38,8 @@
   })();
 
   $: remainder = (() => {
-    const total = parseFloat(targetWeight) || 0;
     const used = perSide.reduce((s, p) => s + p, 0) * 2 + barWeight;
-    return Math.round((total - used) * 100) / 100;
+    return Math.round((targetTotal - used) * 100) / 100;
   })();
 
   // ── Unit Converter ──────────────────────────────────────────
@@ -115,11 +114,11 @@
               </span>
             {/each}
           </div>
-          {#if remainder > 0.01}
-            <div class="gt-remainder">⚠️ {$_('gym_tools.remainder', { values: { weight: remainder, unit: $weightUnit } })}</div>
-          {/if}
-        {:else if targetWeight}
+        {:else if targetWeight && targetTotal <= barWeight}
           <div class="gt-empty">{$_('gym_tools.under_bar', { values: { weight: barWeight, unit: $weightUnit } })}</div>
+        {/if}
+        {#if remainder > 0}
+          <div class="gt-remainder">⚠️ {$_('gym_tools.remainder', { values: { weight: remainder, unit: $weightUnit } })}</div>
         {/if}
       </div>
     {:else}
@@ -189,11 +188,11 @@
                 </span>
               {/each}
             </div>
-            {#if remainder > 0.01}
-              <div class="gt-remainder">⚠️ {$_('gym_tools.remainder', { values: { weight: remainder, unit: $weightUnit } })}</div>
-            {/if}
-          {:else if targetWeight}
+          {:else if targetWeight && targetTotal <= barWeight}
             <div class="gt-empty">{$_('gym_tools.under_bar', { values: { weight: barWeight, unit: $weightUnit } })}</div>
+          {/if}
+          {#if remainder > 0}
+            <div class="gt-remainder">⚠️ {$_('gym_tools.remainder', { values: { weight: remainder, unit: $weightUnit } })}</div>
           {/if}
         </div>
 
