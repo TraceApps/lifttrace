@@ -99,8 +99,23 @@
       form.append('source', importSource);
       form.append('onDuplicate', onDuplicate);
       const res = await fetch('/api/workout-import/commit', { method: 'POST', credentials: 'include', body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || $_('settings_workout_import.import_failed'));
+      let data;
+      try {
+        data = await res.json();
+      } catch (error) {
+        // Success headers may arrive even if the connection drops before the body.
+        if (res.ok) throw new Error($_('settings_workout_import.outcome_unknown'));
+        throw error;
+      }
+      if (!res.ok) {
+        const message = data.code === 'workout_import_outcome_unknown'
+          ? $_('settings_workout_import.outcome_unknown')
+          : data.error || $_('settings_workout_import.import_failed');
+        throw new Error(message);
+      }
+      if (!Number.isSafeInteger(data?.imported) || data.imported < 0) {
+        throw new Error($_('settings_workout_import.outcome_unknown'));
+      }
       importResult = data;
       showSuccess($_('settings_workout_import.imported', { values: { count: data.imported } }));
     } catch(e) { showError(e.message); }

@@ -232,6 +232,11 @@ async function _dispatchServerWithFallback(url, init, serverUrl, origFetch) {
     if (netErr?.name === 'TimeoutError' && _isTraceChat(_stripBase(url))) return _jsonResponse(504, { error: "Trace didn't get an answer in time. Try again, or ask for less at once.", code: 'trace_timed_out' });
     // The import goes on at the server after the app stops waiting (#155).
     if (netErr?.name === 'TimeoutError' && _isCatalogImport(_stripBase(url))) return _jsonResponse(504, { error: 'Your server is still importing. Check Settings > Catalog again in a few minutes.', code: 'import_timed_out' });
+    // A lost reply does not tell us whether the server saved the workout.
+    if (method === 'POST' && _workoutImportAction(_stripBase(url)) === 'commit') {
+      return _jsonResponse(503, { error: 'Could not confirm the import. Check your workout history on the server before retrying.',
+        code: 'workout_import_outcome_unknown', offline: true });
+    }
     if (isWrite && needsServerNow(_stripBase(url), method)) return _jsonResponse(503, { error: 'This needs a connection.', offline: true });
     if (isWrite) return _queueWrite(url, init, method, gen);
     // Who is signed in is the server's to say: offline, this device's
@@ -255,6 +260,9 @@ const _isTraceChat = (fullPath) => /^\/api\/ai\/chat$/.test(String(fullPath).spl
 // checks its GIFs, a few minutes (#155). Run later from the queue, or on this
 // phone's copy, it would import twice into ids the server doesn't know.
 const _isCatalogImport = (fullPath) => /^\/api\/exercises\/sources\/import$/.test(String(fullPath).split('?')[0]);
+// Multipart workout imports cannot be represented in the offline write queue.
+const _workoutImportAction = (fullPath) =>
+  /^\/api\/workout-import\/(preview|commit)$/.exec(String(fullPath).split('?')[0])?.[1];
 
 /**
  * How long a request may take before it counts as unanswered. Asking Trace
@@ -277,7 +285,7 @@ export function needsServerNow(fullPath, method) {
   const path = String(fullPath).split('?')[0];
   if (/^\/api\/coaching\//.test(path)) return true;
   if (_isTraceChat(path)) return true;
-  if (method === 'POST' && _isCatalogImport(path)) return true;
+  if (method === 'POST' && (_isCatalogImport(path) || _workoutImportAction(path))) return true;
   if (method === 'POST' && path === '/api/notify') return true;
   return (method === 'POST' || method === 'DELETE') && /^\/api\/trainer\/members\/\d+$/.test(path);
 }
