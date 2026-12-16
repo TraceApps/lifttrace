@@ -304,6 +304,25 @@ const DAY_TEXT = {
   rest:    ['🧘 Rest Day', 'Stretch, hydrate, and recover well today.'],
 };
 
+// Reminders have a channel of their own, "Reminders", rather than the plugin's
+// default one, so Android's list of notifications says what each is (#182).
+// The same id the WorkManager worker uses (ReminderWorker.java).
+const REMINDER_CHANNEL = 'lifttrace_reminders';
+let _reminderChannel = false;
+async function _ensureReminderChannel() {
+  if (_reminderChannel) return;
+  try {
+    await LocalNotifications.createChannel({
+      id: REMINDER_CHANNEL,
+      name: 'Reminders',
+      description: 'Workout reminder, rest day, streak alert and weekly summary',
+      importance: 3,
+      visibility: 1,
+    });
+    _reminderChannel = true;
+  } catch { /* posted on the default channel then */ }
+}
+
 let _scheduling = Promise.resolve();
 
 /**
@@ -363,10 +382,12 @@ async function _scheduleNativeReminders(weekly) {
     // actually stores (src/stores/settings.js, and the same keys the server
     // scheduler reads), or every reminder here silently falls back to its
     // default and the times chosen in Settings, Notifications never apply.
+    // Device Notifications off: no reminder from this phone at all (#182).
+    const device = DB.getSetting('notifLocalEnabled', true) !== false;
     const on = {
-      workout: !!DB.getSetting('notifWorkoutReminder', false),
-      streak:  !!DB.getSetting('notifStreakAlert', false),
-      rest:    !!DB.getSetting('notifRestDay', false),
+      workout: device && !!DB.getSetting('notifWorkoutReminder', false),
+      streak:  device && !!DB.getSetting('notifStreakAlert', false),
+      rest:    device && !!DB.getSetting('notifRestDay', false),
     };
     // No rest-day time in Settings: the server fires this one at a fixed
     // hour too, so the device keeps its own fixed hour.
@@ -391,16 +412,19 @@ async function _scheduleNativeReminders(weekly) {
         const at = fireTime(r.day, times[r.kind], r.kind === 'workout' ? 7 : 20);
         if (at.getTime() <= now) continue;
         const [title, body] = DAY_TEXT[r.kind];
-        out.push({ id: DAY_IDS[r.kind] + r.offset, title, body, smallIcon: 'ic_stat_icon_config_sample', schedule: { at, allowWhileIdle: true } });
+        out.push({ id: DAY_IDS[r.kind] + r.offset, title, body, smallIcon: 'ic_stat_icon_config_sample', channelId: REMINDER_CHANNEL, schedule: { at, allowWhileIdle: true } });
       }
     }
-    if (weekly && DB.getSetting('notifWeeklySummary', false)) {
+    if (weekly && device && DB.getSetting('notifWeeklySummary', false)) {
       const time = DB.getSetting('weeklySummaryTime', '09:00');
       const day  = DB.getSetting('weeklySummaryDay', 0);
       out.push(_weeklyOn(REMINDER_IDS.weeklySummary, '📊 Weekly Summary', 'Check this week\'s training volume + PRs.', time, day));
     }
 
-    if (out.length) await LocalNotifications.schedule({ notifications: out });
+    if (out.length) {
+      await _ensureReminderChannel();
+      await LocalNotifications.schedule({ notifications: out });
+    }
     _dlog('[notifications] scheduled', out.length, 'native reminders');
   } catch (e) {
     _dlog('[notifications] schedule failed:', e?.message || e);
@@ -422,6 +446,7 @@ function _weeklyOn(id, title, body, hhmm, day) {
     title,
     body,
     smallIcon: 'ic_stat_icon_config_sample',
+    channelId: REMINDER_CHANNEL,
     schedule: {
       on: { weekday: (isNaN(d) ? 0 : ((d % 7) + 7) % 7) + 1, ..._hhmm(hhmm, 9) },
       allowWhileIdle: true,

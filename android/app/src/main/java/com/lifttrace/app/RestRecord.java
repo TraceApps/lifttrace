@@ -52,6 +52,8 @@ public final class RestRecord {
     public String accent = "#FF7433";
     /** The rest the person swiped away: it is not put back while it lasts. */
     public long dismissedFor;
+    /** Rest notifications off in the app (Settings, Notifications, #182): the rest runs, rings and reaches the watch, with no notification. */
+    public boolean quiet;
     /**
      * The watch took the last word about this rest. A watch holding a pause
      * hears how it ends (Resume, Skip Rest) even after half an hour unopened,

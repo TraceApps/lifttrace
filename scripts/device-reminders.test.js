@@ -18,7 +18,7 @@ const fn = (name) => {
   for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
   return src.slice(start, i + 1);
 };
-const { _weeklyOn } = new Function(`${fn('_hhmm')}\n${fn('_weeklyOn')}\nreturn { _weeklyOn };`)();
+const { _weeklyOn } = new Function(`const REMINDER_CHANNEL = 'lifttrace_reminders';\n${fn('_hhmm')}\n${fn('_weeklyOn')}\nreturn { _weeklyOn };`)();
 
 test('the weekly summary fires once a week on the chosen day (Sunday = 1 for the plugin)', () => {
   assert.deepEqual(_weeklyOn(4, 't', 'b', '09:30', 0).schedule.on, { weekday: 1, hour: 9, minute: 30 });

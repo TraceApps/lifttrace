@@ -1,6 +1,6 @@
 import { writable, get } from 'svelte/store';
 import { _ } from 'svelte-i18n';
-import { restAlert, restAlertVibrate, restAlertTone, restAlertToneId, restAlertOutput, restPerExercise, weightUnit } from './settings.js';
+import { restAlert, restAlertVibrate, restAlertTone, restAlertToneId, restAlertOutput, restPerExercise, weightUnit, notifLocalEnabled, notifRestTimer } from './settings.js';
 import { getTone } from '../lib/restTones.js';
 import { isNative } from '../lib/platform.js';
 import { restLeftMs, pausedRest, resumedRest, extendedRest, restFromWire, REST_ADD_SEC } from '../lib/rest-state.js';
@@ -198,48 +198,62 @@ export function playTimerCue(kind, n = 1) {
 // stacked notification rows the v4 multi-notification design produced.
 const REST_TIMER_AUDIO_ID = 9001;
 
-const REST_TIMER_CHANNEL_FINISH = 'lifttrace_rest_v6_finish';
+// The one "Rest timer" channel, the phone's own (RestShade.java). The app made
+// a second one of the same name, so Android listed Rest timer twice (#182).
+const REST_TIMER_CHANNEL_FINISH = 'rest-timer-finish';
+
+/**
+ * Whether this phone shows the rest's notifications: Device Notifications and
+ * Rest Timer, in Settings, Notifications (#182). Off, the rest still runs,
+ * rings and buzzes (Settings, Workout) and reaches the watch.
+ */
+function _restNotices() {
+  return !!get(notifLocalEnabled) && !!get(notifRestTimer);
+}
 const REST_TIMER_TONES = ['classic', 'bells', 'beeper', 'gym', 'minimal'];
 let _nativeNotifReady = false;
+
+// Channels left by earlier versions (immutable once made), cleared at start
+// so Android never lists an old "Rest timer" beside the current one (#182).
+async function _dropStaleChannels() {
+  const stale = [
+    'lifttrace_rest_timer',
+    'lifttrace_rest_timer_v2',
+    'lifttrace_rest_timer_v2_silent',
+    ...REST_TIMER_TONES.map(t => `lifttrace_rest_v3_${t}`),
+    ...REST_TIMER_TONES.map(t => `lifttrace_rest_v4_${t}`),
+    'lifttrace_rest_v4_tick',
+    ...REST_TIMER_TONES.flatMap(t => [`lifttrace_rest_v5_${t}_vibe`, `lifttrace_rest_v5_${t}_quiet`]),
+    'lifttrace_rest_v6_finish',
+  ];
+  for (const id of stale) {
+    try { await LocalNotifications.deleteChannel({ id }); } catch {}
+  }
+}
 
 async function _ensureNativeNotifReady() {
   if (_nativeNotifReady) return;
   if (!isNative) return;
   try {
-    // Best-effort cleanup of stale channels from earlier versions —
-    // channels are immutable once created, so v2/v3/v4/v5 stick around
-    // in OS settings forever otherwise. Failures (channel doesn't
-    // exist) are ignored.
-    const stale = [
-      'lifttrace_rest_timer',
-      'lifttrace_rest_timer_v2',
-      'lifttrace_rest_timer_v2_silent',
-      ...REST_TIMER_TONES.map(t => `lifttrace_rest_v3_${t}`),
-      ...REST_TIMER_TONES.map(t => `lifttrace_rest_v4_${t}`),
-      'lifttrace_rest_v4_tick',
-      ...REST_TIMER_TONES.flatMap(t => [`lifttrace_rest_v5_${t}_vibe`, `lifttrace_rest_v5_${t}_quiet`]),
-    ];
-    for (const id of stale) {
-      try { await LocalNotifications.deleteChannel({ id }); } catch {}
-    }
-
     // Single channel for the visible "Rest complete" message at zero.
     // Silent — the actual sound + haptic cues come from the
     // RestTimerCue plugin running BroadcastReceivers, so this
     // notification is purely the "look up at your phone" text.
     try {
+      // As RestShade.java makes it: whichever comes first, it is one channel.
       await LocalNotifications.createChannel({
         id:          REST_TIMER_CHANNEL_FINISH,
         name:        'Rest timer',
-        description: 'Tells you when your rest period is over.',
-        importance:  4, visibility: 1,
+        description: 'When a rest between sets is over',
+        importance:  3, visibility: 1,
         vibration:   false,
         sound:       null,
       });
     } catch (e) {
       console.warn(`[restTimer] createChannel ${REST_TIMER_CHANNEL_FINISH} failed:`, e?.message || e);
     }
-    await LocalNotifications.requestPermissions().catch(() => {});
+    // Asked only when the rest may show its notifications.
+    if (_restNotices()) await LocalNotifications.requestPermissions().catch(() => {});
     _nativeNotifReady = true;
   } catch (e) {
     console.warn('[restTimer] _ensureNativeNotifReady failed:', e?.message || e);
@@ -294,7 +308,9 @@ function _cuePlan(state, T) {
   const body = state.exerciseName ? `Ready for your next ${state.exerciseName} set` : 'Back to work!';
   cues.push({
     at: T, sound: '', vibrate: wantVibe, finale: true, alarm,
-    title: 'Rest complete', body,
+    // No words when the rest's notifications are off: the phone then posts
+    // nothing, and the buzz at zero still comes.
+    title: _restNotices() ? 'Rest complete' : '', body,
     // Mirrored to the watch only when the watch does not have the rest
     // itself. When it does, it rings with its own alarm and its own
     // words, and a second unlabelled copy of this is the thing that made
@@ -368,6 +384,7 @@ async function _scheduleNativeFinish(state) {
       // cues. The user still gets the at-zero notification.
       console.warn('[restTimer] RestTimerCue plugin unavailable — skipping countdown audio/vibration cues');
     }
+    if (!_restNotices()) return;
     console.log(`[restTimer] scheduling finish notification at ${fireAt.toISOString()}`);
     await LocalNotifications.schedule({ notifications });
     // Sanity-check the schedule actually landed — getPending returns the
@@ -406,6 +423,7 @@ async function _cancelNativeFinish() {
 
 async function _bgCountdownNotify(n) {
   try {
+    if (!_restNotices()) return;
     if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker.getRegistration();
@@ -442,7 +460,7 @@ async function _finish() {
     // startRest fires from the OS regardless, so the user still gets
     // sound + vibration on Android even though we don't run code here).
     try {
-      if (!isNative && 'serviceWorker' in navigator && 'Notification' in window) {
+      if (!isNative && _restNotices() && 'serviceWorker' in navigator && 'Notification' in window) {
         if (Notification.permission === 'default') await Notification.requestPermission();
         if (Notification.permission === 'granted') {
           const reg = await navigator.serviceWorker.getRegistration();
@@ -598,6 +616,9 @@ async function _shade(state, at = _restStamp(), { wordsOnly = false } = {}) {
       pausedChip: t('rest_bar.paused'),
       addSec: REST_ADD_SEC,
       accent: _accent(),
+      // Rest notifications off in Settings, Notifications (#182): the phone
+      // keeps the rest and tells the watch, and shows nothing.
+      quiet: !_restNotices(),
       // The sound and buzz for this rest, kept by the plugin so that Resume
       // and +30s on the notification can arm them with the app closed.
       cues: plan ? plan.cues : [],
@@ -759,6 +780,7 @@ export function noteRestLastTime(startedAt, last) {
 
 function _ensureNotifyPermission() {
   try {
+    if (!_restNotices()) return;
     if (typeof Notification === 'undefined') return;
     if (Notification.permission !== 'default') return;
     Notification.requestPermission().catch(() => {});
@@ -904,4 +926,21 @@ if (typeof window !== 'undefined') {
       _scheduleNativeFinish(state);
     }
   });
+}
+
+// Rest notifications turned off or on mid-rest (#182): the one on screen
+// follows at once, rather than at the rest's next change.
+if (isNative) {
+  _dropStaleChannels();
+  for (const setting of [notifLocalEnabled, notifRestTimer]) {
+    let first = true;
+    setting.subscribe(() => {
+      if (first) { first = false; return; }
+      const state = get(restTimer);
+      if (!state) return;
+      _shade(state);
+      // The fallback notice, only scheduled without the cue plugin.
+      if (!_restNotices()) LocalNotifications.cancel({ notifications: [{ id: REST_TIMER_AUDIO_ID }] }).catch(() => {});
+    });
+  }
 }

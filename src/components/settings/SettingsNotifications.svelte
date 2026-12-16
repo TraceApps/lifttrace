@@ -9,7 +9,7 @@
     gotifyUrl, gotifyToken, ntfyUrl, ntfyTopic, ntfyToken, appriseUrl, appriseTag,
     notifWorkoutReminder, notifWorkoutTime, notifRestDay,
     notifStreakAlert, notifStreakTime,
-    notifWorkoutComplete, notifPRCelebrations,
+    notifWorkoutComplete, notifPRCelebrations, notifRestTimer,
     notifMemberCompletes, notifMemberMissed, notifMemberReply,
     notifCoachFeedback, notifCoachRecommendation, notifClientAnswer, notifCoachMessage, notifCoachMessageEmail,
     notifWeeklySummary, weeklySummaryDay, weeklySummaryTime,
@@ -247,6 +247,14 @@
 
         <p class="sub-label">{$_('settings_notifications.sections.alerts')}</p>
         <div class="card">
+          <!-- The rest's notifications (#182); its sound and buzz are Settings, Workout's. -->
+          <div class="setting-row">
+            <div class="setting-label-group">
+              <span class="setting-label">{$_('settings_notifications.alerts.rest_timer')}</span>
+              <span class="setting-hint">{$_('settings_notifications.alerts.rest_timer_desc')}</span>
+            </div>
+            <Toggle bind:checked={$notifRestTimer} />
+          </div>
           <div class="setting-row">
             <div class="setting-label-group">
               <span class="setting-label">{$_('settings_notifications.alerts.complete')}</span>

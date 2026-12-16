@@ -124,6 +124,7 @@ final class RestShade {
                 r.addSec = o.optInt("addSec", 30);
                 r.accent = o.optString("accent", "#FF7433");
                 r.dismissedFor = o.optLong("dismissedFor");
+                r.quiet = o.optBoolean("quiet");
                 r.onWatch = o.optBoolean("onWatch");
             }
         } catch (Exception e) {
@@ -158,6 +159,7 @@ final class RestShade {
             o.put("addSec", r.addSec);
             o.put("accent", r.accent);
             o.put("dismissedFor", r.dismissedFor);
+            o.put("quiet", r.quiet);
             o.put("onWatch", r.onWatch);
             prefs(ctx).edit().putString(KEY, o.toString()).apply();
         } catch (Exception e) {
@@ -340,6 +342,9 @@ final class RestShade {
 
     private static void post(Context ctx, RestRecord r, long now) {
         if (r.dismissed()) return;
+        // Turned off in the app's own Settings, Notifications (#182): as with
+        // the system switch below, the rest runs and rings with nothing shown.
+        if (r.quiet) { cancelNote(ctx); return; }
         NotificationManagerCompat nm = NotificationManagerCompat.from(ctx);
         // Notifications off for the app: the rest still runs and still rings,
         // there is simply nowhere to show it.

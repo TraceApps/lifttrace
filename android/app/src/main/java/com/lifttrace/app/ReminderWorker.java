@@ -239,7 +239,7 @@ public class ReminderWorker extends Worker {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel ch = new NotificationChannel(
-            CHANNEL_ID, "LiftTrace Reminders",
+            CHANNEL_ID, "Reminders",
             NotificationManager.IMPORTANCE_DEFAULT);
         ch.setDescription("Workout reminders, rest day suggestions, streak alerts.");
         nm.createNotificationChannel(ch);

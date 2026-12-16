@@ -2528,7 +2528,9 @@
       "prs":                "Personal Records",
       "prs_desc":           "Celebrate when you hit a new PR",
       "coach_feedback":     "Coach Feedback",
-      "coach_feedback_desc": "Ping when your coach leaves a note on a workout"
+      "coach_feedback_desc": "Ping when your coach leaves a note on a workout",
+      "rest_timer":         "Rest Timer",
+      "rest_timer_desc":    "The Rest complete notification and the countdown on the lock screen. The rest's sound and buzz are in Settings > Workout."
     },
     "coach": {
       "member_completes":       "Client Completes Prescribed Workout",

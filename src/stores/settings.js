@@ -38,7 +38,7 @@ const SERVER_SETTINGS = new Set([
   'gotifyUrl', 'gotifyToken', 'ntfyUrl', 'ntfyTopic', 'ntfyToken', 'appriseUrl', 'appriseTag',
   'notifWorkoutReminder', 'notifWorkoutTime', 'notifRestDay',
   'notifStreakAlert', 'notifStreakTime',
-  'notifWorkoutComplete', 'notifPRCelebrations',
+  'notifWorkoutComplete', 'notifPRCelebrations', 'notifRestTimer',
   'notifMemberCompletes', 'notifMemberMissed', 'notifMemberReply', 'notifCoachFeedback',
   'notifCoachRecommendation', 'notifClientAnswer', 'notifCoachMessage', 'notifCoachMessageEmail',
   'notifWeeklySummary', 'weeklySummaryDay', 'weeklySummaryTime',
@@ -369,6 +369,9 @@ export const notifStreakAlert     = createSettingStore('notifStreakAlert',      
 export const notifStreakTime      = createSettingStore('notifStreakTime',       '20:00');
 export const notifWorkoutComplete = createSettingStore('notifWorkoutComplete', true);
 export const notifPRCelebrations  = createSettingStore('notifPRCelebrations',  true);
+// The rest's notifications on this phone: Rest Complete and the countdown on
+// the lock screen (#182). Its sound and buzz are Settings, Workout's.
+export const notifRestTimer       = createSettingStore('notifRestTimer',       true);
 // Coach-side: fire when a member completes a prescribed workout, or when
 // a dated prescription's day passes without completion. Default on so the
 // feature is discoverable; coach can flip off in Settings → Notifications.

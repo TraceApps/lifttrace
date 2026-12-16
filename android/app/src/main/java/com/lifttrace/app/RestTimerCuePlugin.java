@@ -130,6 +130,7 @@ public class RestTimerCuePlugin extends Plugin {
         int addSec = (int) whole(call, "addSec");
         r.addSec = addSec > 0 ? addSec : 30;
         r.accent = call.getString("accent", "#FF7433");
+        r.quiet = Boolean.TRUE.equals(call.getBoolean("quiet", false));
         boolean keepWords = Boolean.TRUE.equals(call.getBoolean("keepWords", false));
         boolean wordsOnly = Boolean.TRUE.equals(call.getBoolean("wordsOnly", false));
         JSArray cues = call.getArray("cues");
