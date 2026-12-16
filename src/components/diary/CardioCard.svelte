@@ -240,8 +240,8 @@
             <span class="cardio-activity">{s.activity}</span>
             <span class="cardio-meta">
               {s.duration_min} min
-              {#if s.distance != null}· {s.distance} {s.distance_unit || 'km'}{/if}
-              {#if s.avg_hr != null}· {s.avg_hr} bpm{/if}
+              {#if s.distance != null && s.distance !== ''}· {s.distance} {s.distance_unit || 'km'}{/if}
+              {#if s.avg_hr != null && s.avg_hr !== ''}· {s.avg_hr} bpm{/if}
             </span>
             {#if s.notes}
               <span class="cardio-notes">{s.notes}</span>

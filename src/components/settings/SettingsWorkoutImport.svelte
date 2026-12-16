@@ -103,9 +103,10 @@
       try {
         data = await res.json();
       } catch (error) {
-        // Success headers may arrive even if the connection drops before the body.
-        if (res.ok) throw new Error($_('settings_workout_import.outcome_unknown'));
-        throw error;
+        // Success headers may arrive even if the connection drops before the body,
+        // and a proxy that gave up waiting (502-504) may have left the server importing.
+        if (res.ok || [502, 503, 504].includes(res.status)) throw new Error($_('settings_workout_import.outcome_unknown'));
+        throw new Error($_('settings_workout_import.import_failed'));
       }
       if (!res.ok) {
         const message = data.code === 'workout_import_outcome_unknown'
