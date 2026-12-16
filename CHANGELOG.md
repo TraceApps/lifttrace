@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The plate calculator shows what's left over for a target just above the bar** ([#176](https://github.com/TraceApps/lifttrace/pull/176), by @THEclaudi1), such as 20.5 kg on a 20 kg bar, instead of saying it's at or below the bar.
 - **Importing on the phone in Local mode keeps two differently named workouts from the same day** ([#177](https://github.com/TraceApps/lifttrace/pull/177), by @THEclaudi1), as the server always has. Only a workout with the same date and name counts as already there.
 - **A workout import on a connected phone never says it worked when the server didn't confirm it** ([#179](https://github.com/TraceApps/lifttrace/pull/179), by @THEclaudi1). Without a connection it says so instead of saving the file for later, and if the reply is lost it asks you to check your workout history on the server before trying again.
+- **Finishing a workout leaves a timer for another day running** ([#175](https://github.com/TraceApps/lifttrace/pull/175), by @THEclaudi1). Finishing a past day's workout stopped and cleared the timer of the one in progress.
 
 ---
 

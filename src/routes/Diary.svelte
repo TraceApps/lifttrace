@@ -1850,19 +1850,20 @@
     }
     // Pause timer + persist elapsed
     let finalDuration = $todayLog?.duration_min || 0;
-    if ($timerState && $timerState.date === $currentDate) {
+    const finishedDate = $currentDate;
+    if ($timerState && $timerState.date === finishedDate) {
       if (!$timerState.paused) pauseTimer();
       finalDuration = Math.round($timerMs / 60000 * 10) / 10;
     }
-    const saved = await saveWorkout($currentDate, {
+    const saved = await saveWorkout(finishedDate, {
       ...($todayLog || {}),
       duration_min: finalDuration,
       completed: 1,
     });
-    // Workout's done — clear the running timer so the pill disappears
-    // instead of staying around offering a misleading "Resume". Final
-    // elapsed has already been captured into duration_min above.
-    resetTimer();
+    // This workout's timer goes, so its pill doesn't offer a misleading
+    // "Resume"; one running for another day stays (#175). By date, not by
+    // object: the watch can hand back this timer while the save is out.
+    if ($timerState?.date === finishedDate) resetTimer();
     // Kill any rest still counting down.
     stopRest(false);
     // Not when the server says it was finished already: the watch finished

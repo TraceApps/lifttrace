@@ -309,7 +309,7 @@ test('a detail the phone did change still counts, and a queued save counts all i
 
 test("the Diary's Finish says Workout Complete and sends calories only for a finish its save made", () => {
   const diary = readFileSync(new URL('../src/routes/Diary.svelte', import.meta.url), 'utf8');
-  assert.match(diary, /const saved = await saveWorkout\(\$currentDate, \{\s*\.\.\.\(\$todayLog \|\| \{\}\),\s*duration_min: finalDuration,\s*completed: 1,\s*\}\);/);
+  assert.match(diary, /const saved = await saveWorkout\(finishedDate, \{\s*\.\.\.\(\$todayLog \|\| \{\}\),\s*duration_min: finalDuration,\s*completed: 1,\s*\}\);/);
   assert.match(diary, /const finishedHere = saveMadeTheFinish\(saved\) !== false;\s*if \(finishedHere\) celebrateWorkoutComplete\(workoutName\);/);
   assert.match(diary, /if \(finishedHere && \$ntFederationEnabled && \$caloriesBurnedEnabled\) \{\s*_pushWorkoutToNutriTrace/);
   const server = readFileSync(new URL('../server/routes/workout.js', import.meta.url), 'utf8');
