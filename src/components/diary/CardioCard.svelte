@@ -142,7 +142,13 @@
         notes: f_notes.trim() || null,
       };
       if (editingId != null) {
-        const updated = await LtApi.updateCardio(editingId, payload);
+        // Updates use an empty string to clear a stored value; null leaves it unchanged.
+        const updated = await LtApi.updateCardio(editingId, {
+          ...payload,
+          distance: payload.distance ?? '',
+          avg_hr: payload.avg_hr ?? '',
+          notes: payload.notes ?? '',
+        });
         sessions = sessions.map(s => s.id === editingId ? updated : s);
         showSuccess($_('diary.cardio.toast.updated'));
       } else {
