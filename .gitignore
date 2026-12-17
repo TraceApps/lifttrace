@@ -50,3 +50,10 @@ android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
 android/capacitor-cordova-android-plugins/
+
+# Editor swap files, local notes, linked node_modules
+*.kate-swp
+CLAUDE.md
+FUTURE.md
+.claude/
+node_modules
