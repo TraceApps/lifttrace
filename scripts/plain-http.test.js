@@ -268,7 +268,7 @@ test('wiring: the guards are installed for the Android app only, before the fetc
 });
 
 test('wiring: both connect screens check the address before any request', () => {
-  for (const [f, first] of [['../src/routes/NativeSetup.svelte', 'await serverReady(url)'], ['../src/routes/Settings.svelte', 'await serverReady(url)']]) {
+  for (const [f, first] of [['../src/routes/NativeSetup.svelte', 'await serverReady(url)'], ['../src/routes/Settings.svelte', 'await _serverReady(url)']]) {
     const src = read(f);
     const check = src.indexOf('serverAddressCheck(url)');
     const req = src.indexOf(first);
@@ -282,7 +282,7 @@ test('wiring: both connect screens check the address before any request', () => 
   // Leaving the field and tapping Connect share one warning: the tap waits for its answer.
   assert.match(settings, /function _askOnce\(url\) \{\s*if \(_asking\?\.url !== url\)/);
   assert.equal((settings.match(/await _askOnce\(url\)/g) || []).length, 2, 'addressLeft and _plainHttpOk');
-  assert.match(settings, /discover: \(url\) => _lookupAllowed\(url\) \? discoverSignIn\(url\)/, 'nothing looked up before the warning');
+  assert.match(settings, /if \(!_lookupAllowed\(url\)\) throw new Error\('not asked yet'\);\s*const found = await discoverSignIn\(url\);/, 'nothing looked up before the warning');
   assert.match(settings, /\{#if _plainHttp\}\s*<div class="not-encrypted">/);
 });
 

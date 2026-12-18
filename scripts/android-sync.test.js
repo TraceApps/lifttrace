@@ -792,9 +792,12 @@ test('signing out offline: signed out at once, the sign-in screen offline, the q
 });
 
 test('after Disconnect the phone is set up already: no first-run welcome', () => {
+  // Disconnect (and the sign-in page's Use a different server, notetrace#48) leave through leaveServer().
   const settings = readFileSync(new URL('../src/routes/Settings.svelte', import.meta.url), 'utf8');
-  const disc = settings.slice(settings.indexOf('async function disconnectServer'));
-  assert.match(disc, /localStorage\.setItem\('wl:userId', '1'\);\s*\n\s*localStorage\.setItem\('wl_u1_setupComplete', 'true'\);/);
+  assert.match(settings.slice(settings.indexOf('async function disconnectServer')), /await leaveServer\(/);
+  const lib = readFileSync(new URL('../src/lib/server-signin.js', import.meta.url), 'utf8');
+  const leave = lib.slice(lib.indexOf('export async function leaveServer'));
+  assert.match(leave, /localStorage\.setItem\('wl:userId', '1'\);\s*\n\s*localStorage\.setItem\('wl_u1_setupComplete', 'true'\);/);
   const app = readFileSync(new URL('../src/App.svelte', import.meta.url), 'utf8');
   assert.match(app, /getNativeMode\(\) === 'local'\s*\n\s*&& !DB\.getSetting\('setupComplete', false\)/, 'the welcome reads setupComplete for the user in wl:userId');
 });

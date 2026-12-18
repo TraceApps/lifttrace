@@ -11,7 +11,8 @@
   import { slide } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
   import { setAuthToken, resolveAssetUrl, iconUrl, isNative, apiUrl, getServerUrl } from '../lib/platform.js';
-  import { responseJson, discoverSignIn } from '../lib/server-signin.js';
+  import { responseJson, discoverSignIn, checkPagesCanRead, leaveServer } from '../lib/server-signin.js';
+  import { confirmDialog } from '../stores/confirmDialog.js';
   import { twoStepChallenge } from '../lib/two-step.js';
   import TwoStepChallenge from '../components/two-step/TwoStepChallenge.svelte';
   import { isShortcutHash } from '../lib/app-shortcut.js';
@@ -119,9 +120,12 @@
         await _providersFromOlderServer();
       }
       optionsError = '';
+      // The app's pages read the server after sign-in: a proxy that strips
+      // CORS would fail a right password, or leave the app offline (#48).
+      if (isNative) await checkPagesCanRead(getServerUrl());
     } catch (e) {
       console.warn('[login] sign-in options:', e?.status || e?.message);
-      optionsError = e?.webPage ? e.message : $_('server_signin.options_failed');
+      optionsError = e?.webPage || e?.cors ? e.message : $_('server_signin.options_failed');
     } finally {
       oidcLoaded = true;
     }
@@ -342,6 +346,29 @@
   }
 
   function onKey(e) { if (e.key === 'Enter') login(); }
+
+  // The app is tied to this server until it's left (#48): the same as
+  // Disconnect in Settings → Server Connection, reachable without signing in.
+  let leaving = false;
+  async function useOtherServer() {
+    if (leaving) return;
+    const ok = await confirmDialog({
+      title: $_('login.other_server.title'),
+      message: $_('login.other_server.message'),
+      confirmText: $_('login.other_server.confirm'),
+      dangerous: true,
+    });
+    if (!ok) return;
+    try {
+      if (!(await leaveServer({ leaving: () => { leaving = true; } }))) return;
+    } catch (e) {
+      // Not made the phone's own: still this account's, so it stays connected.
+      leaving = false;
+      showError(e?.message || String(e));
+      return;
+    }
+    window.location.reload();
+  }
 </script>
 
 <svelte:window on:online={_backOnline} />
@@ -432,6 +459,10 @@
       <div style="text-align:center">
         <button class="recovery-toggle" on:click={() => push('/forgot-password')}>{$_('login.forgot_password')}</button>
       </div>
+
+      {#if isNative && getServerUrl()}
+        <button class="recovery-toggle" type="button" on:click={useOtherServer} disabled={leaving}>{$_('login.other_server.action')}</button>
+      {/if}
 
       <!-- Locked out recovery -->
       <button class="recovery-toggle" on:click={() => showRecovery = !showRecovery}>

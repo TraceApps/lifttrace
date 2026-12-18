@@ -1003,7 +1003,11 @@
 
 {/if}
 
-{#if needsLogin}<Toast />{/if}
+{#if needsLogin}
+  <Toast />
+  <!-- The sign-in page's Use a different server asks first (#48). -->
+  <ConfirmDialogMount />
+{/if}
 {#if isNative}<PlainHttpSheetMount />{/if}
 
 <style>

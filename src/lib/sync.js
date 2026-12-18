@@ -109,6 +109,30 @@ function _publishConnectionIssue(issue, showErrorBanner = false) {
   }));
 }
 
+/**
+ * Signed in, and the app's pages can't read the server while the phone
+ * reaches it: a reverse proxy stripping CORS (TraceApps/notetrace#48).
+ * Every request fails as if offline, so say why once, instead of nothing.
+ * A refused request is a TypeError; a timeout isn't, and is offline as before.
+ */
+let _pagesBlockedSaid = false;
+async function _sayIfPagesBlocked(e) {
+  if (_pagesBlockedSaid || !getServerUrl() || !getAuthToken()) return;
+  if (e && !(e instanceof TypeError)) return; // a timeout: offline, as before
+  try {
+    const { serverReady, checkPagesCanRead } = await import('./server-signin.js');
+    await serverReady(getServerUrl()); // the phone's own HTTP: no CORS
+    // Only a refusal the pages see again: a TypeError from anything else
+    // in the check isn't the proxy.
+    await checkPagesCanRead(getServerUrl());
+  } catch (e2) {
+    if (!e2?.cors || _pagesBlockedSaid) return; // the server out of reach too: offline, as before
+    _pagesBlockedSaid = true;
+    const { showToast } = await import('../stores/toast.js');
+    showToast(e2.message, 12000, 'error');
+  }
+}
+
 async function _probeServer(showErrorBanner = false) {
   const url = getServerUrl();
   if (!url) return true;
@@ -126,6 +150,9 @@ async function _probeServer(showErrorBanner = false) {
       const issue = _connectionIssue({ network, status: res.status });
       console.warn(`[sync] server health check failed: host=${issue.host} network=${issue.connectionType} status=${res.status}`);
       _publishConnectionIssue(issue, showErrorBanner);
+      // The patched fetch answers a refused request from the phone (lib/
+      // apiFetch.js), so a CORS refusal lands here, not in the catch (#48).
+      _sayIfPagesBlocked(null);
     } else {
       _lastOfflineAt = 0;
       _lastOnlineAt = Date.now();
@@ -143,6 +170,8 @@ async function _probeServer(showErrorBanner = false) {
     // separates a fast refusal from a request that hung until the OS killed it.
     console.warn(`[sync] server unreachable: host=${issue.host} network=${issue.connectionType} after=${Date.now() - _probeStartedAt}ms name=${error?.name || 'Error'} error=${error?.message || String(error)}`);
     _publishConnectionIssue(issue, showErrorBanner);
+    // Unless the server answers the phone and only the app's pages can't read it (#48).
+    _sayIfPagesBlocked(error);
     return false;
   }
 }

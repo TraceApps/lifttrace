@@ -50,8 +50,8 @@
     getAuthToken, setAuthToken, resolveAssetUrl, explainConnectError,
   } from '../lib/platform.js';
   import {
-    serverReady, discoverSignIn, passwordSignIn, accountFor, ssoSignInUrl, providerLogo, createSignInOptions,
-    rememberSsoConnect, forgetSsoConnect, ssoConnectResult, createConnectHint,
+    serverReady, checkPagesCanRead, discoverSignIn, passwordSignIn, accountFor, ssoSignInUrl, providerLogo, createSignInOptions,
+    rememberSsoConnect, forgetSsoConnect, ssoConnectResult, createConnectHint, leaveServer,
   } from '../lib/server-signin.js';
   import { serverAddressCheck, confirmPlainHttp } from '../lib/plain-http.js';
   import { classifyServerAddress } from '../lib/local-address.js';
@@ -74,9 +74,15 @@
   // Nothing is sent to a plain-http address before its warning: while
   // typing it isn't looked up.
   const _lookupAllowed = (url) => !isNative || ['https', 'confirmed'].includes(serverAddressCheck(url));
-  const signinOptions = createSignInOptions({
-    discover: (url) => _lookupAllowed(url) ? discoverSignIn(url) : Promise.reject(new Error('not asked yet')),
-  });
+  // The app's pages must read the server too (#48): a proxy that strips
+  // CORS is said with the options, before anyone signs in.
+  async function _discover(url) {
+    if (!_lookupAllowed(url)) throw new Error('not asked yet');
+    const found = await discoverSignIn(url);
+    await checkPagesCanRead(url);
+    return found;
+  }
+  const signinOptions = createSignInOptions({ discover: _discover });
   onDestroy(() => signinOptions.stop());
   let signinProviders = [], signinPasswordEnabled = true, signinState = '', signinError = '', signinFor = '';
   $: ({ state: signinState, providers: signinProviders, passwordLoginEnabled: signinPasswordEnabled, error: signinError, url: signinFor } = $signinOptions);
@@ -154,7 +160,14 @@
 
   const _serverUrlTyped = () => serverUrlInput.trim().replace(/\/$/, '');
   // A sign-in proxy's web page is said as such (lib/server-signin.js).
-  const _connectError = (e, url) => (e?.webPage ? e.message : explainConnectError(e, url, $_));
+  const _connectError = (e, url) => (e?.webPage || e?.cors ? e.message : explainConnectError(e, url, $_));
+
+  // The server is there and is LiftTrace, and the app's pages can read it:
+  // a proxy that strips CORS is said before Connect signs in (#48).
+  async function _serverReady(url) {
+    await serverReady(url);
+    await checkPagesCanRead(url);
+  }
 
   // Plain http:// (from TraceApps/nutritrace#194): refused unless the server
   // is on your own network, and then only after the warning. Nothing is sent
@@ -228,7 +241,7 @@
     if (!(await _plainHttpOk(url))) return;
     serverConnecting = true;
     try {
-      await serverReady(url);
+      await _serverReady(url);
       const loginData = await passwordSignIn(url, serverUsername.trim(), serverPassword);
       connectHint.password();
       forgetSsoConnect(); // an SSO sign-in left open in the browser is over
@@ -273,13 +286,13 @@
     if (!(await _plainHttpOk(url))) return;
     serverConnecting = true;
     try {
-      await serverReady(url);
+      await _serverReady(url);
       rememberSsoConnect(url);
       const { Browser } = await import('@capacitor/browser');
       await Browser.open({ url: await ssoSignInUrl(url, provider.id), presentationStyle: 'popover' });
     } catch (e) {
       forgetSsoConnect();
-      showError(e?.webPage ? e.message : $_('native_setup.toast.cant_open_oidc'));
+      showError(e?.webPage || e?.cors ? e.message : $_('native_setup.toast.cant_open_oidc'));
     } finally {
       serverConnecting = false;
     }
@@ -402,13 +415,10 @@
     // Changes still queued for this server go up first; any that can't are
     // asked about. Left queued, they'd go up later under whichever account
     // the phone connects to next.
+    // The phone's data is its own now, and goes to whichever account it's
+    // connected to next (lib/server-signin.js leaveServer, #48).
     try {
-      const { settleQueuedChanges, setLocalOwner } = await import('../lib/local-account.js');
-      if (!(await settleQueuedChanges('disconnect'))) return;
-      // The phone's data is its own now, and goes to whichever account it's
-      // connected to next.
-      disconnecting = true;
-      await setLocalOwner();
+      if (!(await leaveServer({ leaving: () => { disconnecting = true; } }))) return;
     } catch (e) {
       // Not made the phone's own: still this account's, so stay connected
       // rather than leave it to be cleared by the next sign-in.
@@ -416,15 +426,7 @@
       showError(e?.message || String(e));
       return;
     }
-    setServerUrl(null);
-    setAuthToken(null);
-    setNativeMode('local');
     connectHint.disconnected(); // this server's SSO session isn't the next one's
-
-    // The phone's own user from now on (standalone mode is user 1), set up
-    // already: it was in use. Removed, the first-run welcome came back.
-    localStorage.setItem('wl:userId', '1');
-    localStorage.setItem('wl_u1_setupComplete', 'true');
 
     currentUser.set(null);
     userMgmtActive.set(false);

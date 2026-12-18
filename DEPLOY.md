@@ -280,6 +280,8 @@ If you use Cloudflare Tunnel for external access, no special LiftTrace configura
 
 Behind a sign-in proxy (an Authentik or Authelia outpost, VoidAuth, Cloudflare Access), let `/api/*` through to LiftTrace without it. The Android and Wear apps can't sign in to the proxy; LiftTrace signs people in itself, with SSO when OIDC is set up (its callback is under `/api/auth/oidc/`). If the proxy answers the app instead, the app says that something other than LiftTrace answered with a web page. Examples: [The Android app behind a sign-in proxy](https://traceapps.github.io/docs/getting-started/reverse-proxy/#android-behind-a-login).
 
+Any reverse proxy must also pass LiftTrace's `Access-Control-Allow-Origin` header (Cosmos Cloud removes it by default): the Android app's pages run at `https://app.lifttrace.local` and can't read the server without it. The app says so when you enter the server's address. See [The Android app and CORS](https://traceapps.github.io/docs/getting-started/reverse-proxy/#android-cors).
+
 ## Reverse Proxy with Subpath
 
 To run LiftTrace behind a reverse proxy at a subpath (e.g. `https://example.com/lifttrace/`), set the `BASE_URL` environment variable to the path prefix:

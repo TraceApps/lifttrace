@@ -265,7 +265,8 @@ test('the SSO session hint is kept only once connected, never for a password con
 test('the screens use them: first run, Settings, the sign-in page, and the deep link', () => {
   const setup = read('../src/routes/NativeSetup.svelte');
   assert.doesNotMatch(setup, /leave defaults/, 'no quiet fallback to a password-only form');
-  assert.match(setup, /await serverReady\(url\);\n\s*validatedUrl = url;\n\s*await loadSignInOptions\(\);/);
+  // The CORS check (#48) sits between, scripts/cors-blocked.test.js.
+  assert.match(setup, /await serverReady\(url\);[^]*?await checkPagesCanRead\(url\);\n\s*validatedUrl = url;\n\s*await loadSignInOptions\(\);/);
   assert.match(setup, /const data = await passwordSignIn\(validatedUrl, username\.trim\(\), password\);/);
   const settings = read('../src/routes/Settings.svelte');
   // Leaving the field looks the address up, after a plain-HTTP address's warning (TraceApps/nutritrace#194).

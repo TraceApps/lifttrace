@@ -151,6 +151,12 @@
     },
     "continue_with":     "Continue with {provider}",
     "or":                "or",
+    "other_server": {
+      "action":  "Use a different server",
+      "title":   "Use a different server?",
+      "message": "Disconnects the app from this server. Everything on this phone stays here, and you can connect to a server again in Settings → Server Connection.",
+      "confirm": "Disconnect"
+    },
     "cookie_warning": {
       "http_title": "Signing in won't work on this address",
       "http_body": "This page uses plain HTTP, but the server only sends its sign-in cookie over HTTPS, so your browser throws it away and signing in sends you back to the sign-in page. Open LiftTrace over HTTPS, or, on a trusted home network, set INSECURE_COOKIES=1 on the server and restart it.",
@@ -1467,7 +1473,8 @@
     "proxy_sign_in":           "Something in front of your server is asking you to sign in. Sign in there, then reload this page.",
     "checking":                "Checking sign-in options…",
     "sign_in_with":            "Sign In with {provider}",
-    "or":                      "or"
+    "or":                      "or",
+    "cors":                    "Your server answered, but the app can't read its answers: usually a reverse proxy in front of it removed the headers the app needs (CORS). Let the proxy pass LiftTrace's Access-Control-Allow-Origin header, or allow https://app.lifttrace.local in its CORS settings."
   },
   "radio": {
     "toast": {

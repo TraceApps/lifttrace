@@ -23,12 +23,20 @@ import { accountGen, copyMoving } from './account-gen.js';
 const _basePath = (typeof window !== 'undefined' && window.__LT_CONFIG__ && window.__LT_CONFIG__.basePath) || '';
 
 let _installed = false;
+// The browser's own fetch, before the patch below: a request refused by
+// CORS throws there, where the patch would answer it from the phone
+// (TraceApps/notetrace#48).
+let _unpatched = null;
+export function unpatchedFetch(input, init) {
+  return (_unpatched || globalThis.fetch)(input, init);
+}
 
 export function installApiFetch() {
   if (_installed) return;
   _installed = true;
 
   const _origFetch = window.fetch.bind(window);
+  _unpatched = _origFetch;
   // The web app keeps a copy of what it has read and queues what it changes,
   // so a dead zone doesn't end the session (offline-api.js).
   if (!isNative) installOffline(_origFetch);
