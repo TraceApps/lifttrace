@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **No app menus on the signed-out pages.** Forgot Password, Reset Password and Accept Invite, opened signed out from an email or a link, showed the bottom tab bar (and the menu button) with the app's tabs; they're now plain pages like the sign-in screen (from [nutritrace#368](https://github.com/TraceApps/nutritrace/issues/368)).
+
 ---
 
 ## [1.5.0-dev04] - 2026-12-16 (pre-release)
