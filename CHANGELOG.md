@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Single sign-on from the Android app works with Brave.** Brave didn't follow the server's redirect back to the app and loaded the sign-in's last step a second time, which said "Invalid or expired state", so the app never signed in. That second load now shows a page with an **Open LiftTrace** button holding the same link; tapping it finishes signing in (from [nutritrace#364](https://github.com/TraceApps/nutritrace/issues/364)). Nothing changes in browsers that open the app by themselves.
 - **No app menus on the signed-out pages.** Forgot Password, Reset Password and Accept Invite, opened signed out from an email or a link, showed the bottom tab bar (and the menu button) with the app's tabs; they're now plain pages like the sign-in screen (from [nutritrace#368](https://github.com/TraceApps/nutritrace/issues/368)).
 
 ---
