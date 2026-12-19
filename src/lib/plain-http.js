@@ -54,6 +54,8 @@ export function confirmPlainHttp(url) {
     list.push(origin);
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { return false; }
   }
+  // The Android side serves this server's pictures (lib/server-media.js).
+  import('./server-media.js').then(m => m.shareServerMediaOrigins()).catch(() => {});
   return true;
 }
 

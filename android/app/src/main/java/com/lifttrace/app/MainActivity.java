@@ -24,6 +24,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RestTimerCuePlugin.class);
         registerPlugin(WearPairingPlugin.class);
         registerPlugin(FoldPlugin.class);
+        registerPlugin(ServerMediaPlugin.class);
+        ServerMediaPlugin.loadSaved(getApplicationContext());
 
         super.onCreate(savedInstanceState);
 
@@ -34,10 +36,14 @@ public class MainActivity extends BridgeActivity {
         // would zero the output, and a separate-port loopback server
         // gets blocked by Chromium's Private Network Access policy.
         // Same-origin interception sidesteps both.
-        WebView wv = bridge.getWebView();
-        wv.setWebViewClient(new BridgeWebViewClient(bridge) {
+        // A plain-HTTP server's pictures, audio and video come through the
+        // same origin as well (ServerMediaPlugin).
+        final String ownHost = bridge.getHost();
+        bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse media = ServerMediaPlugin.intercept(request, ownHost);
+                if (media != null) return media;
                 WebResourceResponse proxied = StreamProxyPlugin.shouldInterceptProxyRequest(request);
                 if (proxied != null) return proxied;
                 return super.shouldInterceptRequest(view, request);

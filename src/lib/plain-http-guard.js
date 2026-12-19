@@ -8,6 +8,7 @@
  * wrapper calls through it. The web app and the PWA never install it.
  */
 import { requestAllowed, blockedError, logBlocked } from './plain-http.js';
+import { scrubServerMediaBody } from './server-media.js';
 
 let installed = false;
 
@@ -24,6 +25,8 @@ function _guardXhr() {
     return open.call(this, method, url, ...rest);
   };
   XHR.prototype.send = function (...args) {
+    // The app's own media path never goes out (lib/server-media.js).
+    if (typeof args[0] === 'string') args[0] = scrubServerMediaBody(args[0]);
     if (!this.__plainHttpBlocked) return send.apply(this, args);
     setTimeout(() => {
       this.dispatchEvent(new Event('error'));
@@ -43,6 +46,8 @@ export function installPlainHttpGuard() {
       logBlocked(rawUrl);
       throw blockedError(rawUrl);
     }
+    // The app's own media path never goes out (lib/server-media.js).
+    if (init && typeof init.body === 'string') init = { ...init, body: scrubServerMediaBody(init.body) };
     return originalFetch(input, init);
   };
 }

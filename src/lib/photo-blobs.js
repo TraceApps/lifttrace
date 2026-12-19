@@ -17,6 +17,7 @@
  * that browser profile, which is the exact leak this is closing.
  */
 import { resolveAssetUrl } from './platform.js';
+import { serverMediaUrl } from './server-media.js';
 
 // Roughly two screens of a desktop grid. Object URLs pin their blob in
 // memory until revoked, so this is a real ceiling, not a hint.
@@ -42,7 +43,7 @@ const inflight = new Map();   // id -> Promise, so a grid and the scrubber
 export function directUrlFor(src) {
   if (!src) return null;
   if (/^(file|data|blob):/i.test(src)) return src;
-  if (/^https?:/i.test(src)) return src;
+  if (/^https?:/i.test(src)) return serverMediaUrl(src);
   const resolved = resolveAssetUrl(src);
   if (resolved && /^(file|data|blob):/i.test(resolved)) return resolved;
   return null;

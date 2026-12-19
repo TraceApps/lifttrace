@@ -2,6 +2,8 @@ import { writable, get } from 'svelte/store';
 import { DB } from '../lib/db.js';
 import { createMseStreamer, isSupported as mseSupported, mimeForContainer, isTypeSupported as mseTypeSupported } from '../lib/mseStreamer.js';
 import { isNative, getAuthToken, apiUrl, resolveAssetUrl } from '../lib/platform.js';
+// The native player fetches covers itself (PlainHttpGate), not through the page.
+import { serverMediaSource } from '../lib/server-media.js';
 
 /**
  * Music player store — aligned with Google's canonical Media Session sample:
@@ -48,7 +50,7 @@ async function _playStreamNative(track) {
     // Same cover-URL resolution as library tracks — station icons are
     // typically external HTTPS URLs that load fine, but the wrap is
     // harmless there and uniformly handles any /uploads/... case too.
-    coverUrl: resolveAssetUrl(track.coverUrl || ''),
+    coverUrl: serverMediaSource(resolveAssetUrl(track.coverUrl || '')),
   });
   await np.setVolume(get(volume));
   isPlaying.set(true);
@@ -88,7 +90,7 @@ function _trackToNativeItem(t) {
     title:    t.title  || '',
     artist:   t.artist || '',
     album:    t.album  || '',
-    coverUrl: resolveAssetUrl(t.coverUrl || ''),
+    coverUrl: serverMediaSource(resolveAssetUrl(t.coverUrl || '')),
     headers:  Object.keys(headers).length ? headers : undefined,
     isHls:    _isHlsUrl(rawUrl),
   };

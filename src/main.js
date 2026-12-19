@@ -19,6 +19,7 @@ import { installApiFetch } from './lib/apiFetch.js';
 import { initI18n } from './i18n/index.js';
 import { installPlainHttpGuard } from './lib/plain-http-guard.js';
 import { mediaPolicy } from './lib/plain-http.js';
+import { shareServerMediaOrigins } from './lib/server-media.js';
 
 // Initialise i18n with the user's SAVED language (falling through to the
 // browser locale via pickInitialLocale() only when nothing's saved). Passing
@@ -42,6 +43,7 @@ if (Capacitor.isNativePlatform()) {
   csp.httpEquiv = 'Content-Security-Policy';
   csp.content = mediaPolicy();
   document.head.prepend(csp);
+  shareServerMediaOrigins();
 }
 
 // Install the Capacitor fetch interceptor BEFORE any code calls fetch('/api/...').

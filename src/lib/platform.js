@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { get } from 'svelte/store';
 import { _ } from 'svelte-i18n';
 import { classifyServerAddress } from './local-address.js';
+import { serverMediaUrl, serverMediaSource } from './server-media.js';
 
 /**
  * True when running inside the Capacitor native shell (Android / iOS).
@@ -178,8 +179,15 @@ export function iconUrl(path) {
 // already a bundled asset served from the APK.
 const _webviewOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
+// Files the app ships under these paths (public/), used as they are in the
+// Android app rather than fetched from the server.
+const BUNDLED_ASSET_PREFIXES = ['/icons/', '/fonts/'];
+
 export function resolveAssetUrl(path) {
   if (!path) return path;
+  // Resolved once already: start again from the server's address, so the
+  // offline copy is found when there is one (lib/server-media.js).
+  if (isNative) path = serverMediaSource(path);
   if (path.startsWith('data:')) return path;
   // Media uploaded with no server is a file:// URI in the app's Data dir
   // (local-uploads.js). The WebView can't load file:// from its https
@@ -193,6 +201,9 @@ export function resolveAssetUrl(path) {
   }
   if (_webviewOrigin && path.startsWith(_webviewOrigin)) return path;
   if (isNative) {
+    // The app's own icons ship inside it: no server needed, and no waiting
+    // on one that's slow or plain HTTP.
+    if (BUNDLED_ASSET_PREFIXES.some(p => path.startsWith(p))) return path;
     // Always check local image cache first (fastest, works offline + disconnected)
     if (_imageMap[path]) return _imageMap[path];
     const url = getServerUrl() || localStorage.getItem('lt:lastServerUrl') || '';
@@ -201,15 +212,16 @@ export function resolveAssetUrl(path) {
       if (_imageMap[fullUrl]) return _imageMap[fullUrl];
     }
     // External URLs (radio station logos, iHeart amgArtworkURL, etc.) load
-    // directly through the WebView. capacitor.config.ts has
-    // allowMixedContent: true so HTTP-only URLs work too. We do NOT proxy
-    // them through /api/proxy — that endpoint is JSON-only with a strict
-    // domain allowlist (wger / RapidAPI), it 403s on everything else.
-    if (path.startsWith('http')) return path;
+    // directly through the WebView. We do NOT proxy them through /api/proxy:
+    // that endpoint is JSON-only with a strict domain allowlist (wger /
+    // RapidAPI), it 403s on everything else. A confirmed plain-HTTP server's
+    // go through the app's own origin (lib/server-media.js); other http://
+    // stays refused by the media policy.
+    if (path.startsWith('http')) return serverMediaUrl(path);
     // Server-hosted relative paths (/api/subsonic/getCoverArt, /uploads/…)
     // need the server origin + an auth-query token because the WebView's
     // <img> loader can't carry an Authorization header.
-    if (url) return _withAuthQuery(url + path);
+    if (url) return serverMediaUrl(_withAuthQuery(url + path));
   }
   // PWA: prefix server-relative paths with base path so they resolve under
   // the configured subpath instead of the document root.

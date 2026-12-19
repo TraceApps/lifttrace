@@ -14,6 +14,7 @@
  */
 
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
+import { scrubDatabaseValues } from './server-media.js';
 import { isNative } from './platform.js';
 
 // Verbose logs are gated on dev OR opt-in verbose mode
@@ -62,6 +63,9 @@ async function _openOnce() {
   await _closeAny();
   const db = await sqlite.createConnection(DB_NAME, false, 'no-encryption', DB_VERSION, false);
   await db.open();
+  // What's kept is the server's address, never the app's own media path
+  // (lib/server-media.js).
+  scrubDatabaseValues(db);
   await _createSchema(db);
   await _seedSingleUser(db);
   return db;

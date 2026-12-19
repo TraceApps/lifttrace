@@ -13,6 +13,7 @@
 import { get, writable } from 'svelte/store';
 import { _ } from 'svelte-i18n';
 import { twoStepChallenge } from './two-step.js';
+import { serverMediaUrl } from './server-media.js';
 
 const WEB_PAGE = "Something other than LiftTrace answered with a web page: often a sign-in proxy (Authentik, Authelia, Cloudflare Access), or this isn't your server's address. Let the app reach /api on your server.";
 const OPTIONS_FAILED = "Couldn't load this server's sign-in options. Retry, or sign in with your password if the server allows it.";
@@ -235,7 +236,7 @@ export async function ssoSignInUrl(url, providerId) {
 /** A provider's logo, from the server whose options these are (not the app's current one). */
 export function providerLogo(server, logo) {
   if (!logo) return '';
-  return /^https?:/i.test(logo) ? logo : `${server}${logo}`;
+  return serverMediaUrl(/^https?:/i.test(logo) ? logo : `${server}${logo}`);
 }
 
 // ── The sign-in options on Settings → Server Connection ───────────────
