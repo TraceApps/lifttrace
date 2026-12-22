@@ -29,7 +29,7 @@ import { _ } from 'svelte-i18n';
 import { getOpenAIChatParams, openAIBase } from './openai-chat-params.js';
 import { createToolSupportMemory, sendWithToolFallback } from './tool-support.js';
 import { geminiToolResponse } from './gemini-tool-response.js';
-import { REPLY_MAX_TOKENS, sendForReply, stoppedShort, stoppedShortError, createRepeatGuard, toolStuckNote, TOOL_REPEATED } from './trace-reply.js';
+import { REPLY_MAX_TOKENS, sendForReply, stoppedShort, stoppedShortError, contentText, createRepeatGuard, toolStuckNote, TOOL_REPEATED } from './trace-reply.js';
 
 // A reply that stopped short, said in the app's language (trace-reply.js).
 function _inLanguage(e) {
@@ -527,15 +527,16 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
     if (short && !(last && short === 'empty')) throw _stoppedShort(short);
 
     const msg = data.choices?.[0]?.message || {};
+    const text = contentText(msg.content);
     // A server that ignores tool_choice may still ask for a tool on the last
     // round: its text, if any, is the answer.
-    if (last) return _finalAnswer(msg.content, guard.stuck);
+    if (last) return _finalAnswer(text, guard.stuck);
     if (!msg.tool_calls || msg.tool_calls.length === 0) {
-      return msg.content || '';
+      return text;
     }
 
     const budget = _budget(currentMessages, startBytes); // before the model's message (see callAIProxy)
-    currentMessages.push(msg);
+    currentMessages.push(Array.isArray(msg.content) ? { ...msg, content: text || null } : msg);
     for (const tc of msg.tool_calls) {
       const args = _safeJsonParse(tc.function?.arguments, {});
       const result = await _runTool(onToolCall, onToolResult, tc.function?.name, args, budget, guard);
