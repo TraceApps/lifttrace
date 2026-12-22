@@ -169,7 +169,7 @@ test('wiring: start, Connect Anyway, the shared resolver and the hand-built addr
   // The app's icons come from the app, not the server.
   assert.match(platform, /BUNDLED_ASSET_PREFIXES = \['\/icons\/', '\/fonts\/'\]/);
   assert.match(platform, /if \(BUNDLED_ASSET_PREFIXES\.some\(p => path\.startsWith\(p\)\)\) return path;/);
-  assert.match(read('../src/lib/server-signin.js'), /return serverMediaUrl\(\/\^https\?:\/i\.test\(logo\)/);
+  assert.match(read('../src/lib/server-signin.js'), /export \{ providerLogo \} from '\.\/provider-logo\.js'/);
   assert.match(read('../src/routes/Login.svelte'), /<img src=\{resolveAssetUrl\(p\.logo_url\)\}/);
   assert.match(read('../src/lib/photo-blobs.js'), /if \(\/\^https\?:\/i\.test\(src\)\) return serverMediaUrl\(src\);/);
   // The page's own fetch patch leaves the path alone (only /api/ and /uploads/).
