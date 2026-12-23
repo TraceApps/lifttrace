@@ -13,6 +13,7 @@ import './styles/buttons.css';
 import './styles/forms.css';
 // Last, so its rules win over the layouts they move off a crease.
 import './styles/fold.css';
+import './lib/bar-theme.js';
 import App from './App.svelte';
 import { DB } from './lib/db.js';
 import { installApiFetch } from './lib/apiFetch.js';
@@ -51,20 +52,13 @@ if (Capacitor.isNativePlatform()) {
 // configured server (server mode) or the local SQLite handler (standalone).
 installApiFetch();
 
-// Native UX polish: status bar style + edge-to-edge handling. Status bar
-// matches the dark surface so the bezel doesn't look like an empty band
-// above the page banner. SplashScreen is configured via capacitor.config.ts
-// to auto-hide after 1.2s; calling hide() explicitly here as belt-and-suspenders.
+// SplashScreen is configured via capacitor.config.ts to auto-hide after 1.2s;
+// calling hide() explicitly here as belt-and-suspenders.
 import { Capacitor } from '@capacitor/core';
 import { purgeLegacyPhotoCache } from './lib/photo-blobs.js';
 import { purgePagesKeptAsPictures } from './lib/uploads-cache.js';
 if (Capacitor.isNativePlatform()) {
   (async () => {
-    try {
-      const { StatusBar, Style } = await import('@capacitor/status-bar');
-      await StatusBar.setStyle({ style: Style.Dark });
-      await StatusBar.setBackgroundColor({ color: '#0F1115' });
-    } catch {}
     try {
       const { SplashScreen } = await import('@capacitor/splash-screen');
       await SplashScreen.hide();

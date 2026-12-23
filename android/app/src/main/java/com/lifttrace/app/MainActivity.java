@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RestTimerCuePlugin.class);
         registerPlugin(WearPairingPlugin.class);
         registerPlugin(FoldPlugin.class);
+        registerPlugin(BarThemePlugin.class);
         registerPlugin(ServerMediaPlugin.class);
         ServerMediaPlugin.loadSaved(getApplicationContext());
 
