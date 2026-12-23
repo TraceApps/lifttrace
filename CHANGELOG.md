@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sets ticked on a slow connection stay as you left them** ([#169](https://github.com/TraceApps/lifttrace/issues/169)). Each change in the Diary is saved a moment after you make it, and two saves could overlap: a set ticked and then unticked came back ticked, and one ticked right after another came back unticked. Saves now go one at a time, and changes made while one is on its way go up together in the next. A workout deleted while a change to it was still being saved no longer comes back.
+
 ---
 
 ## [1.5.0-dev05] - 2026-12-23 (pre-release)
