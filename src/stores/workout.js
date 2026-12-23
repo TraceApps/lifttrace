@@ -165,7 +165,7 @@ export async function loadWorkout(dateStr, { preferFresher = false, sessionId } 
   // call is for the SAME date the user is already on, not a real
   // navigation, and bumping the epoch there would invalidate any edit
   // the user is actively mid-debounce on.
-  if (!preferFresher) _epoch++;
+  if (!preferFresher) _leave();
   // A background refresh started before a tab switch, a new workout or a
   // date change is dropped when it lands: it would put back the workout
   // that was open when it started.
@@ -323,7 +323,7 @@ export async function switchSession(dateStr, sessionId) {
   // todayLog with whatever it saved for the session the user just
   // switched AWAY from, undoing the switch a moment later. See the
   // matching note on startNewSession for the full symptom.
-  _epoch++;
+  _leave();
   try {
     const data = await LtApi.getWorkout(dateStr, sessionId);
     if (!data?.workout) return;
@@ -350,7 +350,7 @@ export function showWorkout(dateStr, workout) {
   // save: left to save as it is. Shown over, it would go up later measured
   // against what is shown, and remove what was just added.
   if (_pendingSave(dateStr) && _latestEntry.id === workout.id) return;
-  _epoch++;
+  _leave();
   _open(dateStr, workout);
 }
 
@@ -360,9 +360,9 @@ const _pendingSave = (dateStr) => !!_latestEntry && _latestDate === dateStr && _
  *  outside the Diary (Trace) reads the workout and saves over it. Built on a
  *  copy without it, that save replaced it. */
 export async function settlePendingSave(dateStr) {
+  // Already on its way, or next in line: waited for, not sent a second time.
+  while (_inFlight && _latestDate === dateStr) await _inFlight.catch(() => {});
   if (_armed && _pendingSave(dateStr)) await flushWorkoutSave(dateStr);
-  // Already on its way: waited for, not sent a second time.
-  else if (_inFlight && _latestDate === dateStr) await _inFlight.catch(() => {});
 }
 
 /** Permanently delete one session (issue #76). sessionId is optional —
@@ -373,6 +373,8 @@ export async function settlePendingSave(dateStr) {
  *  tab list so it disappears, without yanking the view away from
  *  whatever the user is actually looking at. */
 export async function deleteSession(dateStr, sessionId = null) {
+  // A save that reaches the server after the delete brings the workout back.
+  await settlePendingSave(dateStr);
   // See switchSession's note (issue #86): bump _epoch so a still-pending
   // debounced save's late completion can't resurrect stale state into
   // todayLog after the session it was saving is gone.
@@ -404,7 +406,7 @@ export async function startNewSession(dateStr, seedEntry = {}) {
   // own network write still completes and persists correctly against
   // its own session; only applying its result to the NOW-current
   // todayLog is what needs to be skipped.
-  _epoch++;
+  _leave();
   const stamped = {
     ...seedEntry,
     exercises: ensureExerciseUuids(seedEntry.exercises || []),
@@ -446,6 +448,12 @@ async function _mergeAndSave(dateStr, clientEntry) {
   // without it, editing session 2 would refetch/diff against session 1's
   // state instead.
   const sessionId = clientEntry.id ?? null;
+  // Only what this Diary changed is its to say (see _editsByKey): the rest of
+  // the workout, as shown here, may be older than the copy read below. Taken
+  // now, with the copy it describes: a change made during that read isn't in
+  // `clientEntry`, and listed after it, it counted as saved without being sent.
+  const key = _snapshotKey(dateStr, sessionId);
+  const edits = _editsOf(key);
   let server = null;
   try {
     const data = await LtApi.getWorkout(dateStr, sessionId);
@@ -468,10 +476,6 @@ async function _mergeAndSave(dateStr, clientEntry) {
   // deletions the local user actually performed since load.
   const deleted_uuids = diffTombstones(_snapshotExercises(dateStr, sessionId), nextExercises);
 
-  // Only what this Diary changed is its to say (see _editsByKey): the rest of
-  // the workout, as shown here, may be older than the copy just read.
-  const key = _snapshotKey(dateStr, sessionId);
-  const edits = _editsOf(key);
   const toSave = server ? {
     ...server,
     ...clientEntry,
@@ -563,9 +567,10 @@ let _accountEpoch = 0;
 // apply a stale result if it fires inside the same race window before
 // the original 350ms timer does.
 let _latestEntryEpoch = 0;
-// A save waiting on its timer (what to answer its caller with), and one on
-// its way to the server.
+// A save waiting on its timer (what to answer its caller with), those due
+// while another was on its way, and that one.
 let _armed = null;
+let _due = [];
 let _inFlight = null;
 export function saveWorkout(dateStr, entry) {
   // Stamp uuids IMMEDIATELY so `_latestEntry` and `todayLog` hold the
@@ -597,40 +602,71 @@ export function saveWorkout(dateStr, entry) {
   const account = _accountEpoch;
   return new Promise((resolve, reject) => {
     clearTimeout(_saveTimer);
-    _armed = { resolve };
-    _saveTimer = setTimeout(async () => {
+    const caller = _armed = { resolve, reject, entry: stamped };
+    _saveTimer = setTimeout(() => {
       _armed = null;
       if (account !== _accountEpoch) { resolve(stamped); return; }
-      const toSave = _latestEntry;
-      const toSaveEpoch = _latestEntryEpoch;
-      try {
-        const sending = _mergeAndSave(dateStr, toSave);
-        _inFlight = sending;
-        const saved = await sending.finally(() => { if (_inFlight === sending) _inFlight = null; });
-        // Only sync from server if no newer edits are queued, and the
-        // user hasn't since switched to a different session/date.
-        // A reply without the saved workout keeps what is on screen rather
-        // than blanking the Diary (issue #102).
-        if (_latestEntry === toSave && toSaveEpoch === _epoch && saved?.workout) {
-          todayLog.set(saved.workout);
-          // Resolves currentSessionId once a brand-new day's first save
-          // gets its id assigned (issue #76) — a no-op for every
-          // subsequent save on an already-known session.
-          currentSessionId.set(saved.workout?.id ?? null);
-          // Keeps the tab strip's own names/checkmarks current — without
-          // this, completing or renaming a session wouldn't show up on
-          // its tab until a full page reload.
-          loadWorkoutSessions(dateStr).catch(() => {});
-          // Clear so lifecycle-driven flushes (App.pause / visibilitychange /
-          // pagehide) don't re-fire the same already-saved entry. A genuine
-          // subsequent edit re-populates via a new `saveWorkout` call.
-          _latestEntry = null;
-          _latestDate  = null;
-        }
-        resolve(saved?.workout ?? toSave);
-      } catch (e) { reject(e); }
+      _due.push(caller);
+      if (!_inFlight) _sendLatest(dateStr);
     }, 350);
   });
+}
+
+/** Send the latest entry and answer everyone waiting for it. One at a time:
+ *  two on their way at once could reach the server in the other order, and
+ *  the older put back what the newer changed (a set ticked, then unticked).
+ *  What comes due meanwhile goes up as one save when this one is back. */
+async function _sendLatest(dateStr) {
+  // An edit still on its timer is in this entry too.
+  clearTimeout(_saveTimer);
+  const callers = _armed ? [..._due, _armed] : _due;
+  _armed = null;
+  _due = [];
+  const toSave = _latestEntry;
+  const toSaveEpoch = _latestEntryEpoch;
+  const sending = _mergeAndSave(dateStr, toSave);
+  _inFlight = sending;
+  let saved = null;
+  try {
+    saved = await sending;
+    // Only sync from server if no newer edits are queued, and the
+    // user hasn't since switched to a different session/date.
+    // A reply without the saved workout keeps what is on screen rather
+    // than blanking the Diary (issue #102).
+    if (_latestEntry === toSave && toSaveEpoch === _epoch && saved?.workout) {
+      todayLog.set(saved.workout);
+      // Resolves currentSessionId once a brand-new day's first save
+      // gets its id assigned (issue #76) — a no-op for every
+      // subsequent save on an already-known session.
+      currentSessionId.set(saved.workout?.id ?? null);
+      // Keeps the tab strip's own names/checkmarks current — without
+      // this, completing or renaming a session wouldn't show up on
+      // its tab until a full page reload.
+      loadWorkoutSessions(dateStr).catch(() => {});
+      // Clear so lifecycle-driven flushes (App.pause / visibilitychange /
+      // pagehide) don't re-fire the same already-saved entry. A genuine
+      // subsequent edit re-populates via a new `saveWorkout` call.
+      _latestEntry = null;
+      _latestDate  = null;
+    }
+    for (const c of callers) c.resolve(saved?.workout ?? toSave);
+  } catch (e) {
+    for (const c of callers) c.reject(e);
+  }
+  // A flush may have gone up since: what is due then waits for that one.
+  if (_inFlight === sending) {
+    _inFlight = null;
+    if (_due.length) _sendLatest(_latestDate);
+  }
+  return saved;
+}
+
+/** Another workout is about to take the screen. A change of this one still
+ *  waiting goes up now: the next edit would take its place as the latest
+ *  entry, and it would never be sent. */
+function _leave() {
+  if (_armed || _due.length) flushWorkoutSave();
+  _epoch++;
 }
 
 /** Force-flush any pending save immediately (for navigation away, App.pause,
@@ -644,20 +680,8 @@ export async function flushWorkoutSave(dateStr) {
   const armed = _armed;
   _armed = null;
   const toSave = _latestEntry;
-  const toSaveEpoch = _latestEntryEpoch; // see the _epoch declaration above (issue #86)
-  let saved = null;
-  try {
-    saved = await _mergeAndSave(date, toSave);
-    if (_latestEntry === toSave && toSaveEpoch === _epoch && saved?.workout) {
-      todayLog.set(saved.workout);
-      currentSessionId.set(saved.workout?.id ?? null);
-      loadWorkoutSessions(date).catch(() => {});
-      // Clear so re-firing lifecycle handlers can't re-save the same
-      // already-flushed entry. See saveWorkout for the full rationale.
-      _latestEntry = null;
-      _latestDate  = null;
-    }
-  } catch {}
+  // Now, even with one on its way: the app may be about to go.
+  const saved = await _sendLatest(date);
   armed?.resolve(saved?.workout ?? toSave);
 }
 
@@ -668,6 +692,8 @@ export function resetWorkoutState() {
   _epoch++;
   _latestEntry = null;
   _latestDate = null;
+  for (const c of _due) c.resolve(c.entry);
+  _due = [];
   _snapshotByDate.clear();
   _editsByKey.clear();
   todayLog.set(null);
