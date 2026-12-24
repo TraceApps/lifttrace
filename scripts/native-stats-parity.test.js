@@ -85,3 +85,8 @@ test('a workout day is any day with a ticked set, warm-ups included, on both sid
   assert.match(stats, /_hasCompletedSet\(w\) \{\s*\n\s*return \(w\.exercises \|\| \[\]\)\.some\(ex => \(ex\.sets \|\| \[\]\)\.some\(s => s\?\.completed\)\);/);
   assert.match(read('../server/routes/stats.js'), /function hasCompletedSet\(exercises\) \{\s*\n\s*return exercises\.some\(ex => \(ex\.sets \|\| \[\]\)\.some\(s => s\.completed\)\);/);
 });
+
+test('body measurements on the phone keep to the range the page asks for (start and end)', () => {
+  assert.match(read('../src/lib/api.js'), /\/api\/body-stats\/range\?start=/);
+  assert.match(native, /BodyStats\.range\(query\?\.start \?\? query\?\.from, query\?\.end \?\? query\?\.to\)/);
+});
