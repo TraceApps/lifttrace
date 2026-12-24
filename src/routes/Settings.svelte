@@ -9,6 +9,7 @@
   import { closeOnBack } from '../lib/back-stack.js';
   import { onMount, tick, afterUpdate, onDestroy } from 'svelte';
   import { fold } from '../lib/fold.js';
+  import { HIDDEN_SETTINGS, HIDDEN_SETTINGS_NOTE } from '../lib/hidden-settings.js';
   import { slide, fade } from 'svelte/transition';
   import { push, querystring } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
@@ -687,6 +688,7 @@
   // other section via visible=false, force-open the current one via
   // expanded=true. On index keep the classic keyword filter.
   $: sectionVisible = (query, keyOrInline) => {
+    if (HIDDEN_SETTINGS.has(keyOrInline)) return false;
     if (currentSection) return keyOrInline === currentSection;
     if (!query) return true;
     if (SECTION_KEYWORDS[keyOrInline]) {
@@ -986,7 +988,7 @@
     <span class="material-symbols-rounded chevron">chevron_right</span>
   </button>
 
-  <p class="settings-group-label">{$_('settings_main.group_integrations')}</p>
+  {#if !HIDDEN_SETTINGS.has('trace')}<p class="settings-group-label">{$_('settings_main.group_integrations')}</p>{/if}
   <button class="section-toggle rail-btn" class:hidden={!sectionVisible(settingsQuery, 'trace')} class:active={currentSection === 'trace'} aria-current={currentSection === 'trace' ? 'page' : undefined} on:click={() => toggleSection('trace')}>
     <span class="material-symbols-rounded si">smart_toy</span>
     <span>{$_('settings.trace.section')}</span>
@@ -1082,6 +1084,16 @@
     <span>{$_('settings.about.section')}</span>
     <span class="material-symbols-rounded chevron">chevron_right</span>
   </button>
+  {@render hiddenNote()}
+{/snippet}
+
+{#snippet hiddenNote()}
+  {#if HIDDEN_SETTINGS_NOTE}
+    <p class="hidden-settings-note">
+      {HIDDEN_SETTINGS_NOTE.text}
+      <a href={HIDDEN_SETTINGS_NOTE.url} target="_blank" rel="noopener">{HIDDEN_SETTINGS_NOTE.link}</a>
+    </p>
+  {/if}
 {/snippet}
 
 <div class="page">
@@ -1671,7 +1683,7 @@
          covers per-user profile editing in every mode, so this group is
          purely admin-facing. Hidden on native standalone (no server),
          and hidden for non-admin members on multi-user instances. -->
-    {#if !localOnly && (!$userMgmtActive || $currentUser?.role === 'admin')}
+    {#if !localOnly && !HIDDEN_SETTINGS.has('users') && (!$userMgmtActive || $currentUser?.role === 'admin')}
       <p class="group-label">{$_('settings_main.group_admin')}</p>
 
       <SettingsUserManagement
@@ -1725,6 +1737,7 @@
       expanded={expanded.about}
       onToggle={() => toggleSection('about')}
     />
+    {@render hiddenNote()}
 
     {#if settingsQuery && !Object.values(expanded).some(v => v)}
       <p class="empty-state">{$_('settings_main.no_settings_match', { values: { query: settingsSearch } })}</p>
@@ -2048,6 +2061,9 @@
   .subpage-view :global(.section-toggle) { display: none; }
   /* Rows the search leaves out. */
   .hidden { display: none !important; }
+  .hidden-settings-note { margin: 0; padding: 16px var(--page-px, 16px) 12px; font-size: 13px; line-height: 1.5; color: var(--text-3); }
+  .hidden-settings-note a { color: var(--accent); }
+  .subpage-view .settings-mobile-index .hidden-settings-note { display: none; }
   /* Kill Svelte's transition:slide on section-body when in sub-page
      view (matches NutriTrace). SettingsX children still declare a
      slide entry for the accordion pattern in the mobile stack, but
