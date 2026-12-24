@@ -52,3 +52,9 @@ test('the search deep link still scrolls to its match afterwards', () => {
   // The placement is immediate (after one tick); the deep link waits a tick plus 60ms.
   assert.match(settings, /await tick\(\);\s*await new Promise\(r => setTimeout\(r, 60\)\);/);
 });
+
+test('a section the search leaves out is hidden in the desktop list too', () => {
+  const page = readFileSync(new URL('../src/routes/Settings.svelte', import.meta.url), 'utf8');
+  assert.match(page, /class:hidden=\{!sectionVisible\(settingsQuery/);
+  assert.match(page, /\n  \.hidden \{ display: none !important; \}/);
+});

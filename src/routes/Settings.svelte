@@ -2046,6 +2046,8 @@
   .subpage-view :global(.group-label) { display: none; }
   .subpage-view :global(.profile-hero) { display: none; }
   .subpage-view :global(.section-toggle) { display: none; }
+  /* Rows the search leaves out. */
+  .hidden { display: none !important; }
   /* Kill Svelte's transition:slide on section-body when in sub-page
      view (matches NutriTrace). SettingsX children still declare a
      slide entry for the accordion pattern in the mobile stack, but
