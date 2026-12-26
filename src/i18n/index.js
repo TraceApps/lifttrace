@@ -5,6 +5,7 @@ import { register, init, getLocaleFromNavigator } from 'svelte-i18n';
 // picker in Settings → Units shows the new option.
 register('en', () => import('./en.json'));
 register('es', () => import('./es.json'));
+register('fr', () => import('./fr.json'));
 register('it', () => import('./it.json'));
 register('ru', () => import('./ru.json'));
 register('zh-Hans', () => import('./zh-Hans.json'));
@@ -12,6 +13,7 @@ register('zh-Hans', () => import('./zh-Hans.json'));
 export const AVAILABLE_LOCALES = [
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Español' },
+  { code: 'fr', label: 'Français' },
   { code: 'it', label: 'Italiano' },
   { code: 'ru', label: 'Русский' },
   { code: 'zh-Hans', label: '简体中文' },

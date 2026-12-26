@@ -33,9 +33,9 @@ proposed: sign in, log a workout, open Statistics, create a program).
 
 The original target was about 340 keys. v1.1.0 moved every hardcoded string into
 `src/i18n/en.json`, which now holds about 2,250 strings. Released languages: English,
-Spanish and Italian (v1.2.0), and Simplified Chinese (v1.4.0), translated on Weblate. A
-Russian translation is finished on Weblate and its file is on dev, but it is not in the language picker yet
-([#149](https://github.com/TraceApps/lifttrace/issues/149)).
+Spanish and Italian (v1.2.0), and Simplified Chinese (v1.4.0), translated on Weblate.
+Russian ([#149](https://github.com/TraceApps/lifttrace/issues/149)) and French
+([#187](https://github.com/TraceApps/lifttrace/issues/187)) are in the language picker on dev.
 
 ### Onboarding tour (first-run overlay)
 

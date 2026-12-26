@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **The clock and battery icons stay readable in the Android app.** They were white on the light theme too, and once the phone switched between light and dark with the app open, they could be black on dark. They now follow the theme the app is showing.
 
+### Translations
+
+- **French is in the language picker** ([#187](https://github.com/TraceApps/lifttrace/issues/187)), translated by @Drevilidan on Weblate. A phone set to French opens the app in it, and `DEFAULT_LANGUAGE` takes `fr`.
+
 ---
 
 ## [1.5.0-dev05] - 2026-12-23 (pre-release)
