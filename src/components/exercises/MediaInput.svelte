@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { LtApi } from '../../lib/api.js';
   import { showError } from '../../stores/toast.js';
@@ -70,7 +71,7 @@
         <div class="preview-frame">
           <iframe
             src={`https://www.youtube.com/embed/${youtubeId}`}
-            title="YouTube preview"
+            title={$_('exercise_editor.media_youtube')}
             frameborder="0"
             allowfullscreen
           ></iframe>
@@ -78,9 +79,9 @@
       {:else if previewKind === 'video'}
         <video class="preview-frame" src={resolveAssetUrl(previewUrl)} poster={resolveAssetUrl(img_url || gif_url) || undefined} controls preload="metadata"></video>
       {:else}
-        <img class="preview-frame" src={resolveAssetUrl(previewUrl)} alt="Exercise media preview" />
+        <img class="preview-frame" src={resolveAssetUrl(previewUrl)} alt={$_('exercise_editor.media_preview')} />
       {/if}
-      <button type="button" class="clear-btn" on:click={_clearAll} aria-label="Remove media">
+      <button type="button" class="clear-btn" on:click={_clearAll} aria-label={$_('exercise_editor.media_remove')}>
         <span class="material-symbols-rounded">close</span>
       </button>
       <span class="kind-pill">{previewKind.toUpperCase()}</span>
@@ -91,14 +92,14 @@
     <input bind:this={fileInput} type="file" accept="image/*,video/*" style="display:none" on:change={handleFile} />
     <button type="button" class="ctrl-btn" on:click={() => fileInput.click()} disabled={uploading}>
       <span class="material-symbols-rounded">{uploading ? 'progress_activity' : 'upload'}</span>
-      {uploading ? 'Uploading…' : 'Upload'}
+      {uploading ? $_('exercise_editor.media_uploading') : $_('exercise_editor.media_upload')}
     </button>
-    <div class="or-divider">or</div>
+    <div class="or-divider">{$_('exercise_editor.media_or')}</div>
     <div class="url-row">
       <input
         class="url-input"
         type="url"
-        placeholder="Paste image, GIF, or YouTube URL"
+        placeholder={$_('exercise_editor.media_url_ph')}
         bind:value={urlInput}
         on:keydown={onUrlKey}
       />
@@ -107,7 +108,7 @@
       </button>
     </div>
   </div>
-  <p class="media-hint">Images (JPG/PNG), GIFs, videos (MP4/WebM, up to 100 MB), or YouTube links. Only one media per exercise.</p>
+  <p class="media-hint">{$_('exercise_editor.media_hint')}</p>
 </div>
 
 <style>

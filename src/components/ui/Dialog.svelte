@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { closeOnBack } from '../../lib/back-stack.js';
   import { scale, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -9,7 +10,7 @@
   export let title   = '';
   export let message = '';
   export let confirmText = 'OK';
-  export let cancelText  = 'Cancel';
+  export let cancelText  = undefined;
   export let dangerous   = false;
   export let confirmDisabled = false;
   /** When true, dispatches 'confirm' but doesn't close: the caller closes it
@@ -54,7 +55,7 @@
       {/if}
       <slot />
       <div class="dialog-actions">
-        <button class="btn btn-secondary" on:click={cancel}>{cancelText}</button>
+        <button class="btn btn-secondary" on:click={cancel}>{cancelText ?? $_('common.cancel')}</button>
         <button
           class="btn {dangerous ? 'btn-danger' : 'btn-primary'}"
           disabled={confirmDisabled}

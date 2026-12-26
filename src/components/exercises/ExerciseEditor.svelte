@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
+  import { categoryLabel } from '../../lib/training-labels.js';
   import Sheet from '../ui/Sheet.svelte';
   import MediaInput from './MediaInput.svelte';
   import { LtApi } from '../../lib/api.js';
@@ -123,20 +124,20 @@
   function cancel() { open = false; dispatch('cancel'); }
 </script>
 
-<Sheet {open} on:close={cancel} title={exercise ? 'Edit exercise' : 'Create exercise'}>
+<Sheet {open} on:close={cancel} title={exercise ? $_('training.edit_exercise') : $_('training.create_exercise')}>
   <div class="editor">
     <!-- Name -->
     <div class="field">
       <label class="label" for="ex-name">{$_('exercise_editor.name')} <span class="required">{$_('exercise_editor.required')}</span></label>
-      <input id="ex-name" class="input" type="text" bind:value={name} placeholder="e.g. Romanian Deadlift" autofocus />
+      <input id="ex-name" class="input" type="text" bind:value={name} placeholder={$_('exercise_editor.name_ph')} autofocus />
     </div>
 
     <!-- Category -->
     <div class="field">
       <label class="label" for="ex-cat">{$_('exercise_editor.category')}</label>
       <select id="ex-cat" class="input" bind:value={category}>
-        <option value="">— pick one —</option>
-        {#each CATEGORIES as c}<option value={c.id}>{c.label}</option>{/each}
+        <option value="">{$_('exercise_editor.pick_one')}</option>
+        {#each CATEGORIES as c}<option value={c.id}>{categoryLabel(c.id, $_)}</option>{/each}
       </select>
     </div>
 
@@ -153,12 +154,12 @@
          means "no library opinion" so any existing personal Diary
          preferences keep working. -->
     <div class="field">
-      <label class="label">Load type</label>
+      <label class="label">{$_('workout_editor.load_type')}</label>
       <div class="chips">
-        <button type="button" class="chip" class:active={!load_type} on:click={() => load_type = null}>Unset</button>
-        <button type="button" class="chip" class:active={load_type === 'bilateral'} on:click={() => load_type = 'bilateral'}>Bilateral</button>
-        <button type="button" class="chip" class:active={load_type === 'paired'} on:click={() => load_type = 'paired'}>Per side</button>
-        <button type="button" class="chip" class:active={load_type === 'unilateral'} on:click={() => load_type = 'unilateral'}>Alternating</button>
+        <button type="button" class="chip" class:active={!load_type} on:click={() => load_type = null}>{$_('exercise_editor.set_type_unset')}</button>
+        <button type="button" class="chip" class:active={load_type === 'bilateral'} on:click={() => load_type = 'bilateral'}>{$_('workout_editor.load_bilateral')}</button>
+        <button type="button" class="chip" class:active={load_type === 'paired'} on:click={() => load_type = 'paired'}>{$_('workout_editor.load_paired')}</button>
+        <button type="button" class="chip" class:active={load_type === 'unilateral'} on:click={() => load_type = 'unilateral'}>{$_('workout_editor.load_unilateral')}</button>
       </div>
     </div>
 
@@ -190,14 +191,14 @@
           <input
             class="custom-eq-input"
             type="text"
-            placeholder="e.g. Slackboard"
+            placeholder={$_('exercise_editor.equipment_ph')}
             bind:value={newCustomEq}
             on:blur={addCustomEquipment}
             on:keydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomEquipment(); } if (e.key === 'Escape') { newCustomEq = ''; addingCustomEq = false; } }}
             autofocus
           />
         {:else}
-          <button type="button" class="chip chip-add" on:click={() => { newCustomEq = ''; addingCustomEq = true; }} title="Add custom equipment">
+          <button type="button" class="chip chip-add" on:click={() => { newCustomEq = ''; addingCustomEq = true; }} title={$_('exercise_editor.add_equipment')}>
             <span class="material-symbols-rounded chip-add-icon">add</span>
           </button>
         {/if}
@@ -243,7 +244,7 @@
     <div class="actions">
       <button class="btn btn-secondary" on:click={cancel}>{$_('exercise_editor.cancel')}</button>
       <button class="btn btn-primary" on:click={save} disabled={saving || !name.trim()}>
-        {saving ? 'Saving…' : (exercise ? 'Save changes' : 'Create exercise')}
+        {saving ? $_('common.saving') : (exercise ? $_('exercise_editor.save_changes') : $_('training.create_exercise'))}
       </button>
     </div>
   </div>

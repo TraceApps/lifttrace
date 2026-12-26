@@ -2,6 +2,7 @@
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed } from '../../lib/media-fallback.js';
   import { _ } from 'svelte-i18n';
+  import { categoryLabel } from '../../lib/training-labels.js';
   import { setKind, fmtSetLabel, distanceUnitOf } from '../../lib/workout.js';
   import { weightUnit, exerciseDistanceUnits } from '../../stores/settings.js';
   /**
@@ -42,34 +43,34 @@
   {#if exercise.video_url}
     <div class="media-card">
       {#if /youtube\.com|youtu\.be/.test(exercise.video_url)}
-        <iframe class="media-video" src={exercise.video_url.replace('watch?v=', 'embed/')} title="Demo" allowfullscreen frameborder="0"></iframe>
+        <iframe class="media-video" src={exercise.video_url.replace('watch?v=', 'embed/')} title={$_('exercise_info.demo')} allowfullscreen frameborder="0"></iframe>
       {:else}
         <video class="media-video" src={resolveAssetUrl(exercise.video_url)} poster={resolveAssetUrl(exercise.img_url || exercise.gif_url) || undefined} controls playsinline></video>
       {/if}
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if exercise.source}<span class="media-source">{$_('exercise_info.via', { values: { source: exercise.source } })}</span>{/if}
     </div>
   {:else if exercise.gif_url && exercise.img_url && exercise.gif_url !== exercise.img_url && /\.(jpg|jpeg|png|webp)$/i.test(exercise.gif_url) && !$failedMedia.has(exercise.gif_url) && !$failedMedia.has(exercise.img_url)}
     <div class="media-card swap">
-      <img class="swap-img frame-a" src={resolveAssetUrl(exercise.img_url)} alt="Start position" on:error={() => mediaFailed(exercise.img_url)} />
-      <img class="swap-img frame-b" src={resolveAssetUrl(exercise.gif_url)} alt="End position" on:error={() => mediaFailed(exercise.gif_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      <img class="swap-img frame-a" src={resolveAssetUrl(exercise.img_url)} alt={$_('exercise_info.start_position')} on:error={() => mediaFailed(exercise.img_url)} />
+      <img class="swap-img frame-b" src={resolveAssetUrl(exercise.gif_url)} alt={$_('exercise_info.end_position')} on:error={() => mediaFailed(exercise.gif_url)} />
+      {#if exercise.source}<span class="media-source">{$_('exercise_info.via', { values: { source: exercise.source } })}</span>{/if}
     </div>
   {:else if exercise.gif_url && !$failedMedia.has(exercise.gif_url)}
     <div class="media-card">
       <img class="media-img" src={resolveAssetUrl(exercise.gif_url)} alt={exercise.name} on:error={() => mediaFailed(exercise.gif_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if exercise.source}<span class="media-source">{$_('exercise_info.via', { values: { source: exercise.source } })}</span>{/if}
     </div>
   {:else if exercise.img_url && !$failedMedia.has(exercise.img_url)}
     <div class="media-card">
       <img class="media-img" src={resolveAssetUrl(exercise.img_url)} alt={exercise.name} on:error={() => mediaFailed(exercise.img_url)} />
-      {#if exercise.source}<span class="media-source">via {exercise.source}</span>{/if}
+      {#if exercise.source}<span class="media-source">{$_('exercise_info.via', { values: { source: exercise.source } })}</span>{/if}
     </div>
   {/if}
 
   <!-- Category & Equipment -->
   <div class="info-row">
     {#if exercise.category}
-      <span class="tag cat">{exercise.category}</span>
+      <span class="tag cat">{categoryLabel(exercise.category, $_)}</span>
     {/if}
     {#each exercise.equipment || [] as eq}
       <span class="tag">{eq}</span>

@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
+  import { relMoment } from '../../lib/rel-time.js';
   import { slide, fade } from 'svelte/transition';
   import ExerciseCard from './ExerciseCard.svelte';
   import { getCollapseState, setCollapsed } from '../../lib/cardCollapse.js';
@@ -38,16 +39,8 @@
   // cards do). Default is a thin shim so the component still renders if
   // the prop is missed.
   function autofocus(node) { setTimeout(() => node.focus(), 0); return {}; }
-  export let relTime = (t) => {
-    if (!t) return '';
-    const diff = Date.now() - new Date(t).getTime();
-    const m = Math.round(diff / 60000);
-    if (m < 60) return m <= 1 ? 'just now' : `${m}m ago`;
-    const h = Math.round(m / 60);
-    if (h < 24) return `${h}h ago`;
-    const d = Math.round(h / 24);
-    return d < 7 ? `${d}d ago` : new Date(t).toLocaleDateString();
-  };
+  export let relTime = undefined;
+  $: _relTime = relTime ?? ((t) => relMoment(t, $_, $locale));
 
   $: rowKey = `ss:${supersetId}`;
 
@@ -115,11 +108,11 @@
       <div class="superset-badge">
         <span class="material-symbols-rounded ss-icon">link</span>
         <span class="ss-label">{$_('superset_card.superset')}</span>
-        <span class="ss-count">{exercises.length} exercises</span>
+        <span class="ss-count">{$_('diary_extra.exercise_count', { values: { count: exercises.length } })}</span>
       </div>
       <div class="ss-meta">
-        <span class="ss-progress">{completedSets}/{totalSets} sets</span>
-        <button class="ss-remove-btn tap" on:click|stopPropagation={() => dispatch('removeSuperset', supersetId)} title="Remove entire superset">
+        <span class="ss-progress">{$_('training.sets_done', { values: { done: completedSets, total: totalSets } })}</span>
+        <button class="ss-remove-btn tap" on:click|stopPropagation={() => dispatch('removeSuperset', supersetId)} title={$_('training.remove_superset')}>
           <span class="material-symbols-rounded">close</span>
         </button>
         <span class="material-symbols-rounded ss-chevron" class:rotated={!expanded}>expand_more</span>
@@ -168,17 +161,17 @@
                   </div>
                   <div class="ss-ex-feedback-body">
                     <span class="ss-ex-feedback-text">
-                      <strong>{f.trainer_name || 'Coach'}:</strong> {f.note}
+                      <strong>{f.trainer_name || $_('settings.users.new_coach')}:</strong> {f.note}
                     </span>
                     {#if f.updated_at}
-                      <span class="ex-feedback-time">{relTime(f.updated_at)}</span>
+                      <span class="ex-feedback-time">{_relTime(f.updated_at)}</span>
                     {/if}
                     {#if replyOpenId === f.id}
                       <div class="reply-edit">
                         <textarea class="reply-input" rows="2"
                           use:autofocus
                           bind:value={replyDrafts[f.id]}
-                          placeholder="Reply to your coach…"></textarea>
+                          placeholder={$_('diary_extra.reply_ph')}></textarea>
                         <div class="reply-actions">
                           {#if f.member_reply}
                             <button class="reply-link danger" on:click={() => onDeleteReply(f.id)}>{$_('superset_card.delete')}</button>
@@ -187,14 +180,14 @@
                           <button class="reply-save" class:flashed={replySavedFlash === f.id}
                                   on:click={() => onSaveReply(f.id)}
                                   disabled={replySaving === f.id || !(replyDrafts[f.id] || '').trim()}>
-                            {#if replySavedFlash === f.id}<span class="material-symbols-rounded" style="font-size:14px">check</span>{:else}{replySaving === f.id ? 'Saving…' : 'Reply'}{/if}
+                            {#if replySavedFlash === f.id}<span class="material-symbols-rounded" style="font-size:14px">check</span>{:else}{replySaving === f.id ? $_('common.saving') : $_('training.reply')}{/if}
                           </button>
                         </div>
                       </div>
                     {:else if f.member_reply}
                       <button class="my-reply" on:click={() => onOpenReply(f)}>
                         <span class="my-reply-label">
-                          You{#if f.member_replied_at}{' · '}{relTime(f.member_replied_at)}{/if}
+                          {$_('training.you')}{#if f.member_replied_at}{' · '}{_relTime(f.member_replied_at)}{/if}
                         </span>
                         <span class="my-reply-text">{f.member_reply}</span>
                         <span class="material-symbols-rounded my-reply-edit-icon">edit</span>
@@ -202,7 +195,7 @@
                     {:else}
                       <button class="reply-add" on:click={() => onOpenReply(f)}>
                         <span class="material-symbols-rounded" style="font-size:14px">reply</span>
-                        Reply
+                        {$_('training.reply')}
                       </button>
                     {/if}
                   </div>
@@ -214,7 +207,7 @@
 
         <button class="ss-add-exercise" on:click={() => dispatch('addToSuperset', supersetId)}>
           <span class="material-symbols-rounded">add</span>
-          Add exercise to superset
+          {$_('training.add_to_superset')}
         </button>
       </div>
     {/if}

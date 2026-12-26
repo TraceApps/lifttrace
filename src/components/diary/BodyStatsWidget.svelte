@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   /**
    * Diary → right column → Body Stats summary widget. Ported 1:1
    * from NT's BodyStatsWidget so the two apps read as one system:
@@ -23,15 +24,15 @@
 
   export let onOpen = () => {};
 
-  const ROWS = [
-    { key: 'bodyFat', label: 'Body Fat', unit: '%'  },
-    { key: 'waist',   label: 'Waist',    unit: null },
-    { key: 'hips',    label: 'Hips',     unit: null },
-    { key: 'chest',   label: 'Chest',    unit: null },
-    { key: 'neck',    label: 'Neck',     unit: null },
-    { key: 'thighs',  label: 'Thighs',   unit: null },
-    { key: 'biceps',  label: 'Biceps',   unit: null },
-    { key: 'calves',  label: 'Calves',   unit: null },
+  $: ROWS = [
+    { key: 'bodyFat', label: $_('training.body_fat'), unit: '%'  },
+    { key: 'waist',   label: $_('settings_workout.body_stats.waist'),    unit: null },
+    { key: 'hips',    label: $_('settings_workout.body_stats.hips'),     unit: null },
+    { key: 'chest',   label: $_('settings_workout.body_stats.chest'),    unit: null },
+    { key: 'neck',    label: $_('settings_workout.body_stats.neck'),     unit: null },
+    { key: 'thighs',  label: $_('settings_workout.body_stats.thighs'),   unit: null },
+    { key: 'biceps',  label: $_('settings_workout.body_stats.biceps'),   unit: null },
+    { key: 'calves',  label: $_('settings_workout.body_stats.calves'),   unit: null },
   ];
 
   $: lengthUnit = $weightUnit === 'kg' ? 'cm' : 'in';
@@ -103,11 +104,11 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stats: next }),
       });
-      if (!res.ok) throw new Error('Save failed');
+      if (!res.ok) throw new Error($_('common.errors.save_failed'));
       stats = next;
       editing = false;
     } catch (e) {
-      showError(e.message || 'Save failed');
+      showError(e.message || $_('common.errors.save_failed'));
     } finally {
       saving = false;
     }
@@ -122,8 +123,8 @@
 <section class="bs-widget">
   <header class="bs-header">
     <span class="material-symbols-rounded bs-icon">monitor_weight</span>
-    <span class="bs-title">Body Stats</span>
-    <button class="bs-open" on:click={onOpen} title="Open Body Stats sheet" aria-label="Open Body Stats sheet">
+    <span class="bs-title">{$_('diary.actions.body_stats')}</span>
+    <button class="bs-open" on:click={onOpen} title={$_('training.open_stats')} aria-label={$_('training.open_stats')}>
       <span class="material-symbols-rounded">open_in_full</span>
     </button>
   </header>
@@ -135,12 +136,12 @@
           <span class="bs-w-num">{currentWeight}</span>
           <span class="bs-w-unit">{$weightUnit}</span>
         </div>
-        <button class="bs-edit-inline" on:click={startEditWeight} title="Edit today's weight" aria-label="Edit today's weight">
+        <button class="bs-edit-inline" on:click={startEditWeight} title={$_('training.edit_weight')} aria-label={$_('training.edit_weight')}>
           <span class="material-symbols-rounded">edit</span>
         </button>
       {:else}
-        <span class="bs-weight-empty">Weight not logged</span>
-        <button class="bs-quick-log" on:click={startEditWeight}>Log</button>
+        <span class="bs-weight-empty">{$_('training.weight_not_logged')}</span>
+        <button class="bs-quick-log" on:click={startEditWeight}>{$_('diary.cardio.log_submit')}</button>
       {/if}
     {:else}
       <div class="bs-edit-form" transition:slide={{ duration: 160 }}>
@@ -157,10 +158,10 @@
           disabled={saving}
         />
         <button class="btn btn-primary bs-save" on:click={commitWeight} disabled={saving}>
-          {saving ? '…' : 'Save'}
+          {saving ? '…' : $_('common.save')}
         </button>
         <button class="btn btn-ghost bs-cancel" on:click={cancelWeight} disabled={saving}>
-          Cancel
+          {$_('common.cancel')}
         </button>
       </div>
     {/if}
@@ -178,11 +179,11 @@
       {/each}
     </ul>
   {:else}
-    <div class="bs-empty">No measurements logged today</div>
+    <div class="bs-empty">{$_('training.no_stats_today')}</div>
   {/if}
 
   <button class="btn btn-primary bs-log-btn" on:click={onOpen}>
-    Log Stats
+    {$_('training.log_stats')}
   </button>
 </section>
 

@@ -43,7 +43,7 @@
   function go(path) { goTab(path); }
 </script>
 
-<nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+<nav class="bottom-nav" role="navigation" aria-label={$_('nav.main')}>
   <div
     class="nav-pill"
     style="left: calc({(activeIdx / TABS.length * 100).toFixed(2)}%); width: calc(100% / {TABS.length})"

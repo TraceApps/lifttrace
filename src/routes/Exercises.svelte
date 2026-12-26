@@ -3,6 +3,8 @@
   import { wideContent } from '../lib/wide.js';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { categoryLabel } from '../lib/training-labels.js';
+  import { relDay } from '../lib/rel-time.js';
   import { LtApi } from '../lib/api.js';
   import { syncTouched } from '../lib/sync-refresh.js';
   import { isNative, getServerUrl, resolveAssetUrl } from '../lib/platform.js';
@@ -43,10 +45,10 @@
     importBusy = true;
     try {
       const created = await importSharedExercise(payload);
-      showSuccess(`Imported "${created?.name || payload.name}"`);
+      showSuccess($_('exercises_page.imported', { values: { name: created?.name || payload.name } }));
       try { exercises = await LtApi.getExercises(); } catch {}
     } catch(e) {
-      showError(`${sourceLabel}: ${e.message || 'Import failed'}`);
+      showError(`${sourceLabel}: ${e.message || $_('exercises_page.import_failed')}`);
     }
     importBusy = false;
   }
@@ -56,9 +58,9 @@
     if (f) {
       try {
         const payload = await readSharedExerciseFile(f);
-        await _doImport(payload, 'File');
+        await _doImport(payload, $_('exercises_page.file'));
       } catch(err) {
-        showError(`File: ${err.message || 'Invalid file'}`);
+        showError(`${$_('exercises_page.file')}: ${err.message || $_('exercises_page.invalid_file')}`);
       }
     }
     // Reset so picking the same file twice still fires `change`.
@@ -72,7 +74,7 @@
       const payload = await fetchSharedExerciseUrl(url);
       await _doImport(payload, 'URL');
     } catch(err) {
-      showError(`URL: ${err.message || 'Import failed'}`);
+      showError(`URL: ${err.message || $_('exercises_page.import_failed')}`);
     }
   }
 
@@ -139,17 +141,8 @@
   }
 
   // Relative-time helper for the "3d ago" tag on each exercise row.
-  function relUsed(dateStr) {
-    if (!dateStr) return '';
-    const d = new Date(dateStr + 'T12:00:00');
-    const diff = Math.round((Date.now() - d.getTime()) / 86400000);
-    if (diff <= 0) return 'today';
-    if (diff === 1) return 'yesterday';
-    if (diff < 7) return `${diff}d ago`;
-    if (diff < 30) return `${Math.round(diff / 7)}w ago`;
-    if (diff < 365) return `${Math.round(diff / 30)}mo ago`;
-    return `${Math.round(diff / 365)}y ago`;
-  }
+  // Reactive, so the words follow a language that loads after the screen.
+  $: relUsed = (dateStr) => relDay(dateStr, $_);
 
   // Re-fetch when a sync brings new data (native+server mode only). The
   // initial load returns from local cache instantly; this listener picks up
@@ -390,7 +383,7 @@
     loading = true;
     try {
       const result = await LtApi.syncWger();
-      showSuccess(`Synced ${result.count} exercises from wger`);
+      showSuccess($_('exercises_page.synced', { values: { count: result.count, source: 'wger' } }));
       exercises = await LtApi.getExercises();
     } catch(e) { showError(e.message); }
     loading = false;
@@ -405,10 +398,10 @@
   <div class="ex-sticky-top">
     <header class="page-header" class:banner-gradient={$bannerStyle === 'gradient'} class:banner-animated={$bannerStyle === 'animated'}>
       <h1>{$_('routes.exercises.title')}</h1>
-      <span class="exercise-count" title="Filtered / total">
+      <span class="exercise-count" title={$_('exercises_page.count_title')}>
         {filtered.length}{#if filtered.length !== exercises.length}{' '}<span class="exercise-count-total">/ {exercises.length}</span>{/if}
       </span>
-      <button class="create-btn" on:click={() => addMenuOpen = true} aria-label="Add exercise" title="Add exercise" disabled={importBusy}>
+      <button class="create-btn" on:click={() => addMenuOpen = true} aria-label={$_('diary_extra.add_exercise_action')} title={$_('diary_extra.add_exercise_action')} disabled={importBusy}>
         <span class="material-symbols-rounded">{importBusy ? 'hourglass_top' : 'add'}</span>
       </button>
     </header>
@@ -417,20 +410,20 @@
 
     <ActionSheet
       bind:open={addMenuOpen}
-      title="Add exercise"
+      title={$_('diary_extra.add_exercise_action')}
       actions={[
-        { label: 'Create new',       icon: 'add',          value: 'create' },
-        { label: 'Import from file', icon: 'upload_file',  value: 'file'   },
-        { label: 'Import from URL',  icon: 'link',         value: 'url'    },
+        { label: $_('exercises_page.create_new'),       icon: 'add',          value: 'create' },
+        { label: $_('exercises_page.import_file'), icon: 'upload_file',  value: 'file'   },
+        { label: $_('exercises_page.import_url'),  icon: 'link',         value: 'url'    },
       ]}
       on:select={onAddMenuPick}
     />
 
     <Dialog
       bind:open={urlPromptOpen}
-      title="Import exercise from URL"
-      message="Paste a link to a LiftTrace exercise JSON file (raw.githubusercontent.com or github.com/blob URLs both work)."
-      confirmText="Import"
+      title={$_('exercises_page.import_url_title')}
+      message={$_('exercises_page.import_url_hint')}
+      confirmText={$_('exercises_page.import')}
       on:confirm={onUrlConfirm}
     >
       <input
@@ -445,7 +438,7 @@
   <div class="filter-bar">
     <div class="search-bar">
       <span class="material-symbols-rounded search-icon">search</span>
-      <input class="search-input" type="text" placeholder="Search exercises..." bind:value={search} />
+      <input class="search-input" type="text" placeholder={$_('statistics.search_exercises_ph')} bind:value={search} />
     </div>
 
     <!-- Category chips + sort + display density (issue #74) share one
@@ -456,11 +449,11 @@
          being split across two rows. -->
     <div class="category-row">
       <div class="category-chips">
-        <button class="chip" class:active={!selectedCategory} on:click={() => selectedCategory = ''}>All</button>
+        <button class="chip" class:active={!selectedCategory} on:click={() => selectedCategory = ''}>{$_('exercises_page.all')}</button>
         {#each CATEGORIES.filter(c => categoryCounts[c.id]) as cat}
           <button class="chip" class:active={selectedCategory === cat.id} on:click={() => selectedCategory = cat.id}>
             <span class="material-symbols-rounded chip-icon">{cat.icon}</span>
-            {cat.label}
+            {categoryLabel(cat.id, $_)}
           </button>
         {/each}
       </div>
@@ -468,15 +461,15 @@
       <div class="sort-menu-wrap" use:clickOutside={() => sortMenuOpen = false}>
         <button class="sort-icon-btn" class:active={sortMode !== 'alpha'}
                 on:click|stopPropagation={() => sortMenuOpen = !sortMenuOpen}
-                title="Sort"
-                aria-label="Sort exercises"
+                title={$_('exercises_page.sort')}
+                aria-label={$_('exercises_page.sort_aria')}
                 aria-haspopup="menu"
                 aria-expanded={sortMenuOpen}>
           <span class="material-symbols-rounded">sort</span>
         </button>
         {#if sortMenuOpen}
           <div class="sort-menu" role="menu">
-            {#each [['alpha','A→Z'],['used','Most used'],['recent','Recent']] as [val, label]}
+            {#each [['alpha','A→Z'],['used',$_('exercises_page.most_used')],['recent',$_('training.widgets.recent')]] as [val, label]}
               <button class="sort-menu-item" class:active={sortMode === val}
                       role="menuitem"
                       on:click={() => { setSort(val); sortMenuOpen = false; }}>
@@ -491,7 +484,7 @@
       </div>
 
       {#if _wideMode}
-        <div class="density-toggle" role="group" aria-label="Display density">
+        <div class="density-toggle" role="group" aria-label={$_('exercises_page.density_aria')}>
           <button
             class="density-btn"
             class:active={$exerciseBrowserDensity === 'compact'}
@@ -539,31 +532,31 @@
          detail pane in the grid. On mobile this is a plain block. -->
     <div class="ex-list-col">
     {#if loading}
-      <div class="loading">Loading exercises...</div>
+      <div class="loading">{$_('exercises_page.loading')}</div>
     {:else if filtered.length === 0}
       <div class="empty">
         <span class="material-symbols-rounded">search_off</span>
         {#if exercises.length === 0}
-          <p>Your library is empty. Import a source from Settings to get started.</p>
+          <p>{$_('exercises_page.empty')}</p>
           <!-- Straight to the catalog, not the top of Settings (#133). -->
           <button class="btn btn-primary" on:click={() => push('/settings/catalog')}>{$_('exercises_page.go_to_settings')}</button>
         {:else}
-          <p>No exercises match the current filters.</p>
+          <p>{$_('exercises_page.no_match')}</p>
           <button class="btn btn-secondary" on:click={() => { search = ''; selectedCategory = ''; clearEq(); }}>
             <span class="material-symbols-rounded" style="font-size:16px">filter_alt_off</span>
-            Clear filters
+            {$_('exercises_page.clear_filters')}
           </button>
         {/if}
       </div>
     {:else}
       {#each Object.entries(grouped) as [category, exs]}
         <div class="group">
-          {#if category}<h3 class="group-title">{category}</h3>{/if}
+          {#if category}<h3 class="group-title">{categoryLabel(category, $_)}</h3>{/if}
           <div class="group-list" class:comfortable={_wideMode && $exerciseBrowserDensity === 'comfortable'}>
             {#each exs.sort(_sortFn()) as ex}
               {@const u = usage[ex.id]}
               <div class="exercise-row" class:selected-for-detail={_wideMode && _detailSelected?.id === ex.id}>
-                <button class="fav-btn" on:click|stopPropagation={() => toggleFavorite(ex.id)} title={isFav(ex.id) ? 'Remove from Favorites' : 'Add to Favorites'}>
+                <button class="fav-btn" on:click|stopPropagation={() => toggleFavorite(ex.id)} title={isFav(ex.id) ? $_('exercises_page.unfavorite') : $_('exercises_page.favorite')}>
                   <span class="material-symbols-rounded" class:fav-active={isFav(ex.id)}>{isFav(ex.id) ? 'star' : 'star_outline'}</span>
                 </button>
                 <button class="ex-row-main" on:click={() => _openExercise(ex)}>
@@ -581,7 +574,7 @@
                     <div class="ex-name-row">
                       <span class="ex-name">{ex.name}</span>
                       {#if ex.source === 'custom' && !ex.is_global}
-                        <span class="custom-chip" title="Custom exercise you created">{$_('exercises_page.custom')}</span>
+                        <span class="custom-chip" title={$_('exercises_page.custom_title')}>{$_('exercises_page.custom')}</span>
                       {/if}
                     </div>
                     <span class="ex-meta">
@@ -612,12 +605,12 @@
         <div class="edp-head">
           <h3 class="edp-title">{_detailSelected.name}</h3>
           <button class="edp-close" on:click={() => { _detailSelected = null; _detailHistory = []; }}
-                  aria-label="Close preview" title="Close preview">
+                  aria-label={$_('training.close_preview')} title={$_('training.close_preview')}>
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
         {#if _detailLoading}
-          <div class="loading">Loading…</div>
+          <div class="loading">{$_('common.loading')}</div>
         {:else}
           <!-- ExerciseInfo renders several siblings, so it needs a wrapper to
                be the one scrolling region. The card's heading and Full Details
@@ -633,8 +626,8 @@
       {:else}
         <div class="edp-empty">
           <span class="material-symbols-rounded edp-empty-icon">info</span>
-          <p class="edp-empty-title">Preview any exercise</p>
-          <p class="edp-empty-desc">Tap any row to see its thumbnail, muscles, and history here without leaving the library.</p>
+          <p class="edp-empty-title">{$_('training.preview_exercise')}</p>
+          <p class="edp-empty-desc">{$_('exercises_page.preview_hint')}</p>
         </div>
       {/if}
     </aside>

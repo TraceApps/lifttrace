@@ -16,6 +16,8 @@
   years back so a date 30+ years prior is reachable in two taps.
 -->
 <script>
+  import { _, locale } from 'svelte-i18n';
+  import { dateLocale, weekdayNames, monthNames as shortMonths } from '../../lib/rel-time.js';
   import { createEventDispatcher } from 'svelte';
   import { localDateStr } from '../../lib/db.js';
 
@@ -53,7 +55,7 @@
 
   let showYearPicker  = false;
   let showMonthPicker = false;
-  $: calMonthName = new Date(calYear, calMonth, 1).toLocaleDateString(undefined, { month: 'long' });
+  $: calMonthName = new Date(calYear, calMonth, 1).toLocaleDateString(dateLocale($locale), { month: 'long' });
 
   // Year-grid range: respect min/max if set, otherwise default ±10 years from
   // today (suitable for date-jumping in Diary). When max is set without min
@@ -77,12 +79,7 @@
     return Array.from({ length: 22 }, (_, i) => (today - 10) + i);
   })();
 
-  const monthNames = [
-    {idx:0,short:'Jan'},{idx:1,short:'Feb'},{idx:2,short:'Mar'},
-    {idx:3,short:'Apr'},{idx:4,short:'May'},{idx:5,short:'Jun'},
-    {idx:6,short:'Jul'},{idx:7,short:'Aug'},{idx:8,short:'Sep'},
-    {idx:9,short:'Oct'},{idx:10,short:'Nov'},{idx:11,short:'Dec'},
-  ];
+  $: monthNames = shortMonths($locale).map((short, idx) => ({ idx, short }));
 
   function _todayStr() { return localDateStr(); }
 
@@ -108,18 +105,18 @@
 <div class="date-picker">
   <!-- Month / year navigation -->
   <div class="dp-nav">
-    <button class="btn-icon dp-nav-btn" on:click={calPrevMonth} disabled={calAtMin} aria-label="Previous month">
+    <button class="btn-icon dp-nav-btn" on:click={calPrevMonth} disabled={calAtMin} aria-label={$_('training.calendar.previous_month')}>
       <span class="material-symbols-rounded">chevron_left</span>
     </button>
     <div class="dp-month-year">
-      <button class="dp-month-btn" on:click={() => { showMonthPicker = !showMonthPicker; showYearPicker = false; }} title="Pick month">
+      <button class="dp-month-btn" on:click={() => { showMonthPicker = !showMonthPicker; showYearPicker = false; }} title={$_('training.calendar.pick_month')}>
         {calMonthName}<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;margin-left:2px">{showMonthPicker ? 'expand_less' : 'expand_more'}</span>
       </button>
-      <button class="dp-year-btn" on:click={() => { showYearPicker = !showYearPicker; showMonthPicker = false; }} title="Pick year">
+      <button class="dp-year-btn" on:click={() => { showYearPicker = !showYearPicker; showMonthPicker = false; }} title={$_('training.calendar.pick_year')}>
         {calYear}<span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle;margin-left:2px">{showYearPicker ? 'expand_less' : 'expand_more'}</span>
       </button>
     </div>
-    <button class="btn-icon dp-nav-btn" on:click={calNextMonth} disabled={calAtMax} aria-label="Next month">
+    <button class="btn-icon dp-nav-btn" on:click={calNextMonth} disabled={calAtMax} aria-label={$_('training.calendar.next_month')}>
       <span class="material-symbols-rounded">chevron_right</span>
     </button>
   </div>
@@ -140,7 +137,7 @@
     </div>
   {:else}
     <div class="dp-grid">
-      {#each ['Su','Mo','Tu','We','Th','Fr','Sa'] as dh}
+      {#each weekdayNames($locale) as dh}
         <div class="dp-dh">{dh}</div>
       {/each}
       {#each {length: calFirstDay} as _}

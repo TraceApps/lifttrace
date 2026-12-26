@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Translations
 
 - **French is in the language picker** ([#187](https://github.com/TraceApps/lifttrace/issues/187)), translated by @Drevilidan on Weblate. A phone set to French opens the app in it, and `DEFAULT_LANGUAGE` takes `fr`.
+- **The Diary, Programs and Exercises can be translated in full** (found with [#187](https://github.com/TraceApps/lifttrace/issues/187)). A few hundred words on these screens were written into the app in English, so they stayed English in every language: Today, Load Workout, the workout menu, set and superset actions, the calendar, program goals and exercise categories. They're on Weblate now, and dates there follow the app's language.
 
 ---
 
