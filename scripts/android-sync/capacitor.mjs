@@ -56,6 +56,8 @@ export const Network = {
 };
 export const Filesystem = { readdir: async () => ({ files: [] }), stat: async () => { throw new Error('none'); }, readFile: async () => { throw new Error('none'); }, writeFile: async () => ({}), mkdir: async () => ({}), deleteFile: async () => ({}) };
 export const Directory = { Data: 'DATA', Cache: 'CACHE', Documents: 'DOCUMENTS' };
+export const Encoding = { UTF8: 'utf8' };
+export const Share = { share: async () => ({}) };
 export const App = { addListener: async () => ({ remove() {} }) };
 // The phone's own notifications: what was shown, for scenarios to read.
 export const LocalNotifications = {

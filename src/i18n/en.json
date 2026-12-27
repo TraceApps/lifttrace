@@ -2210,7 +2210,8 @@
       "data_cleared":           "All workout data cleared",
       "backup_failed": "Backup failed",
       "restore_failed": "Restore failed",
-      "file_too_large": "File too large"
+      "file_too_large": "File too large",
+      "not_a_backup": "This isn't a LiftTrace backup from a phone"
     },
     "sections": {
       "auto_backup":            "Auto Backup",
@@ -2240,6 +2241,8 @@
     },
     "full": {
       "desc":                   "A complete snapshot of everything: all workout data, programs, exercises, settings, and uploaded images. Saved on the server and available to download or restore at any time.",
+      "desc_local":             "Everything on this phone: workouts, programs, exercises, body stats, settings, and pictures. Saved in Documents/lifttrace-backups, with a copy to share. API keys and passwords are left out.",
+      "restore_file":           "Restore from File",
       "working":                "Working…",
       "create":                 "Create Backup",
       "upload_restore":         "Upload & Restore",

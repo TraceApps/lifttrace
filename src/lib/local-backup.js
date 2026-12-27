@@ -4,9 +4,8 @@
  *
  * Used in Capacitor standalone mode where the server-driven full backup
  * (ZIP of server DB + uploads) isn't reachable. The user gets:
- *   - exportBackup() → write JSON file to device storage + Share sheet
+ *   - exportBackup() → write JSON file to Documents + Share sheet
  *   - importBackup(json) → restore from a previously-exported JSON
- *   - listLocalBackups() / deleteLocalBackup(name) for the Settings UI
  *
  * Format (schemaVersion 2, current):
  *   {
@@ -15,6 +14,7 @@
  *     exportedAt: ISO timestamp,
  *     schemaVersion: 2,
  *     tables: { name: rows[] },
+ *     settings: { key: value },   (backups before v1.5.0-dev06 have none)
  *     uploads: { 'lifttrace-uploads/<file>': '<base64>' }
  *   }
  *
@@ -27,7 +27,9 @@
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { isNative } from './platform.js';
-import { dbQuery, dbRun, getDb } from './db-native.js';
+import { dbQuery, dbExec, getSyncMeta } from './db-native.js';
+import { DB } from './db.js';
+import { WRITE_ONLY_SETTINGS, ENCRYPTED_SETTINGS } from '../../server/lib/secret-setting-keys.js';
 
 const BACKUP_DIR  = 'lifttrace-backups';
 const UPLOADS_DIR = 'lifttrace-uploads';
@@ -48,7 +50,21 @@ const TABLES = [
   // restore replaces everything, so it restores none.
   'excused_days',
   'coach_prescriptions',
+  'cardio_log',
+  // What was deleted inside a workout: one made after the backup would take
+  // a restored set away again on the next save, so they go with the rest.
+  'workout_tombstones',
+  // Which server rows the phone's own came from (after Disconnect), by id:
+  // only true together with the rows above.
+  'row_origin',
 ];
+
+// The app reads its settings from its own storage; the ones a server would
+// keep are in user_settings as well. Left out of both: keys and passwords
+// (the file is in the open, in Documents), and this phone's backup schedule.
+const _backedUp = (key) => !WRITE_ONLY_SETTINGS.has(key) && !ENCRYPTED_SETTINGS.has(key)
+  && !key.startsWith('localBackup') && !/^u\d+_/.test(key);
+const _settings = () => Object.fromEntries(Object.entries(DB.getAllSettings()).filter(([k]) => _backedUp(k)));
 
 async function _ensureDir(path) {
   try { await Filesystem.mkdir({ path, directory: Directory.Data, recursive: true }); } catch {}
@@ -103,9 +119,10 @@ export async function buildBackup(opts = {}) {
     tables: {},
   };
   for (const t of TABLES) {
-    try { out.tables[t] = await dbQuery(`SELECT * FROM ${t}`, []); }
-    catch { out.tables[t] = []; }
+    out.tables[t] = await dbQuery(`SELECT * FROM ${t}`, []);
   }
+  out.tables.user_settings = out.tables.user_settings.filter(r => _backedUp(r.key));
+  out.settings = _settings();
   if (includeUploads) {
     out.uploads = await _readUploads();
   }
@@ -113,25 +130,27 @@ export async function buildBackup(opts = {}) {
 }
 
 /**
- * Write a backup to the device's data directory and (optionally) open
- * the system Share sheet so the user can save it elsewhere (Drive,
- * email, etc.). Set `opts.includeUploads = false` to produce a much
+ * Write a backup to Documents, next to the scheduled ones, and (optionally)
+ * open the system Share sheet so the user can save it elsewhere. Set `opts.includeUploads = false` to produce a much
  * smaller metadata-only JSON.
  */
 export async function exportBackup({ share = true, includeUploads = true } = {}) {
   if (!isNative) throw new Error('Local backup is Capacitor-only');
-  await _ensureDir(BACKUP_DIR);
+  try { await Filesystem.mkdir({ path: BACKUP_DIR, directory: Directory.Documents, recursive: true }); } catch {}
   const data = await buildBackup({ includeUploads });
   const json = JSON.stringify(data);
   // Named in this device's own time (TraceApps/notetrace#44).
   const { localFileStamp } = await import('./file-stamp.js');
   const name = `${BACKUP_DIR}/lifttrace-${localFileStamp()}.json`;
-  const writeRes = await Filesystem.writeFile({
-    path: name,
-    data: json,
-    directory: Directory.Data,
-    encoding: Encoding.UTF8,
-  });
+  const write = (directory) => Filesystem.writeFile({ path: name, data: json, directory, encoding: Encoding.UTF8, recursive: true });
+  let writeRes, saved = true;
+  try { writeRes = await write(Directory.Documents); }
+  catch (e) {
+    // Android 10 keeps apps out of Documents: the share sheet still saves it.
+    if (!share) throw e;
+    saved = false;
+    writeRes = await write(Directory.Cache);
+  }
   if (share) {
     try {
       await Share.share({
@@ -140,100 +159,78 @@ export async function exportBackup({ share = true, includeUploads = true } = {})
         url: writeRes?.uri,
         dialogTitle: 'Save LiftTrace backup',
       });
-    } catch {} // user cancelled — file is still written
+    } catch (e) { if (!saved) throw e; } // user cancelled — file is still written
   }
   return { name, path: writeRes?.uri, sizeBytes: json.length };
 }
 
 /**
  * Restore from a previously-exported JSON object. Replaces local data
- * entirely — destructive. Caller should confirm with the user first.
+ * entirely, or (anything wrong with the file, storage full) changes none of
+ * it. Caller should confirm with the user first.
  *
- * v2 backups (rc.8+) restore both DB rows and the uploads/ directory.
- * v1 backups (rc.7 and earlier) restore DB rows only — the uploads
- * directory is left untouched so an in-place restore of an older
- * backup doesn't wipe media the user has kept intact.
+ * v1 backups (rc.7 and earlier) have no uploads: the uploads directory is
+ * left as it is, so restoring one doesn't wipe media the user has kept.
  */
 export async function importBackup(jsonOrText) {
   if (!isNative) throw new Error('Local backup is Capacitor-only');
-  const data = typeof jsonOrText === 'string' ? JSON.parse(jsonOrText) : jsonOrText;
-  if (!data || data.app !== 'lifttrace' || !data.tables) {
-    throw new Error('Not a LiftTrace backup file');
+  let data = jsonOrText;
+  if (typeof data === 'string') { try { data = JSON.parse(data); } catch { data = null; } }
+  if (data?.app !== 'lifttrace' || !Array.isArray(data.tables?.workout_log)) {
+    throw Object.assign(new Error('Not a LiftTrace backup file'), { code: 'NOT_A_BACKUP' });
   }
-  // Wipe existing DB rows, then re-insert. Schema is preserved
-  // (no DROP TABLE).
+
+  // The keys and passwords on this phone stay, and none come from the file
+  // (scheduled backups had them before v1.5.0-dev06).
+  const secret = [...WRITE_ONLY_SETTINGS, ...ENCRYPTED_SETTINGS];
+  const statements = TABLES.map(t => (t === 'user_settings'
+    ? { statement: `DELETE FROM user_settings WHERE key NOT IN (${secret.map(() => '?').join(', ')})`, values: secret }
+    : { statement: `DELETE FROM ${t}`, values: [] }));
+  let block = Number(await getSyncMeta('id_block')) || 0;
   for (const t of TABLES) {
-    try { await dbRun(`DELETE FROM ${t}`, []); } catch {}
-  }
-  for (const t of TABLES) {
-    const rows = data.tables[t] || [];
-    for (const row of rows) {
-      const cols = Object.keys(row);
-      const placeholders = cols.map(() => '?').join(', ');
-      const vals = cols.map(c => row[c] == null ? null : (typeof row[c] === 'object' ? JSON.stringify(row[c]) : row[c]));
-      try {
-        await dbRun(
-          `INSERT OR REPLACE INTO ${t} (${cols.join(', ')}) VALUES (${placeholders})`,
-          vals
-        );
-      } catch {}
+    // Only this version's columns: a backup from another version may have others.
+    const known = new Set((await dbQuery(`PRAGMA table_info(${t})`, [])).map(c => c.name));
+    for (const row of data.tables[t] || []) {
+      const cols = Object.keys(row).filter(c => known.has(c));
+      if (!cols.length || (t === 'user_settings' && !_backedUp(row.key))) continue;
+      // Ids given at a Disconnect (sync.js _ownId): the next ones start after.
+      if (Number(row.id) <= -5e15) block = Math.max(block, Math.floor((-Number(row.id) - 5e15) / 1e12));
+      statements.push({
+        statement: `INSERT OR REPLACE INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+        values: cols.map(c => (row[c] !== null && typeof row[c] === 'object' ? JSON.stringify(row[c]) : row[c])),
+      });
     }
   }
+
   // v2+: write uploads back so custom-exercise / avatar images round-trip.
+  // Before the data: a full phone stops here, with nothing replaced.
   let restoredUploads = 0;
-  const uploads = data.uploads;
-  if (uploads && typeof uploads === 'object') {
+  if (data.uploads && typeof data.uploads === 'object') {
     await _ensureDir(UPLOADS_DIR);
-    for (const [key, b64] of Object.entries(uploads)) {
-      // Guard against tampered keys — accept only paths inside our
-      // known uploads directory. Anything else is silently dropped so
-      // a malicious backup can't scribble arbitrary files onto disk.
+    for (const [key, b64] of Object.entries(data.uploads)) {
+      // Only paths inside our uploads directory: a tampered backup can't
+      // write files anywhere else.
       if (!key.startsWith(`${UPLOADS_DIR}/`) || key.includes('..')) continue;
       if (typeof b64 !== 'string' || !b64) continue;
-      try {
-        await Filesystem.writeFile({
-          path: key,
-          data: b64,
-          directory: Directory.Data,
-        });
-        restoredUploads++;
-      } catch {}
+      await Filesystem.writeFile({ path: key, data: b64, directory: Directory.Data });
+      restoredUploads++;
     }
   }
+
+  statements.push({ statement: `INSERT OR REPLACE INTO sync_meta (key, value) VALUES ('id_block', ?)`, values: [String(block)] });
+
+  await dbExec(statements);
+
+  if (!data.settings) {
+    // Before v1.5.0-dev06 a backup had only the table's.
+    for (const { key, value } of data.tables.user_settings || []) {
+      if (!_backedUp(key)) continue;
+      try { DB.setSetting(key, JSON.parse(value)); } catch { DB.setSetting(key, value); }
+    }
+  } else {
+    // One not in the backup wasn't set then.
+    for (const key of Object.keys(_settings())) if (!(key in data.settings)) DB.removeSetting(key);
+    for (const [key, value] of Object.entries(data.settings)) if (_backedUp(key)) DB.setSetting(key, value);
+  }
   return { ok: true, tables: TABLES.length, uploads: restoredUploads };
-}
-
-export async function listLocalBackups() {
-  if (!isNative) return [];
-  await _ensureDir(BACKUP_DIR);
-  try {
-    const r = await Filesystem.readdir({ path: BACKUP_DIR, directory: Directory.Data });
-    return (r?.files || [])
-      .filter(f => (f.name || f).endsWith('.json'))
-      .map(f => ({
-        name: f.name || f,
-        size: f.size || 0,
-        ctime: f.ctime || null,
-        mtime: f.mtime || null,
-      }))
-      .sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
-  } catch { return []; }
-}
-
-export async function readBackupFile(name) {
-  const r = await Filesystem.readFile({
-    path: `${BACKUP_DIR}/${name}`,
-    directory: Directory.Data,
-    encoding: Encoding.UTF8,
-  });
-  return typeof r.data === 'string' ? r.data : '';
-}
-
-export async function deleteLocalBackup(name) {
-  try {
-    await Filesystem.deleteFile({
-      path: `${BACKUP_DIR}/${name}`,
-      directory: Directory.Data,
-    });
-  } catch {}
 }

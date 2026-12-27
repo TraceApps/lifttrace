@@ -271,6 +271,47 @@
     xhr.send(form);
   }
 
+  // This phone's own backup (no server).
+  let localBusy = false;
+  let localRestoreFile = null;
+  let showLocalRestoreDialog = false;
+
+  async function createLocalBackup() {
+    localBusy = true;
+    try {
+      const { exportBackup } = await import('../../lib/local-backup.js');
+      await exportBackup();
+      showSuccess($_('settings_backup.toast.backup_created'));
+    } catch (e) { showError(e?.message || $_('settings_backup.toast.backup_failed')); }
+    localBusy = false;
+  }
+
+  function pickLocalRestore() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => {
+      if (!input.files?.[0]) return;
+      localRestoreFile = input.files[0];
+      showLocalRestoreDialog = true;
+    };
+    input.click();
+  }
+
+  async function confirmLocalRestore() {
+    showLocalRestoreDialog = false;
+    localBusy = true;
+    try {
+      const { importBackup } = await import('../../lib/local-backup.js');
+      await importBackup(await localRestoreFile.text());
+      showSuccess($_('settings_backup.progress.restore_complete'));
+      setTimeout(() => location.reload(), 1000);
+    } catch (e) {
+      showError(e?.code === 'NOT_A_BACKUP' ? $_('settings_backup.toast.not_a_backup') : (e?.message || $_('settings_backup.toast.restore_failed')));
+      localBusy = false;
+    }
+  }
+
   function fmtBytes(b) {
     if (b < 1024) return b + ' B';
     if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
@@ -485,6 +526,29 @@
       </div>
       {/if}
 
+      {#if _isNativeLocal}
+      <p class="sub-label">{$_('settings_backup.sections.full_backup')}</p>
+      <div class="card">
+        <div style="padding:12px 16px 14px">
+          <p class="setting-desc" style="margin:0 0 12px">{$_('settings_backup.full.desc_local')}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" style="height:36px;font-size:13px"
+              on:click={createLocalBackup} disabled={localBusy}>
+              {#if localBusy}
+                <span class="material-symbols-rounded spin" style="font-size:16px">autorenew</span> {$_('settings_backup.full.working')}
+              {:else}
+                <span class="material-symbols-rounded" style="font-size:16px">add_circle</span> {$_('settings_backup.full.create')}
+              {/if}
+            </button>
+            <button class="btn btn-secondary" style="height:36px;font-size:13px"
+              on:click={pickLocalRestore} disabled={localBusy}>
+              <span class="material-symbols-rounded" style="font-size:16px">restore</span> {$_('settings_backup.full.restore_file')}
+            </button>
+          </div>
+        </div>
+      </div>
+      {/if}
+
       <p class="sub-label danger-zone-label">{$_('settings_backup.sections.danger_zone')}</p>
       <div class="card danger-zone-card">
         <button class="setting-row setting-action danger" on:click={() => showClearSettingsDialog = true}>
@@ -517,6 +581,15 @@
   cancelText={$_('settings_backup.dialogs.cancel')}
   dangerous
   on:confirm={confirmRestoreBackup}
+/>
+
+<Dialog bind:open={showLocalRestoreDialog}
+  title={$_('settings_backup.dialogs.restore_title')}
+  message={$_('settings_backup.dialogs.restore_msg')}
+  confirmText={$_('settings_backup.dialogs.restore_confirm')}
+  cancelText={$_('settings_backup.dialogs.cancel')}
+  dangerous
+  on:confirm={confirmLocalRestore}
 />
 
 <Dialog bind:open={showUploadRestoreDialog}
