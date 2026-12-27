@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev07] - 2026-12-27 (pre-release)
+
+Seventh dev pre-release of the 1.5.0 minor, mostly fixes: current AI models for Trace before OpenAI shuts down GPT-4o, long questions that work with the newest Claude models, and today's workout right after you sign in on Android.
+
 ### Changed
 
 - **Trace offers the current AI models.** Claude Sonnet 5.6, Opus 5.6 and Fable 5.2 and GPT-6 Luna join the list. OpenAI shuts down GPT-4o and GPT-4o mini on January 14, 2027, so a saved one is now sent as GPT-6 Luna, the replacement OpenAI names. An older Android app does the same through your server when Trace is set by environment variables.
