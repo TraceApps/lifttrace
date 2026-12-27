@@ -18,6 +18,7 @@ import App from './App.svelte';
 import { DB } from './lib/db.js';
 import { installApiFetch } from './lib/apiFetch.js';
 import { initI18n } from './i18n/index.js';
+import { waitLocale, locale } from 'svelte-i18n';
 import { installPlainHttpGuard } from './lib/plain-http-guard.js';
 import { mediaPolicy } from './lib/plain-http.js';
 import { shareServerMediaOrigins } from './lib/server-media.js';
@@ -80,7 +81,12 @@ function followSystemTheme(e) {
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', followSystemTheme);
 
 DB.init()
-  .then(() => {
+  .then(async () => {
+    // The texts load in a file of their own; drawn before it's in, the app
+    // showed their names (routes.diary.title). One that can't load falls back
+    // to English, and none holds the app up for long.
+    const texts = waitLocale().catch(() => { locale.set('en'); return waitLocale('en'); }).catch(() => {});
+    await Promise.race([texts, new Promise(r => setTimeout(r, 5000))]);
     new App({ target: document.getElementById('app') });
   })
   .catch(err => {
