@@ -9,6 +9,7 @@
 
 // workout.js is pure (no stores), so importing it keeps this renderer self-contained.
 import { isRepSet, setKind, setAmount, fmtSetLabel, distanceUnitOf, setReps } from './workout.js';
+import { say } from './say.js';
 
 const W = 1080;
 const H = 1350;
@@ -34,10 +35,12 @@ function _fmtDuration(min) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
+const _setsTop = (count, set) => say('share_card.sets_top', `${count} sets · top ${set}`, { count, set });
+
 function _fmtDate(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(dateLocale(get(locale)), { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // Inline volume calc — keeping the share-card renderer self-contained so
@@ -114,13 +117,13 @@ export async function renderWorkoutCard(workout, unit = 'lbs') {
   ctx.font = '700 32px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#FFD54F';
   ctx.textAlign = 'right';
-  ctx.fillText('★ WORKOUT COMPLETE', W - 64, 96);
+  ctx.fillText(say('share_card.complete', '★ WORKOUT COMPLETE'), W - 64, 96);
 
   // ── Workout name (big) ──────────────────────────────────────────────
   ctx.textAlign = 'left';
   ctx.fillStyle = text1;
   ctx.font = '800 76px system-ui, -apple-system, sans-serif';
-  const name = (workout.name || 'Workout').slice(0, 28);
+  const name = (workout.name || say('coaching.sheets.workout', 'Workout')).slice(0, 28);
   ctx.fillText(name, 64, 220);
 
   // Date subline
@@ -131,10 +134,10 @@ export async function renderWorkoutCard(workout, unit = 'lbs') {
   // ── Stats grid (4 tiles) ────────────────────────────────────────────
   const stats = _computeStats(workout);
   const tiles = [
-    { label: 'Volume (' + unit + ')', value: _fmtVolume(stats.volume) },
-    { label: 'Sets',      value: String(stats.sets) },
-    { label: 'Exercises', value: String(stats.exercises) },
-    { label: 'Duration',  value: _fmtDuration(workout.duration_min) },
+    { label: say('workout_summary.volume', `Volume (${unit})`, { unit }), value: _fmtVolume(stats.volume) },
+    { label: say('workout_summary.sets', 'Sets'),      value: String(stats.sets) },
+    { label: say('workout_summary.exercises', 'Exercises'), value: String(stats.exercises) },
+    { label: say('workout_summary.duration', 'Duration'),  value: _fmtDuration(workout.duration_min) },
   ];
   const tileY = 320;
   const tileH = 140;
@@ -218,7 +221,7 @@ export async function renderWorkoutCard(workout, unit = 'lbs') {
     ctx.textAlign = 'right';
     const setSummary = completed.length === 1
       ? fmtSetLabel(ex, top, distanceUnitOf(ex, unit === 'lbs'))
-      : `${completed.length} sets · top ${fmtSetLabel(ex, top, distanceUnitOf(ex, unit === 'lbs'))}`;
+      : _setsTop(completed.length, fmtSetLabel(ex, top, distanceUnitOf(ex, unit === 'lbs')));
     ctx.fillText(setSummary, W - 64, y);
     ctx.textAlign = 'left';
     return y + rowGap;
@@ -233,7 +236,7 @@ export async function renderWorkoutCard(workout, unit = 'lbs') {
       ctx.font = '800 18px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = accent;
       ctx.textAlign = 'left';
-      ctx.fillText('SUPERSET', 80, y - 22);
+      ctx.fillText(say('share_card.superset', 'SUPERSET'), 80, y - 22);
       // Render each member with a left padding so they sit beside the rail.
       let memberCount = 0;
       for (const ex of g.members) {
@@ -273,14 +276,14 @@ export async function renderWorkoutCard(workout, unit = 'lbs') {
   if (remaining > 0 && y <= maxListY) {
     ctx.font = '500 24px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = text3;
-    ctx.fillText(`…and ${remaining} more`, 64, y);
+    ctx.fillText(say('native_setup.more_errors', `…and ${remaining} more`, { count: remaining }), 64, y);
   }
 
   // ── Footer ────────────────────────────────────────────────────────────
   ctx.font = '600 22px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = text3;
   ctx.textAlign = 'center';
-  ctx.fillText('lifttrace · track every rep', W / 2, H - 50);
+  ctx.fillText(say('share_card.tagline', 'lifttrace · track every rep'), W / 2, H - 50);
 
   return new Promise(resolve => canvas.toBlob(b => resolve(b), 'image/png', 0.95));
 }
@@ -311,8 +314,8 @@ export async function shareWorkoutCard(workout, unit = 'lbs') {
     try {
       await navigator.share({
         files: [file],
-        title: 'Workout Complete',
-        text: workout.name || 'My workout',
+        title: say('share_card.share_title', 'Workout Complete'),
+        text: workout.name || say('share_card.my_workout', 'My workout'),
       });
       return true;
     } catch (e) {

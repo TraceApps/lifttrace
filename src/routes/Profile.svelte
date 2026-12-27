@@ -38,7 +38,7 @@
     if (want) {
       // Verify hardware right at toggle-on so failures surface immediately
       // instead of letting the user enable a setting that never works.
-      const ok = await biometric.authenticate('Enable biometric sign-in');
+      const ok = await biometric.authenticate($_('profile.biometric_prompt'));
       if (!ok) {
         biometricLoginEnabled.set(false);
         showError($_('profile.biometric_cancelled'));
@@ -181,7 +181,7 @@
     window.location.href = url;
   }
   async function unlink(linkId) {
-    if (!confirm('Unlink this provider? You won’t be able to sign in with it again until you re-link.')) return;
+    if (!confirm($_('profile.unlink_confirm'))) return;
     unlinking = linkId;
     try {
       const r = await fetch(`/api/auth/oidc/unlink/${linkId}`, {
@@ -387,7 +387,7 @@
       <!-- svelte-ignore a11y-no-static-element-interactions -->
       <div class="avatar-wrap" on:click={pickAvatar}>
         {#if avatarUrl}
-          <img class="avatar-img" src={resolveAssetUrl(avatarUrl)} alt="Avatar" />
+          <img class="avatar-img" src={resolveAssetUrl(avatarUrl)} alt={$_('profile.avatar_alt')} />
         {:else}
           <span class="avatar-initial">{getInitial()}</span>
         {/if}
@@ -426,7 +426,7 @@
           <option value="">{$_('profile.gender.unset')}</option>
           <option value="male">{$_('profile.gender.male')}</option>
           <option value="female">{$_('profile.gender.female')}</option>
-          <option value="non-binary">Non-binary</option>
+          <option value="non-binary">{$_('profile.gender.non_binary')}</option>
           <option value="other">{$_('profile.gender.other')}</option>
         </select>
       </div>
@@ -579,9 +579,9 @@
           <span class="security-label">{$_('profile.biometric_signin')}</span>
           <div class="setting-hint">
             {#if _biometricSupported}
-              Use fingerprint or face unlock instead of typing your password each time. Your password is still required on the first sign-in. Sign-in sessions stay valid for up to a year by default — admins can change this in <strong>Settings → Users → Session Duration</strong>.
+              {@html $_('profile.biometric_hint')}
             {:else}
-              Set up a fingerprint or face unlock in <strong>Android Settings → Security</strong> first, then come back here.
+              {@html $_('profile.biometric_not_set_up')}
             {/if}
           </div>
         </div>
@@ -604,7 +604,7 @@
       </button>
       <button class="security-row" on:click={doLogout} disabled={loggingOut}>
         <span class="material-symbols-rounded security-icon">logout</span>
-        <span class="security-label">{loggingOut ? 'Signing out…' : 'Log Out'}</span>
+        <span class="security-label">{loggingOut ? $_('common.signing_out') : $_('common.log_out')}</span>
         <span class="material-symbols-rounded security-chev">chevron_right</span>
       </button>
     </div>

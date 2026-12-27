@@ -2,7 +2,7 @@
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed } from '../../lib/media-fallback.js';
   import { _ } from 'svelte-i18n';
-  import { categoryLabel } from '../../lib/training-labels.js';
+  import { categoryLabel, equipmentLabel, muscleLabel } from '../../lib/training-labels.js';
   import { setKind, fmtSetLabel, distanceUnitOf } from '../../lib/workout.js';
   import { weightUnit, exerciseDistanceUnits } from '../../stores/settings.js';
   /**
@@ -73,7 +73,7 @@
       <span class="tag cat">{categoryLabel(exercise.category, $_)}</span>
     {/if}
     {#each exercise.equipment || [] as eq}
-      <span class="tag">{eq}</span>
+      <span class="tag">{equipmentLabel(eq, $_)}</span>
     {/each}
   </div>
 
@@ -82,7 +82,7 @@
     <div class="section">
       <h3 class="section-title">{$_('exercise_info.primary_muscles')}</h3>
       <div class="tags">
-        {#each exercise.primary_muscles as m}<span class="tag muscle">{m}</span>{/each}
+        {#each exercise.primary_muscles as m}<span class="tag muscle">{muscleLabel(m, $_)}</span>{/each}
       </div>
     </div>
   {/if}
@@ -90,7 +90,7 @@
     <div class="section">
       <h3 class="section-title">{$_('exercise_info.secondary_muscles')}</h3>
       <div class="tags">
-        {#each exercise.secondary_muscles as m}<span class="tag">{m}</span>{/each}
+        {#each exercise.secondary_muscles as m}<span class="tag">{muscleLabel(m, $_)}</span>{/each}
       </div>
     </div>
   {/if}

@@ -11,6 +11,7 @@
   so the bundle hit only happens when a user actually starts typing a password.
 -->
 <script>
+  import { _ } from 'svelte-i18n';
   import { estimate, STRENGTH_LABELS, STRENGTH_COLORS } from '../../lib/password-strength.js';
 
   export let password = '';
@@ -35,11 +36,11 @@
   }
 
   $: _score    = _result?.score ?? 0;
-  $: _label    = password ? STRENGTH_LABELS[_score] : '';
+  $: _label    = password ? $_(STRENGTH_LABELS[_score]) : '';
   $: _color    = STRENGTH_COLORS[_score];
   $: _belowMin = password && _score < minScore;
-  $: _warning  = _result?.feedback?.warning || '';
-  $: _suggest  = _result?.feedback?.suggestions || [];
+  $: _warning  = _result?.feedback?.warning ? $_(_result.feedback.warning) : '';
+  $: _suggest  = (_result?.feedback?.suggestions || []).map((key) => $_(key));
 </script>
 
 {#if password}
@@ -52,7 +53,7 @@
     <div class="strength-row">
       <span class="strength-label" style="color:{_color}">{_label}</span>
       {#if _belowMin}
-        <span class="strength-min">· below required strength</span>
+        <span class="strength-min">{$_('password_strength.below_required')}</span>
       {/if}
     </div>
     {#if _warning || _suggest.length > 0}

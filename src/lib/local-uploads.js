@@ -13,6 +13,7 @@
 
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { isNative } from './platform.js';
+import { say } from './say.js';
 
 const UP_DIR = 'lifttrace-uploads';
 
@@ -60,7 +61,7 @@ async function _readAsBase64(blob) {
  */
 export async function writeLocalUpload(blob, { category = 'misc', originalName = '' } = {}) {
   if (!isNative) throw new Error('local-uploads only runs on Capacitor');
-  if (!blob) throw new Error('No file provided');
+  if (!blob) throw new Error(say('common.errors.no_file', 'No file provided'));
   await _ensureDir();
 
   const mime = blob.type || 'application/octet-stream';

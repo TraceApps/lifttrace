@@ -21,6 +21,7 @@
  * Same file in all four Trace apps.
  */
 
+import { say } from './say.js';
 /** A read with a kept copy to show instead. */
 export const READ_MS = 4000;
 /**
@@ -100,7 +101,7 @@ export function deadlineSignal(ms, signal) {
 export function startDeadline(ms, signal) {
   if (!ms || typeof AbortController === 'undefined') return { signal, done() {} };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(new DOMException('The server did not answer in time.', 'TimeoutError')), ms);
+  const timer = setTimeout(() => ctl.abort(new DOMException(say('offline.server_no_answer', 'The server did not answer in time.'), 'TimeoutError')), ms);
   // The caller's own stop, until the answer starts: then the listener goes,
   // so a signal kept for many requests doesn't gather one per request.
   const stop = () => { clearTimeout(timer); ctl.abort(signal.reason); };
@@ -142,7 +143,7 @@ export function isDeadlineError(err) {
 export function noAnswerError(err, now = Date.now()) {
   if (!isDeadlineError(err)) return err;
   noteQuiet(now);
-  const e = new Error('Your server did not answer in time.');
+  const e = new Error(say('offline.no_answer', 'Your server did not answer in time.'));
   e.name = 'TimeoutError';
   e.offline = true;
   e.cause = err;

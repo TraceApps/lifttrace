@@ -46,7 +46,10 @@
     "radio":      "Radio",
     "settings":   "Settings",
     "open_menu": "Open menu",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "menu": "Navigation menu",
+    "update_available": "Update available",
+    "tagline": "Track Every Rep — Personal Weightlifting Tracker"
   },
   "sync": {
     "synced": "Synced",
@@ -90,6 +93,57 @@
       "mobile_data":      "You’re connected through mobile data. This server may require your home Wi-Fi or VPN.",
       "check_connection": "Check your Wi-Fi, VPN, or server.",
       "saved_locally":    "Your changes are saved locally and will sync automatically."
+    },
+    "errors": {
+      "account_changed": "The account on this phone changed",
+      "no_server": "No server configured",
+      "busy": "An earlier sync is still downloading",
+      "timed_out": "Request timed out",
+      "not_cleared": "The previous account's data couldn't be cleared ({table})."
+    },
+    "what": {
+      "program_added": "a program you added",
+      "program_deleted": "deleting a program",
+      "program_changed": "a program you changed",
+      "program_order": "the order of a program's workouts",
+      "template_added": "a program workout you added",
+      "template_deleted": "deleting a workout from a program",
+      "template_changed": "a program workout you changed",
+      "all_custom_deleted": "deleting all your custom exercises",
+      "program_named": "the program \"{name}\"",
+      "template_named": "the program workout \"{name}\"",
+      "cardio_changed": "a cardio session you changed",
+      "cardio_deleted": "a cardio session you deleted",
+      "exercise_changed": "an exercise you changed",
+      "exercise_deleted": "an exercise you deleted",
+      "program_started": "the program you started",
+      "program_week": "the program week you moved to",
+      "coach_note": "the note you left for your client",
+      "coach_reply": "your reply to your coach",
+      "seen": "marking notes as read",
+      "prescription_added": "the work you prescribed",
+      "prescription_changed": "a prescription you changed",
+      "prescription_removed": "a prescription you removed",
+      "prescription_answer": "your answer to a prescription",
+      "profile": "your profile",
+      "photo_added": "the progress photo you took",
+      "photo_removed": "a progress photo you removed",
+      "other": "a change you made",
+      "workout": "your workout",
+      "workout_on": "your workout on {date}",
+      "workout_deleted": "deleting the workout",
+      "workout_deleted_on": "deleting the workout on {date}",
+      "body_stats": "your body stats",
+      "body_stats_on": "your body stats on {date}",
+      "excused": "the excused day",
+      "excused_on": "the excused day on {date}",
+      "excused_removed": "removing the excused day",
+      "excused_removed_on": "removing the excused day on {date}",
+      "cardio_named": "the {activity} you logged",
+      "cardio": "the cardio you logged",
+      "exercise_named": "the exercise \"{name}\"",
+      "exercise_added": "the exercise you added",
+      "setting": "the \"{key}\" setting"
     }
   },
   "routes": {
@@ -129,8 +183,13 @@
       "name_required":          "Name is required",
       "network_error_upload":   "Network error during upload",
       "voice_unsupported":      "Voice input not supported in this browser",
-      "cant_start_mic":         "Couldn't start microphone"
-    }
+      "cant_start_mic":         "Couldn't start microphone",
+      "copy_unavailable": "Copying is not available in this browser",
+      "no_file": "No file provided",
+      "db_title": "Database Error",
+      "db_body": "Could not open the local database. Try closing other tabs or clearing site data."
+    },
+    "are_you_sure": "Are you sure?"
   },
   "attach_image": {
     "button": "Attach Image",
@@ -182,7 +241,12 @@
     "saved_expired":         "Your saved sign-in expired. Use your password to sign in.",
     "biometric_failed":      "Biometric sign-in failed. Use your password instead.",
     "app_name":              "LiftTrace",
-    "biometric_signin":      "Sign In with Biometric"
+    "biometric_signin":      "Sign In with Biometric",
+    "biometric_prompt": "Sign in to LiftTrace",
+    "biometric_use_password": "Use Password",
+    "signed_in": "Signed in",
+    "sign_in_failed": "Sign-in failed",
+    "failed": "Login failed"
   },
   "forgot_password": {
     "title":          "Reset Password",
@@ -345,7 +409,8 @@
       "remove_confirm":          "Remove",
       "this_exercise": "this exercise",
       "all_in_superset": "All exercises in this superset"
-    }
+    },
+    "clip_of_set": "{exercise}, set {n}"
   },
   "excused": {
     "action":           "Excuse This Day",
@@ -461,7 +526,17 @@
       "import_n":  "Import ({n})",
       "importing": "Importing…",
       "progress":  "Importing {id}… ({idx}/{total})",
-      "ready":     "Library ready — imported {n} sources"
+      "ready":     "Library ready — imported {n} sources",
+      "partly": "{done} imported, {failed} failed. You can retry from Settings.",
+      "api_key": "{name} API key",
+      "license": {
+        "public_domain": "Public Domain",
+        "commercial": "Commercial",
+        "share_alike": "Credit + share-alike",
+        "no_restrictions": "No restrictions",
+        "needs_key": "Needs RapidAPI key",
+        "personal": "Personal use, community-hosted"
+      }
     },
     "updates": {
       "title": "Check For Updates",
@@ -476,7 +551,9 @@
       "auto":  "Auto",
       "dark":  "Dark",
       "light": "Light"
-    }
+    },
+    "done_title": "You're All Set!",
+    "done_desc": "Welcome to LiftTrace. Loading your diary…"
   },
   "profile": {
     "title":                 "Profile",
@@ -494,7 +571,8 @@
       "male":   "Male",
       "female": "Female",
       "other":  "Other",
-      "unset":  "Prefer not to say"
+      "unset":  "Prefer not to say",
+      "non_binary": "Non-binary"
     },
     "change_password":       "Change Password",
     "current_password":      "Current Password",
@@ -532,7 +610,12 @@
     "server_unreachable":    "Could not reach server",
     "current_password_ph":   "Enter current password",
     "confirm_password_ph":   "Re-enter new password",
-    "biometric_signin":      "Sign In with Biometric"
+    "biometric_signin":      "Sign In with Biometric",
+    "biometric_prompt": "Enable biometric sign-in",
+    "unlink_confirm": "Unlink this provider? You won’t be able to sign in with it again until you re-link.",
+    "avatar_alt": "Avatar",
+    "biometric_hint": "Use fingerprint or face unlock instead of typing your password each time. Your password is still required on the first sign-in. Sign-in sessions stay valid for up to a year by default — admins can change this in <strong>Settings → Users → Session Duration</strong>.",
+    "biometric_not_set_up": "Set up a fingerprint or face unlock in <strong>Android Settings → Security</strong> first, then come back here."
   },
   "settings_defaults": {
     "title": "Defaults for Everyone",
@@ -702,7 +785,9 @@
     "hour":                  "Hour",
     "minute":                "Minute",
     "cancel":                "Cancel",
-    "set_time":              "Set Time"
+    "set_time":              "Set Time",
+    "am": "AM",
+    "pm": "PM"
   },
   "settings_about": {
     "app_name":              "LiftTrace",
@@ -848,7 +933,13 @@
     "round_of":       "Round {n} of {count} · {name}",
     "warmup":         "Warm-Up · {name}",
     "reps":           "{n} reps",
-    "last_time":      "Last time {set}"
+    "last_time":      "Last time {set}",
+    "channel": "Rest timer",
+    "channel_desc": "When a rest between sets is over",
+    "back_to_work": "Back to work!",
+    "complete": "Rest complete",
+    "ready_for": "Ready for your next {name} set",
+    "countdown": "Rest: {n}"
   },
   "trace_ai": {
     "unreachable": "Couldn't get an answer from {host}. Check the Base URL in Settings → AI Assistant. If it's right, that server has to allow requests from {origin} on every answer, errors included (with nginx, add_header … always), or Trace can be set up on the LiftTrace server instead.",
@@ -862,7 +953,27 @@
     "ai_coach":              "AI Lifting Coach",
     "tools_unsupported":     "This model can't use tools: it can answer, but it can't log workouts or look up your data. Pick a model with tool support in Settings.",
     "tools_unsupported_server": "This model can't use tools: it can answer, but it can't log workouts or look up your data. Your admin can set a model with tool support.",
-    "tools_unsupported_routed": "The model that answered can't use tools, so nothing was logged or looked up."
+    "tools_unsupported_routed": "The model that answered can't use tools, so nothing was logged or looked up.",
+    "not_heard": "Didn't catch that, try again",
+    "no_exercises_in": "Couldn't find any exercises in \"{text}\"",
+    "quick": {
+      "workout": "Generate today's workout",
+      "warm_up": "How should I warm up for squats?",
+      "overload": "Tips for progressive overload",
+      "plateau": "Help me break a bench plateau"
+    },
+    "sorry": "Sorry, I couldn't respond: {error}",
+    "release_cancel": "Release to cancel",
+    "release_log": "Listening… release to log",
+    "welcome": "Ask me anything, workout programming, exercise form, progressive overload, recovery. You can attach photos for form checks!",
+    "attachment_alt": "attachment",
+    "use_workout": "Use This Workout",
+    "no_key": "No API key configured. Add one in Settings → AI Assistant.",
+    "no_base_url": "OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.",
+    "no_model": "OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.",
+    "not_signed_in": "Not signed in. Sign in again to use AI features.",
+    "this_site": "this site",
+    "api_error": "{api} error {status}"
   },
   "exercises_page": {
     "all_equipment":         "All Equipment",
@@ -901,11 +1012,20 @@
   },
   "workout_frequency_chart": {
     "title":                 "Workouts per Week",
-    "this_week":             "This Week"
+    "this_week":             "This Week",
+    "desc": "Training days logged each week in this range.",
+    "weekly_goal": "Weekly goal: {n}",
+    "goal": "Goal {n}",
+    "week_tip": "{week}: {count, plural, one {# workout} other {# workouts}}",
+    "week_tip_hit": "{week}: {count, plural, one {# workout} other {# workouts}} (hit goal)",
+    "average": "Average: {avg} workouts/week"
   },
   "weekly_volume_chart": {
     "title":                 "Weekly Volume",
-    "this_week":             "This Week"
+    "this_week":             "This Week",
+    "desc": "Total weight moved each week (weight × reps across all completed sets).",
+    "totals": "Total: {total} {unit} · Peak: {peak} {unit}",
+    "one_week": "Log another week to see trends."
   },
   "settings_units": {
     "weight_unit":           "Weight Unit",
@@ -929,7 +1049,17 @@
     "ready":                 "Ready",
     "fresh":                 "Fresh",
     "front":                 "Front",
-    "back":                  "Back"
+    "back":                  "Back",
+    "untrained": "Untrained",
+    "subtitle": "Hours since last completed set, past {days} days",
+    "no_recent": "no recent work",
+    "just_now": "just now",
+    "hours_ago": "{n}h ago",
+    "days_ago": "{n, plural, one {# day ago} other {# days ago}}",
+    "caption": "{when} · {sets, plural, one {# set} other {# sets}}",
+    "map_front": "Body map, front view",
+    "map_back": "Body map, back view",
+    "muscle_sets": "{muscle} — {n} sets"
   },
   "exercise_info": {
     "primary_muscles":       "Primary Muscles",
@@ -966,7 +1096,9 @@
     "export_csv": "Export CSV",
     "export_csv_aria": "Export workout as CSV",
     "preparing": "Preparing…",
-    "share": "Share"
+    "share": "Share",
+    "csv_title": "LiftTrace workout",
+    "csv_save": "Save workout CSV"
   },
   "exercise_detail": {
     "deleted":               "Exercise deleted",
@@ -1055,7 +1187,10 @@
       "cancel": "Cancel",
       "create": "Create Token",
       "creating": "Creating…",
-      "mcp_status": "MCP on this server:"
+      "mcp_status": "MCP on this server:",
+      "mcp_read": "read",
+      "mcp_write": "write",
+      "mcp_destroy": "destroy"
     },
     "confirm": {
       "revoke_title": "Revoke \"{name}\"?",
@@ -1070,6 +1205,11 @@
       "revoked": "Token revoked",
       "copied": "Copied to clipboard",
       "copy_failed": "Could not copy — select the text manually"
+    },
+    "scopes": {
+      "mcp_read": "Read workouts, PRs, exercise progress, programs, body stats, and progress photos, via MCP tools or the REST API (issue #77).",
+      "mcp_write": "Log a set, log body stats, and attach a progress photo, via MCP tools or the REST API. Requires MCP_WRITE_ENABLED=1 (for MCP) or PUBLIC_API_WRITE_ENABLED=1 (for REST) on the server.",
+      "mcp_destroy": "Delete a day's workout via MCP only (no REST equivalent yet). Requires MCP_DESTROY_ENABLED=1 AND every call to include confirm=true."
     }
   },
   "settings_webhooks": {
@@ -1126,6 +1266,14 @@
       "test_delivered": "Test event delivered",
       "copied": "Copied to clipboard",
       "copy_failed": "Could not copy, select the text manually"
+    },
+    "events": {
+      "workout_completed": "A workout session is marked completed.",
+      "body_stat_logged": "Any body-stat value (weight, body fat, a measurement) is logged or updated.",
+      "progress_photo_logged": "A progress photo is attached to a date.",
+      "pr_set": "A new personal record (max weight or estimated 1-rep max) is set on an exercise.",
+      "program_advanced": "An active program moves to its next week.",
+      "cardio_logged": "A cardio session (a run, ride, row, walk or swim) is logged."
     }
   },
   "settings_diagnostics": {
@@ -1162,6 +1310,8 @@
     "back":                  "Back",
     "amrap":                 "AMRAP",
     "none_found": "Couldn't find any exercises in that. Try something like \"bench 3x5 at 225\".",
+    "not_understood": "Could not understand that. Try rephrasing — e.g. \"bench 3x5 at 225, squat 5x5 at 315\".",
+    "library_failed": "Failed to load exercise library",
     "parse_failed": "Parse failed",
     "added": "{count, plural, one {Added # exercise} other {Added # exercises}}",
     "intro": "Type or speak your workout. Example: {example}",
@@ -1217,7 +1367,11 @@
     "duration_weeks": "Duration (weeks)",
     "duration_hint": "Weeks in this training block. More than 1 enables per-week progression (different sets/reps/tempo/rest each week).",
     "creating": "Creating…",
-    "create": "Create"
+    "create": "Create",
+    "copy_name": "{name} (Copy)",
+    "copy_name_n": "{name} (Copy {n})",
+    "exercise_count": "{count, plural, one {# exercise} other {# exercises}}",
+    "session_count": "{count, plural, one {# session} other {# sessions}}"
   },
   "settings_workout_import": {
     "how_to_export":         "How to Export",
@@ -1268,7 +1422,9 @@
     "unmatched_summary": "{count, plural, one {# exercise} other {# exercises}} not matched to your library (click to see)",
     "unmatched_hint": "These will be stored as free-text. You can link them to library exercises later via the \"not-linked → Replace\" flow on any affected workout.",
     "importing": "Importing…",
-    "import_count": "Import {count, plural, one {# workout} other {# workouts}}"
+    "import_count": "Import {count, plural, one {# workout} other {# workouts}}",
+    "hevy_dates": "The dates in this Hevy file couldn't be read. Export it again from Hevy and import the file as it comes, without opening it in a spreadsheet first.",
+    "jefit_columns": "Jefit CSV: could not identify required columns (date / exercise / weight / reps)"
   },
   "settings_statistics": {
     "default_chart_type":    "Default Chart Type",
@@ -1354,7 +1510,14 @@
       "duplicates_skipped": "duplicates skipped",
       "invalid_skipped": "invalid rows skipped"
     },
-    "delete_catalog": "Delete Catalog"
+    "delete_catalog": "Delete Catalog",
+    "sources": {
+      "wger": "Free open-source exercise database (~600 exercises, sparse images, no GIFs)",
+      "free_db": "Public-domain catalog (~870 exercises) with start/end position images for every entry",
+      "exercisedb": "~1,300 exercises with animated GIFs. Requires a RapidAPI key (paid). Note: media URLs rotate weekly — re-import every Monday to refresh cached links.",
+      "exercisedb_local": "~1,300 exercises with animated GIFs. Requires a RapidAPI key (paid). Note: not available in standalone yet — connect to a server to import.",
+      "exercisedb_oss": "~1,300 exercises with animated GIFs. AGPL-3.0. Free, no key; uses oss.exercisedb.dev (community-hosted, no SLA)."
+    }
   },
   "settings_radio": {
     "self_hosted":           "Self-Hosted Music",
@@ -1575,7 +1738,49 @@
     "merge_both":              "Merge Both",
     "skip_keep_server":        "Skip, Keep Server Only",
     "migration_complete":      "Migration complete",
-    "continue":                "Continue"
+    "continue":                "Continue",
+    "local_desc": "All data stays on this device. Works fully offline, no server needed. You can connect to a server later in Settings.",
+    "server_desc": "Sync with your LiftTrace server. Your workouts are available on every device and the web app.",
+    "server_url_hint": "After you enter your server, sign-in options (password or SSO) will be shown based on what your server supports.",
+    "checking": "Checking…",
+    "no_sign_in": "This server has no sign-in methods configured. Ask your admin to enable password login or configure an OIDC provider.",
+    "signing_in": "Signing in…",
+    "sign_in": "Sign In",
+    "migrate_choose": "Choose how to combine it with your server account.",
+    "upload_desc": "Push everything on this device to your server. Each workout goes up as its own session, and uploading again doesn't double it.",
+    "replace_desc": "Discard local data and load everything fresh from the server. <strong>Local entries are deleted.</strong>",
+    "merge_desc": "Upload local data, then pull the merged result back. Workouts already on the server stay as they are; programs and exercises may duplicate.",
+    "uploading": "Uploading…",
+    "count": {
+      "body_stats": "{count, plural, one {# body-stats entry} other {# body-stats entries}}",
+      "programs": "{count, plural, one {# program} other {# programs}}",
+      "programs_templates": "{count, plural, one {# program} other {# programs}} ({templates, plural, one {# template} other {# templates}})",
+      "custom_exercises": "{count, plural, one {# custom exercise} other {# custom exercises}}",
+      "settings": "{count, plural, one {# setting} other {# settings}}"
+    },
+    "uploaded": {
+      "workouts": "{count, plural, one {# workout uploaded} other {# workouts uploaded}}",
+      "body_stats": "{count, plural, one {# body-stats entry uploaded} other {# body-stats entries uploaded}}",
+      "programs": "{count, plural, one {# program uploaded} other {# programs uploaded}}",
+      "templates": "{count, plural, one {# template uploaded} other {# templates uploaded}}",
+      "custom_exercises": "{count, plural, one {# custom exercise uploaded} other {# custom exercises uploaded}}",
+      "settings": "{count, plural, one {# setting uploaded} other {# settings uploaded}}"
+    },
+    "error_count": "{count, plural, one {# error:} other {# errors:}}",
+    "more_errors": "…and {count} more",
+    "stage": {
+      "custom_exercises": "custom exercises",
+      "programs": "programs",
+      "templates": "templates",
+      "workouts": "workouts",
+      "body_stats": "body stats",
+      "cardio": "cardio",
+      "excused_days": "excused days",
+      "settings": "settings",
+      "active_program": "active program"
+    },
+    "no_server_url": "Server URL not configured",
+    "no_token": "Auth token missing — log in first"
   },
   "plain_http": {
     "warning_title": "Connect Without Encryption?",
@@ -1605,7 +1810,8 @@
     "checking":                "Checking sign-in options…",
     "sign_in_with":            "Sign In with {provider}",
     "or":                      "or",
-    "cors":                    "Your server answered, but the app can't read its answers: usually a reverse proxy in front of it removed the headers the app needs (CORS). Let the proxy pass LiftTrace's Access-Control-Allow-Origin header, or allow https://app.lifttrace.local in its CORS settings."
+    "cors":                    "Your server answered, but the app can't read its answers: usually a reverse proxy in front of it removed the headers the app needs (CORS). Let the proxy pass LiftTrace's Access-Control-Allow-Origin header, or allow https://app.lifttrace.local in its CORS settings.",
+    "status": "Server returned {status}"
   },
   "radio": {
     "toast": {
@@ -1654,7 +1860,69 @@
     "confirm": {
       "delete_station_title": "Delete station?",
       "delete_station_msg":   "\"{name}\" will be removed from your stations list."
-    }
+    },
+    "playlists": "Playlists",
+    "starred": "Starred",
+    "stations": "Stations",
+    "random": "Random",
+    "mix": "Mix",
+    "sections_aria": "Radio sections",
+    "music": "Music",
+    "searching": "Searching…",
+    "star": "Star",
+    "artist_tracks": "{artist} · {count, plural, one {# track} other {# tracks}}",
+    "track_count": "{count, plural, one {# track} other {# tracks}}",
+    "play_all": "Play All",
+    "shuffle": "Shuffle",
+    "server_unreachable": "Couldn't reach your media server.",
+    "no_albums": "No albums found. Check your Subsonic server connection in Settings.",
+    "no_artists": "No artists found. Check your Subsonic server connection in Settings.",
+    "no_playlists": "No playlists found.",
+    "no_favorites": "No favorites yet. Tap the star on a song, album, or artist to add it here.",
+    "add_station": "Add station",
+    "edit_station": "Edit station",
+    "ungrouped": "Ungrouped",
+    "radio_station": "Radio station",
+    "unnamed": "Unnamed",
+    "browse_ph": "Search stations, genres, countries…",
+    "clear": "Clear",
+    "powered_by": "Powered by {link}",
+    "no_results": "No results. Try different keywords.",
+    "browse_hint": "Type above to search the Radio-Browser directory.",
+    "already_added": "Already in My Stations",
+    "added": "Added",
+    "no_stations": "No stations yet — tap Add station, or use Browse to search the directory.",
+    "now_playing": "Now Playing",
+    "previous": "Previous",
+    "pause": "Pause",
+    "play": "Play",
+    "next": "Next",
+    "stop": "Stop",
+    "up_next": "Up Next",
+    "play_now": "Play now",
+    "track": "Track",
+    "no_track": "No track",
+    "unknown_artist": "Unknown",
+    "remove_from_queue": "Remove from queue",
+    "remove": "Remove",
+    "queue_empty": "Nothing queued. Right-click any track and pick \"Add to queue\" to line one up.",
+    "nothing_playing": "Nothing playing",
+    "nothing_playing_hint": "Pick a station or track and it'll show here with cover art, live metadata, and quick controls.",
+    "detect_info": "Detect station info",
+    "detecting": "Detecting…",
+    "auto_fill": "Auto-fill",
+    "group_ph": "Italian, Workout, Chill…",
+    "auto_icon_hint": "Use favicon from stream URL's domain",
+    "auto_icon": "Auto",
+    "rename_ph": "e.g. Italian, Workout",
+    "play_next": "Play next",
+    "add_to_queue": "Add to queue",
+    "queue_position": "Queue · {n} of {total}",
+    "connection_failed": "Connection failed",
+    "tab_error": "{tab}: {error}",
+    "api_error": "API error {status}",
+    "subsonic_failed": "Subsonic {method} failed: {status}",
+    "subsonic_error": "Subsonic error: {method}"
   },
   "workout_editor": {
     "gone": "This workout was deleted elsewhere, so your changes here can't be saved.",
@@ -1843,7 +2111,8 @@
     "no_exercises_library": "No exercises in your library yet.",
     "load_failed":          "Failed to load stats",
     "load_failed_detail":   "Some statistics couldn't be loaded, so the numbers below may be incomplete.",
-    "retry":                "Retry"
+    "retry":                "Retry",
+    "min_unit": "min"
   },
   "gym_tools": {
     "plates":          "Plates",
@@ -1910,7 +2179,8 @@
       "deleted":       "Photo deleted",
       "delete_failed": "Could not delete photo",
       "load_failed":   "Could not load progress photos"
-    }
+    },
+    "save_photo_failed": "Could not save photo"
   },
   "coaching": {
     "toast": {
@@ -1925,7 +2195,10 @@
       "workout_prescribed":    "Workout prescribed",
       "pick_program":          "Pick a program",
       "prescription_updated":  "Prescription updated",
-      "prescription_removed":  "Prescription removed"
+      "prescription_removed":  "Prescription removed",
+      "assigned": "Assigned {program} to {name}",
+      "added_to_library": "{program} added to {name}'s library",
+      "workout_failed": "Could not load workout"
     },
     "add":                     "Add",
     "add_client":              "Add Client",
@@ -2095,7 +2368,40 @@
       "remove_confirm":            "Remove",
       "remove_prescription_title": "Remove prescription?",
       "remove_prescription_msg":   "Your client will no longer see this prescription in their diary."
-    }
+    },
+    "assign_program": "Assign program",
+    "no_programs": "No programs assigned yet.",
+    "set_active": "Make active",
+    "remove_program": "Remove program",
+    "prescribe": "Prescribe",
+    "none_prescribed": "Nothing prescribed yet.",
+    "custom_workout": "Custom workout",
+    "edit_prescription": "Edit prescription",
+    "no_completed": "No completed workouts yet.",
+    "create_program_first": "Create a program first to assign one.",
+    "choose_program": "— choose a program —",
+    "start_date": "Start date (optional)",
+    "make_active_hint": "Off = added to their library; they can switch to it themselves later",
+    "assigning": "Assigning…",
+    "assign": "Assign",
+    "workout_not_loaded": "Couldn't load this workout.",
+    "add_workout_note": "Add a note on this workout",
+    "note_for": "Note for {name}",
+    "save_note": "Save note",
+    "seen_by": "Seen by {name} · {when}",
+    "replied": "{name} replied",
+    "replied_at": "{name} replied · {when}",
+    "note_on_ph": "Note on {exercise}…",
+    "add_exercise_note": "Add a note on this exercise",
+    "notes_ph": "e.g. Focus on slow negatives",
+    "date_optional": "Date (optional)",
+    "notes_optional": "Notes (optional)",
+    "create_workouts_first": "Create a program with workouts first to prescribe.",
+    "choose_workout": "— choose a workout —",
+    "exercise_count": "{count, plural, one {# exercise} other {# exercises}}",
+    "set_count": "{count, plural, one {# set} other {# sets}}",
+    "warmup_mark": "(w)",
+    "a_program": "program"
   },
   "settings_main": {
     "toast": {
@@ -2286,7 +2592,11 @@
       "restoring": "Restoring…",
       "uploading": "Uploading…",
       "restore_complete": "Restore complete, reloading…"
-    }
+    },
+    "share_title": "LiftTrace backup",
+    "share_save": "Save LiftTrace backup",
+    "not_a_backup": "Not a LiftTrace backup file",
+    "share_text": "Backup exported {date}"
   },
   "settings_trace": {
     "toast": {
@@ -2366,7 +2676,19 @@
       "zh_TW": "Chinese (Traditional)",
       "hi_IN": "Hindi",
       "ar_SA": "Arabic"
-    }
+    },
+    "model_notes": {
+      "fast_cheapest": "fast, cheapest",
+      "cheapest": "cheapest",
+      "cheap": "cheap",
+      "fast": "fast",
+      "balanced": "balanced",
+      "smarter": "smarter",
+      "most_capable": "most capable",
+      "previous": "previous"
+    },
+    "model_named": "{model} ({note})",
+    "model_custom": "Custom…"
   },
   "settings_auth": {
     "section":                        "Authentication",
@@ -2774,7 +3096,10 @@
       "copy_failed":      "Copy failed. Copy the command manually.",
       "view_notes":       "View Release Notes",
       "channel_note":     "To switch server channels, change your docker-compose.yml image tag (:latest, :dev) and re-run docker-compose pull && docker-compose up -d."
-    }
+    },
+    "no_apk": "No APK asset in this release",
+    "download_failed": "Download failed",
+    "installer_failed": "Could not open installer: {reason}"
   },
   "connection_status": {
     "connected": "Connected",
@@ -2891,7 +3216,13 @@
       "confirm": "Confirm Email",
       "confirmed": "Email confirmed"
     },
-    "reset_password_done": "Your password was changed. Two-step sign-in is on for this account, so sign in with your new password and your code."
+    "reset_password_done": "Your password was changed. Two-step sign-in is on for this account, so sign in with your new password and your code.",
+    "codes_file": {
+      "title": "LiftTrace recovery codes",
+      "once": "Each code signs in once.",
+      "account": "Account: {account}",
+      "server": "Server: {server}"
+    }
   },
   "training": {
     "watch_set": "Watch this set",
@@ -3046,7 +3377,8 @@
       "create": "Create \"{name}\"",
       "create_hint": "Not finding it? Add as a custom exercise.",
       "added": "Added",
-      "preview_hint": "Tap the info icon on any row to see its details, history, and PRs here without closing the picker."
+      "preview_hint": "Tap the info icon on any row to see its details, history, and PRs here without closing the picker.",
+      "already_added": "Already added this session"
     },
     "calendar": {
       "previous_month": "Previous month",
@@ -3055,6 +3387,248 @@
       "pick_year": "Pick year",
       "open": "Open calendar",
       "pick_date": "Pick a Date"
+    },
+    "muscles": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "arms": "Arms",
+      "legs": "Legs",
+      "core": "Core",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "forearms": "Forearms",
+      "quads": "Quads",
+      "hamstrings": "Hamstrings",
+      "glutes": "Glutes",
+      "calves": "Calves",
+      "neck": "Neck",
+      "traps": "Traps",
+      "lats": "Lats",
+      "abs": "Abs",
+      "obliques": "Obliques",
+      "upper_back": "Upper Back",
+      "middle_back": "Middle Back",
+      "lower_back": "Lower Back",
+      "front_delts": "Front Delts",
+      "side_delts": "Side Delts",
+      "rear_delts": "Rear Delts",
+      "delts": "Delts",
+      "deltoids": "Deltoids",
+      "rear_deltoids": "Rear Deltoids",
+      "serratus": "Serratus",
+      "adductors": "Adductors",
+      "abductors": "Abductors",
+      "hip_flexors": "Hip Flexors",
+      "shins": "Shins",
+      "abdominals": "Abdominals",
+      "quadriceps": "Quadriceps",
+      "pectorals": "Pectorals",
+      "upper_chest": "Upper Chest",
+      "lower_abs": "Lower Abs",
+      "rhomboids": "Rhomboids",
+      "trapezius": "Trapezius",
+      "latissimus_dorsi": "Latissimus Dorsi",
+      "serratus_anterior": "Serratus Anterior",
+      "levator_scapulae": "Levator Scapulae",
+      "sternocleidomastoid": "Sternocleidomastoid",
+      "rotator_cuff": "Rotator Cuff",
+      "brachialis": "Brachialis",
+      "soleus": "Soleus",
+      "spine": "Spine",
+      "inner_thighs": "Inner Thighs",
+      "groin": "Groin",
+      "hands": "Hands",
+      "wrists": "Wrists",
+      "wrist_extensors": "Wrist Extensors",
+      "wrist_flexors": "Wrist Flexors",
+      "grip_muscles": "Grip Muscles",
+      "feet": "Feet",
+      "ankles": "Ankles",
+      "ankle_stabilizers": "Ankle Stabilizers",
+      "cardiovascular_system": "Cardiovascular System",
+      "biceps_brachii": "Biceps brachii",
+      "anterior_deltoid": "Anterior deltoid",
+      "pectoralis_major": "Pectoralis major",
+      "triceps_brachii": "Triceps brachii",
+      "rectus_abdominis": "Rectus abdominis",
+      "gastrocnemius": "Gastrocnemius",
+      "gluteus_maximus": "Gluteus maximus",
+      "quadriceps_femoris": "Quadriceps femoris",
+      "obliquus_externus": "Obliquus externus"
+    },
+    "equipment": {
+      "barbell": "Barbell",
+      "dumbbell": "Dumbbell",
+      "cable": "Cable",
+      "machine": "Machine",
+      "bodyweight": "Bodyweight",
+      "kettlebell": "Kettlebell",
+      "smith_machine": "Smith Machine",
+      "other": "Other",
+      "body_only": "Body Only",
+      "body_weight": "Body Weight",
+      "kettlebells": "Kettlebells",
+      "bands": "Bands",
+      "band": "Band",
+      "resistance_band": "Resistance Band",
+      "medicine_ball": "Medicine Ball",
+      "exercise_ball": "Exercise Ball",
+      "stability_ball": "Stability Ball",
+      "bosu_ball": "Bosu Ball",
+      "foam_roll": "Foam Roll",
+      "roller": "Roller",
+      "wheel_roller": "Wheel Roller",
+      "e_z_curl_bar": "E-Z Curl Bar",
+      "ez_barbell": "EZ Barbell",
+      "olympic_barbell": "Olympic Barbell",
+      "trap_bar": "Trap Bar",
+      "leverage_machine": "Leverage Machine",
+      "sled_machine": "Sled Machine",
+      "elliptical_machine": "Elliptical Machine",
+      "skierg_machine": "Skierg Machine",
+      "stepmill_machine": "Stepmill Machine",
+      "stationary_bike": "Stationary Bike",
+      "upper_body_ergometer": "Upper Body Ergometer",
+      "assisted": "Assisted",
+      "weighted": "Weighted",
+      "hammer": "Hammer",
+      "rope": "Rope",
+      "tire": "Tire",
+      "none": "None"
+    },
+    "rpe_value": "RPE {value}",
+    "rpe_short": "RPE"
+  },
+  "password_strength": {
+    "too_weak": "Too weak",
+    "very_weak": "Very weak",
+    "weak": "Weak",
+    "fair": "Fair",
+    "strong": "Strong",
+    "very_strong": "Very strong",
+    "below_required": "· below required strength"
+  },
+  "password_rules": {
+    "length": "Password must be at least 8 characters",
+    "lowercase": "Password must include a lowercase letter",
+    "uppercase": "Password must include an uppercase letter",
+    "number": "Password must include a number",
+    "special": "Password must include a special character"
+  },
+  "password_feedback": {
+    "warnings": {
+      "straight_row": "Straight rows of keys on your keyboard are easy to guess.",
+      "key_pattern": "Short keyboard patterns are easy to guess.",
+      "simple_repeat": "Repeated characters like \"aaa\" are easy to guess.",
+      "extended_repeat": "Repeated character patterns like \"abcabcabc\" are easy to guess.",
+      "sequences": "Common character sequences like \"abc\" are easy to guess.",
+      "recent_years": "Recent years are easy to guess.",
+      "dates": "Dates are easy to guess.",
+      "top_ten": "This is a heavily used password.",
+      "top_hundred": "This is a frequently used password.",
+      "common": "This is a commonly used password.",
+      "similar_to_common": "This is similar to a commonly used password.",
+      "word_by_itself": "Single words are easy to guess.",
+      "names_by_themselves": "Single names or surnames are easy to guess.",
+      "common_names": "Common names and surnames are easy to guess.",
+      "user_inputs": "There should not be any personal or page related data.",
+      "pwned": "Your password was exposed by a data breach on the Internet."
+    },
+    "suggestions": {
+      "l33t": "Avoid predictable letter substitutions like '@' for 'a'.",
+      "reverse_words": "Avoid reversed spellings of common words.",
+      "all_uppercase": "Capitalize some, but not all letters.",
+      "capitalization": "Capitalize more than the first letter.",
+      "dates": "Avoid dates and years that are associated with you.",
+      "recent_years": "Avoid recent years.",
+      "associated_years": "Avoid years that are associated with you.",
+      "sequences": "Avoid common character sequences.",
+      "repeated": "Avoid repeated words and characters.",
+      "longer_keyboard_pattern": "Use longer keyboard patterns and change typing direction multiple times.",
+      "another_word": "Add more words that are less common.",
+      "use_words": "Use multiple words, but avoid common phrases.",
+      "no_need": "You can create strong passwords without using symbols, numbers, or uppercase letters.",
+      "pwned": "If you use this password elsewhere, you should change it."
     }
+  },
+  "notify": {
+    "workout_done_title": "💪 Workout Complete!",
+    "workout_done": "Great session. All sets complete!",
+    "reminders_channel": "Reminders",
+    "reminders_channel_desc": "Workout reminder, rest day, streak alert and weekly summary",
+    "weekly_title": "📊 Weekly Summary",
+    "weekly": "Check this week's training volume + PRs.",
+    "updates_channel": "App updates",
+    "updates_channel_desc": "Notifies you when a new app version is available.",
+    "update_title": "LiftTrace update available",
+    "pr_rep": "🏆 New Rep PR!",
+    "pr_weight": "🏆 New Weight PR!",
+    "pr_hold": "🏆 New Hold PR!",
+    "pr_distance": "🏆 New Distance PR!",
+    "pr_calorie": "🏆 New Calorie PR!",
+    "workout_done_named": "Great session. \"{name}\" is done!",
+    "update": "{version} is ready. Tap to install.",
+    "train_title": "🏋️ Time to Train",
+    "train": "Open LiftTrace and crush today's workout.",
+    "streak_title": "🔥 Streak at Risk",
+    "streak": "Don't break your streak. Log a quick session today.",
+    "rest_day_title": "🧘 Rest Day",
+    "rest_day": "Stretch, hydrate, and recover well today."
+  },
+  "share_card": {
+    "complete": "★ WORKOUT COMPLETE",
+    "superset": "SUPERSET",
+    "tagline": "lifttrace · track every rep",
+    "share_title": "Workout Complete",
+    "my_workout": "My workout",
+    "sets_top": "{count, plural, one {# set} other {# sets}} · top {set}"
+  },
+  "exercise_share": {
+    "title": "LiftTrace exercise",
+    "dialog": "Share exercise",
+    "invalid_json": "File is not valid JSON",
+    "empty": "File is empty or not an object",
+    "wrong_format": "File is not a LiftTrace exercise export",
+    "no_data": "Missing exercise data",
+    "no_name": "Exercise has no name",
+    "url_required": "URL required",
+    "url_scheme": "URL must start with http:// or https://",
+    "version": "Unsupported format version {version}",
+    "url_status": "URL returned {status} {text}",
+    "unreachable": "Could not reach URL: {reason}",
+    "fetch_failed": "fetch failed"
+  },
+  "offline": {
+    "picture_unreadable": "Could not read that photo.",
+    "picture_needs_connection": "That picture needs a connection. Try again once you are back online.",
+    "picture_animation_too_large": "That animation is too large to keep until you are back online.",
+    "picture_too_large": "That picture is too large to keep until you are back online. Take it again once you have a connection.",
+    "offline": "Offline.",
+    "import_running": "Your server is still importing. Check Settings > Catalog again in a few minutes.",
+    "import_unknown": "Could not confirm the import. Check your workout history on the server before retrying.",
+    "needs_connection": "This needs a connection.",
+    "account_changed": "Not saved: the account on this phone changed.",
+    "cant_queue": "Offline and could not enqueue.",
+    "cant_keep": "This browser could not keep the change to send later.",
+    "old_server": "This server is too old to remove it yet. If it shows in the list, remove it again.",
+    "no_row": "The server did not say which row it made.",
+    "no_answer": "Your server did not answer in time.",
+    "server_no_answer": "The server did not answer in time."
+  },
+  "local_only": {
+    "source_import": "{name} imports aren't available offline yet.",
+    "catalog": "That catalog action requires a server connection.",
+    "trainer": "Trainer features require a server connection.",
+    "backup": "Use Settings → Local Backup in standalone mode.",
+    "invites": "Invitations require a server.",
+    "email_test": "Email tests require a server.",
+    "image_proxy": "Image proxying requires a server.",
+    "radio_proxy": "This radio proxy endpoint requires a server.",
+    "subsonic": "Subsonic music library requires a server.",
+    "program_gone": "Program not found",
+    "program_inactive": "Program is not active",
+    "no_workouts": "No workouts found in file",
+    "parse_failed": "Parse failed: {reason}"
   }
 }

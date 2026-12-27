@@ -349,7 +349,7 @@ test('Android allows cleartext app-wide but keeps both trust anchors; the app en
 
 test('the APK download stays on HTTPS', () => {
   const src = read('../src/lib/updates.js');
-  const check = src.indexOf("if (assetUrl?.protocol !== 'https:') throw new Error('Download failed');");
+  const check = src.indexOf("if (assetUrl?.protocol !== 'https:') throw new Error(say('updates.download_failed', 'Download failed'));");
   assert.ok(check > 0 && check < src.indexOf('Filesystem.downloadFile('));
 });
 

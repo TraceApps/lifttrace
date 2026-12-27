@@ -255,7 +255,7 @@
                     <span class="sl-set-unit">{$_('smart_log.reps')}</span>
                     {#if set.amrap}<span class="sl-tag">{$_('smart_log.amrap')}</span>{/if}
                     {#if set.bodyweight}<span class="sl-tag">{$_('training.bodyweight_short')}</span>{/if}
-                    {#if set.rpe != null}<span class="sl-tag">RPE {set.rpe}</span>{/if}
+                    {#if set.rpe != null}<span class="sl-tag">{$_('training.rpe_value', { values: { value: set.rpe } })}</span>{/if}
                     {#if item.sets.length > 1}
                       <button class="sl-set-remove" on:click={() => removeSetFrom(i, si)} title={$_('training.remove_set')}>
                         <span class="material-symbols-rounded" style="font-size:16px">close</span>

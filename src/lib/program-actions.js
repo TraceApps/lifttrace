@@ -7,15 +7,32 @@
  * so both callers can own their own menus and dialogs.
  */
 import { LtApi } from './api.js';
+import { say } from './say.js';
+
+const _copy = (name, n) => (n
+  ? say('programs.copy_name_n', `${name} (Copy ${n})`, { name, n: String(n) })
+  : say('programs.copy_name', `${name} (Copy)`, { name }));
+
+/** A copy's name without "(Copy)" or "(Copy 2)", in English or the app's language. */
+function _withoutCopy(name) {
+  const english = name.replace(/\s*\(Copy(?:\s+\d+)?\)\s*$/, '');
+  if (english !== name) return english;
+  const plain = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const said of [_copy('<name>'), _copy('<name>', '<n>')]) {
+    const m = new RegExp(`^${plain(said).replace('<name>', '(.+)').replace('<n>', '\\d+')}$`).exec(name.trim());
+    if (m) return m[1];
+  }
+  return name;
+}
 
 /** "Push / Pull / Legs" to "Push / Pull / Legs (Copy 2)", skipping taken names. */
 export function nextCopyName(sourceName, existingNames) {
-  const base = String(sourceName || '').replace(/\s*\(Copy(?:\s+\d+)?\)\s*$/, '').trim() || 'Program';
+  const base = _withoutCopy(String(sourceName || '')).trim() || say('coaching.program_label', 'Program');
   const taken = new Set(existingNames);
-  if (!taken.has(`${base} (Copy)`)) return `${base} (Copy)`;
+  if (!taken.has(_copy(base))) return _copy(base);
   let n = 2;
-  while (taken.has(`${base} (Copy ${n})`)) n++;
-  return `${base} (Copy ${n})`;
+  while (taken.has(_copy(base, n))) n++;
+  return _copy(base, n);
 }
 
 /**

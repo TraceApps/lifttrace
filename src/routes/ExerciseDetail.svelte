@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { equipmentLabel } from '../lib/training-labels.js';
   import { LtApi } from '../lib/api.js';
   import { onSyncChanges, newestRead } from '../lib/sync-refresh.js';
   import { weightUnit, exerciseDistanceUnits } from '../stores/settings.js';
@@ -270,7 +271,7 @@
                 <div class="similar-info">
                   <span class="similar-name">{s.name}</span>
                   {#if (s.equipment || []).length}
-                    <span class="similar-equip">{(s.equipment || []).slice(0, 2).join(', ')}</span>
+                    <span class="similar-equip">{(s.equipment || []).slice(0, 2).map((e) => equipmentLabel(e, $_)).join(', ')}</span>
                   {/if}
                 </div>
               </button>

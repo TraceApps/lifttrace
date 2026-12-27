@@ -12,6 +12,8 @@
   // MuscleMap by Melih Colpan (MIT). See src/lib/bodyPaths.js.
 
   import { onMount } from 'svelte';
+  import { _ } from 'svelte-i18n';
+  import { muscleLabel } from '../../lib/training-labels.js';
   import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../../lib/muscles.js';
 
   export let load = {};
@@ -33,7 +35,7 @@
   {#if geo}
     {#each ['front', 'back'] as which}
       {@const view = geo[which]}
-      <svg class="bm-v" viewBox={view.vb} role="img" aria-label="Body map, {which} view">
+      <svg class="bm-v" viewBox={view.vb} role="img" aria-label={$_(`muscle_recovery.map_${which}`)}>
         {#each INERT as slug}
           {#each (view.p[slug] || []) as d, i (slug + i)}
             <path class="bm-sil" {d} />
@@ -42,7 +44,9 @@
         {#each MUSCLES as slug}
           {#each (view.p[slug] || []) as d, i (slug + i)}
             <path class="bm-m l{levels[slug] || 0}" {d}>
-              <title>{MUSCLE_NAME[slug]}{load[slug] ? ` — ${(load[slug]).toFixed(1)} sets` : ''}</title>
+              <title>{load[slug]
+                ? $_('muscle_recovery.muscle_sets', { values: { muscle: muscleLabel(MUSCLE_NAME[slug], $_), n: load[slug].toFixed(1) } })
+                : muscleLabel(MUSCLE_NAME[slug], $_)}</title>
             </path>
           {/each}
         {/each}

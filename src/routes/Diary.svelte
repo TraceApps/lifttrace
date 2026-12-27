@@ -517,8 +517,8 @@
     }
     // Distance and calorie exercises (issue #119) prescribe an amount.
     if (ex.set_type === 'distance' || ex.set_type === 'calories') {
-      const u = ex.set_type === 'distance' ? ` ${distanceUnitOf(ex, $weightUnit === 'lbs', $exerciseDistanceUnits)}` : ' cal';
-      const t = (v) => (v ? `${v}${u}` : '-');
+      const u = ex.set_type === 'distance' ? ` ${distanceUnitOf(ex, $weightUnit === 'lbs', $exerciseDistanceUnits)}` : '';
+      const t = (v) => (!v ? '-' : ex.set_type === 'calories' ? $_('exercise_card.n_cal', { values: { n: v } }) : `${v}${u}`);
       const key = ex.set_type === 'distance' ? 'distance' : 'calories';
       if (ex.set_specs?.length) {
         return ex.set_specs.map(s => s.weight ? `${t(s[key])} @ ${s.weight}${$weightUnit}` : t(s[key])).join(', ');
@@ -533,7 +533,7 @@
       return ex.set_specs.map(s => {
         const w = s.weight ? `${s.weight}${$weightUnit}` : '';
         const r = s.reps || '—';
-        return w ? `${r}×${w}` : `${r} reps`;
+        return w ? `${r}×${w}` : $_('rest_bar.reps', { values: { n: r } });
       }).join(', ');
     }
     const sets = ex.target_sets || 1;
@@ -695,7 +695,7 @@
     const ex = exercises.find(e => e.uuid === media?.exercise_uuid);
     const setNo = ex ? (ex.sets || []).findIndex(st => st.uuid === media?.set_uuid) + 1 : 0;
     playerSubtitle = ex
-      ? (setNo > 0 ? `${ex.exercise_name}, set ${setNo}` : ex.exercise_name)
+      ? (setNo > 0 ? $_('diary.clip_of_set', { values: { exercise: ex.exercise_name, n: setNo } }) : ex.exercise_name)
       : '';
     playerOpen = true;
   }

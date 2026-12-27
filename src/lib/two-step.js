@@ -9,6 +9,7 @@
  * asks for it; this file talks to the server.
  */
 import { apiUrl, isNative, getServerUrl, getAuthToken } from './platform.js';
+import { say } from './say.js';
 
 /** The second step a sign-in answer asks for: { kind, pendingToken }, or null. */
 export function twoStepChallenge(data) {
@@ -75,7 +76,7 @@ export function callError(r, fallback) {
 
 /** Recovery codes as text to copy or keep: one a line, with what they are. */
 export function recoveryCodesText(codes, { account = '', server = '' } = {}) {
-  const head = ['LiftTrace recovery codes', account && `Account: ${account}`, server && `Server: ${server}`, 'Each code signs in once.'].filter(Boolean);
+  const head = [say('two_step.codes_file.title', 'LiftTrace recovery codes'), account && say('two_step.codes_file.account', `Account: ${account}`, { account }), server && say('two_step.codes_file.server', `Server: ${server}`, { server }), say('two_step.codes_file.once', 'Each code signs in once.')].filter(Boolean);
   return [...head, '', ...codes].join('\n');
 }
 

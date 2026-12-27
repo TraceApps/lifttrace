@@ -16,6 +16,7 @@
  * path to keep in step with the server.
  */
 
+import { say } from './say.js';
 /** Was this the server being unreachable, rather than a real answer? */
 export function isOfflineError(err) {
   if (!err) return false;
@@ -742,33 +743,34 @@ export function staleAnswerKeys(rows, keep) {
  */
 export function describeOp(op) {
   const date = (op?.path || '').match(/(\d{4}-\d{2}-\d{2})/)?.[1];
-  const on = date ? ` on ${date}` : '';
   switch (op?.kind) {
-    case 'workout':          return `your workout${on}`;
-    case 'workout-delete':   return `deleting the workout${on}`;
-    case 'body-stats':       return `your body stats${on}`;
-    case 'excused':          return `the excused day${on}`;
-    case 'excused-delete':   return `removing the excused day${on}`;
-    case 'cardio-create':    return `the ${op.body?.activity || 'cardio'} you logged`;
-    case 'cardio-update':    return 'a cardio session you changed';
-    case 'cardio-delete':    return 'a cardio session you deleted';
-    case 'exercise-create':  return `the exercise "${op.body?.name || 'you added'}"`;
-    case 'exercise-update':  return 'an exercise you changed';
-    case 'exercise-delete':  return 'an exercise you deleted';
-    case 'program-activate': return 'the program you started';
-    case 'program-week':     return 'the program week you moved to';
-    case 'coach-note':       return 'the note you left for your client';
-    case 'coach-reply':      return 'your reply to your coach';
-    case 'seen':             return 'marking notes as read';
-    case 'prescription-create': return 'the work you prescribed';
-    case 'prescription-update': return 'a prescription you changed';
-    case 'prescription-delete': return 'a prescription you removed';
-    case 'prescription-answer': return 'your answer to a prescription';
-    case 'profile':          return 'your profile';
-    case 'photo-add':        return 'the progress photo you took';
-    case 'photo-delete':     return 'a progress photo you removed';
-    case 'setting':          return `the "${op.body?.key || 'setting'}" setting`;
-    default:                 return 'a change you made';
+    case 'workout':          return date ? say('sync.what.workout_on', `your workout on ${date}`, { date }) : say('sync.what.workout', 'your workout');
+    case 'workout-delete':   return date ? say('sync.what.workout_deleted_on', `deleting the workout on ${date}`, { date }) : say('sync.what.workout_deleted', 'deleting the workout');
+    case 'body-stats':       return date ? say('sync.what.body_stats_on', `your body stats on ${date}`, { date }) : say('sync.what.body_stats', 'your body stats');
+    case 'excused':          return date ? say('sync.what.excused_on', `the excused day on ${date}`, { date }) : say('sync.what.excused', 'the excused day');
+    case 'excused-delete':   return date ? say('sync.what.excused_removed_on', `removing the excused day on ${date}`, { date }) : say('sync.what.excused_removed', 'removing the excused day');
+    case 'cardio-create':    return op.body?.activity
+      ? say('sync.what.cardio_named', `the ${op.body.activity} you logged`, { activity: op.body.activity }) : say('sync.what.cardio', 'the cardio you logged');
+    case 'cardio-update':    return say('sync.what.cardio_changed', 'a cardio session you changed');
+    case 'cardio-delete':    return say('sync.what.cardio_deleted', 'a cardio session you deleted');
+    case 'exercise-create':  return op.body?.name
+      ? say('sync.what.exercise_named', `the exercise "${op.body.name}"`, { name: op.body.name }) : say('sync.what.exercise_added', 'the exercise you added');
+    case 'exercise-update':  return say('sync.what.exercise_changed', 'an exercise you changed');
+    case 'exercise-delete':  return say('sync.what.exercise_deleted', 'an exercise you deleted');
+    case 'program-activate': return say('sync.what.program_started', 'the program you started');
+    case 'program-week':     return say('sync.what.program_week', 'the program week you moved to');
+    case 'coach-note':       return say('sync.what.coach_note', 'the note you left for your client');
+    case 'coach-reply':      return say('sync.what.coach_reply', 'your reply to your coach');
+    case 'seen':             return say('sync.what.seen', 'marking notes as read');
+    case 'prescription-create': return say('sync.what.prescription_added', 'the work you prescribed');
+    case 'prescription-update': return say('sync.what.prescription_changed', 'a prescription you changed');
+    case 'prescription-delete': return say('sync.what.prescription_removed', 'a prescription you removed');
+    case 'prescription-answer': return say('sync.what.prescription_answer', 'your answer to a prescription');
+    case 'profile':          return say('sync.what.profile', 'your profile');
+    case 'photo-add':        return say('sync.what.photo_added', 'the progress photo you took');
+    case 'photo-delete':     return say('sync.what.photo_removed', 'a progress photo you removed');
+    case 'setting':          return say('sync.what.setting', `the "${op.body?.key || 'setting'}" setting`, { key: op.body?.key || 'setting' });
+    default:                 return say('sync.what.other', 'a change you made');
   }
 }
 

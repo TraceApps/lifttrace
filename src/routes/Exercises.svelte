@@ -3,7 +3,7 @@
   import { wideContent } from '../lib/wide.js';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
-  import { categoryLabel } from '../lib/training-labels.js';
+  import { categoryLabel, equipmentLabel, muscleLabel } from '../lib/training-labels.js';
   import { relDay } from '../lib/rel-time.js';
   import { LtApi } from '../lib/api.js';
   import { syncTouched } from '../lib/sync-refresh.js';
@@ -517,7 +517,7 @@
           <button class="eq-chip" class:active={selectedEquipment.length === 0} on:click={clearEq}>{$_('exercises_page.all_equipment')}</button>
           {#each availableEquipment as eq}
             <button class="eq-chip" class:custom={eq.custom} class:active={selectedEquipment.includes(eq.name)} on:click={() => toggleEq(eq.name)}>
-              {eq.name} <span class="eq-count">{eq.count}</span>
+              {equipmentLabel(eq.name, $_)} <span class="eq-count">{eq.count}</span>
             </button>
           {/each}
         </div>
@@ -578,8 +578,8 @@
                       {/if}
                     </div>
                     <span class="ex-meta">
-                      {#if ex.equipment?.length}{ex.equipment.join(', ')}{/if}
-                      {#if ex.primary_muscles?.length} · {ex.primary_muscles.slice(0,2).join(', ')}{/if}
+                      {#if ex.equipment?.length}{ex.equipment.map((e) => equipmentLabel(e, $_)).join(', ')}{/if}
+                      {#if ex.primary_muscles?.length} · {ex.primary_muscles.slice(0,2).map((m) => muscleLabel(m, $_)).join(', ')}{/if}
                       {#if u?.last_date} · {relUsed(u.last_date)}{/if}
                     </span>
                   </div>

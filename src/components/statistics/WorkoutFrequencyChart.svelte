@@ -29,38 +29,38 @@
   <div class="chart-card">
     <h3 class="chart-title">{$_('workout_frequency_chart.title')}</h3>
     {#if detailed}
-      <p class="chart-desc">Training days logged each week in this range.</p>
+      <p class="chart-desc">{$_('workout_frequency_chart.desc')}</p>
     {/if}
     <div class="bar-chart">
       {#if goalHeightPct > 0}
-        <div class="goal-line" style="bottom: {goalHeightPct}%" title="Weekly goal: {goal}">
-          <span class="goal-label">Goal {goal}</span>
+        <div class="goal-line" style="bottom: {goalHeightPct}%" title={$_('workout_frequency_chart.weekly_goal', { values: { n: goal } })}>
+          <span class="goal-label">{$_('workout_frequency_chart.goal', { values: { n: goal } })}</span>
         </div>
       {/if}
       {#each frequency as f}
         <div class="bar-col">
           <div class="bar freq" class:hit-goal={hit(f)} style="height: {max ? (f.count / max * 100) : 0}%"
-            title={`${f.week}: ${f.count} workouts${goal > 0 ? (hit(f) ? ' (hit goal)' : '') : ''}`}></div>
+            title={$_(hit(f) ? 'workout_frequency_chart.week_tip_hit' : 'workout_frequency_chart.week_tip', { values: { week: f.week, count: f.count } })}></div>
           <span class="bar-label">{fmtWeekLabel(f.week)}</span>
         </div>
       {/each}
     </div>
     {#if detailed}
-      <p class="chart-sub">Average: {avg} workouts/week</p>
+      <p class="chart-sub">{$_('workout_frequency_chart.average', { values: { avg } })}</p>
     {/if}
   </div>
 {:else if frequency.length === 1}
   <div class="chart-card">
     <h3 class="chart-title">{$_('workout_frequency_chart.title')}</h3>
     {#if detailed}
-      <p class="chart-desc">Training days logged each week in this range.</p>
+      <p class="chart-desc">{$_('workout_frequency_chart.desc')}</p>
     {/if}
     <div class="solo-stat">
       <span class="solo-value">{frequency[0].count}</span>
       <span class="solo-label">{$_('workout_frequency_chart.this_week')}</span>
     </div>
     {#if detailed}
-      <p class="chart-sub">Log another week to see trends.</p>
+      <p class="chart-sub">{$_('weekly_volume_chart.one_week')}</p>
     {/if}
   </div>
 {/if}

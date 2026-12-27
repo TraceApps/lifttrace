@@ -1,7 +1,7 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { categoryLabel } from '../../lib/training-labels.js';
+  import { categoryLabel, equipmentLabel, muscleLabel } from '../../lib/training-labels.js';
   import Sheet from '../ui/Sheet.svelte';
   import MediaInput from './MediaInput.svelte';
   import { LtApi } from '../../lib/api.js';
@@ -184,7 +184,7 @@
       <div class="chips">
         {#each equipmentOptions as e}
           <button type="button" class="chip" class:active={equipment.includes(e)} on:click={() => toggleEquip(e)}>
-            {e}
+            {equipmentLabel(e, $_)}
           </button>
         {/each}
         {#if addingCustomEq}
@@ -211,7 +211,7 @@
       <div class="chips">
         {#each MUSCLES as m}
           <button type="button" class="chip primary" class:active={primaryMuscles.includes(m)} on:click={() => togglePrimary(m)}>
-            {m}
+            {muscleLabel(m, $_)}
           </button>
         {/each}
       </div>
@@ -223,7 +223,7 @@
       <div class="chips">
         {#each MUSCLES as m}
           <button type="button" class="chip secondary" class:active={secondaryMuscles.includes(m)} on:click={() => toggleSecondary(m)}>
-            {m}
+            {muscleLabel(m, $_)}
           </button>
         {/each}
       </div>

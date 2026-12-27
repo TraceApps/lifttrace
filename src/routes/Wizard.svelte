@@ -5,6 +5,7 @@
   import { push } from 'svelte-spa-router';
   import { fade, slide } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
+  import { sourceDescription } from '../lib/source-text.js';
   import { DB } from '../lib/db.js';
   import { applyAppearance, applyAccentColor, loadServerSettings, bulkSet } from '../stores/settings.js';
   import { currentUser, userMgmtActive, setupRequired, loadAuthState, signInProblem } from '../stores/auth.js';
@@ -52,11 +53,11 @@
   let bpWeight   = '';   // in user's chosen weightUnit
 
   // Step: library
-  const LICENSE_TAGS = {
-    'wger':           { label: 'CC-BY-SA 4.0', note: 'Credit + share-alike' },
-    'free-db':        { label: 'Public Domain', note: 'No restrictions' },
-    'exercisedb':     { label: 'Commercial',    note: 'Needs RapidAPI key' },
-    'exercisedb-oss': { label: 'AGPL-3.0',      note: 'Personal use, community-hosted' },
+  $: LICENSE_TAGS = {
+    'wger':           { label: 'CC-BY-SA 4.0', note: $_('wizard.library.license.share_alike') },
+    'free-db':        { label: $_('wizard.library.license.public_domain'), note: $_('wizard.library.license.no_restrictions') },
+    'exercisedb':     { label: $_('wizard.library.license.commercial'),    note: $_('wizard.library.license.needs_key') },
+    'exercisedb-oss': { label: 'AGPL-3.0',      note: $_('wizard.library.license.personal') },
   };
   let libSources = [];
   let libSelected = new Set();  // source ids the user wants to import
@@ -101,7 +102,7 @@
     libImporting = false;
     libProgress = null;
     if (failed === 0) showSuccess($_('wizard.library.ready', { values: { n: done } }));
-    else showError(`${done} imported, ${failed} failed. You can retry from Settings.`);
+    else showError($_('wizard.library.partly', { values: { done, failed } }));
     step = 6;
   }
 
@@ -321,8 +322,8 @@
           {#each Array(14) as _, i}<span class="conf c{i % 7}" style:--i={i}></span>{/each}
         </div>
         <span class="material-symbols-rounded wizard-done-icon">emoji_events</span>
-        <h2 class="wizard-done-title">You're All Set!</h2>
-        <p class="wizard-done-sub">Welcome to LiftTrace. Loading your diary…</p>
+        <h2 class="wizard-done-title">{$_('wizard.done_title')}</h2>
+        <p class="wizard-done-sub">{$_('wizard.done_desc')}</p>
       </div>
     {:else}
     <!-- Top-bar Skip — visible past step 0, suppressed when PWA is forcing
@@ -410,7 +411,7 @@
             <input
               class="wiz-input"
               type="text"
-              placeholder="Your name (optional)"
+              placeholder={$_('wizard.name.placeholder')}
               bind:value={localName}
               autocomplete="given-name"
               style="text-align:center" />
@@ -557,14 +558,14 @@
                   <span class="lib-name">{src.name}</span>
                   {#if tag.label}<span class="lib-license">{tag.label}</span>{/if}
                 </div>
-                <span class="lib-desc">{src.description}</span>
+                <span class="lib-desc">{sourceDescription(src, $_)}</span>
                 {#if tag.note}<span class="lib-note">{tag.note}</span>{/if}
                 {#if src.requiresKey && libSelected.has(src.id)}
                   <input
                     class="wiz-input"
                     style="margin-top:6px"
                     type="password"
-                    placeholder="{src.name} API key"
+                    placeholder={$_('wizard.library.api_key', { values: { name: src.name } })}
                     bind:value={libKeys[src.id]}
                     on:click|stopPropagation
                   />

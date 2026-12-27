@@ -1,6 +1,6 @@
 <script>
   import { _ } from 'svelte-i18n';
-  import { categoryLabel } from '../../lib/training-labels.js';
+  import { categoryLabel, equipmentLabel } from '../../lib/training-labels.js';
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed, workingMedia } from '../../lib/media-fallback.js';
   import { onMount, onDestroy, createEventDispatcher } from 'svelte';
@@ -223,7 +223,7 @@
       {#each availableEquipment as eq}
         <button class="eq-chip" class:active={selectedEquipment === eq.name}
           on:click={() => selectedEquipment = selectedEquipment === eq.name ? '' : eq.name}>
-          {eq.name} <span class="eq-count">{eq.count}</span>
+          {equipmentLabel(eq.name, $_)} <span class="eq-count">{eq.count}</span>
         </button>
       {/each}
     </div>
@@ -279,7 +279,7 @@
                 <span class="ex-name">{ex.name}</span>
                 <span class="ex-meta">
                   {categoryLabel(ex.category, $_)}
-                  {#if ex.equipment?.length} · {ex.equipment.join(', ')}{/if}
+                  {#if ex.equipment?.length} · {ex.equipment.map((e) => equipmentLabel(e, $_)).join(', ')}{/if}
                 </span>
               </div>
               {#if justAdded}
@@ -288,7 +288,7 @@
                   {$_('training.picker.added')}
                 </span>
               {:else if alreadyAdded}
-                <span class="material-symbols-rounded already-added-icon" title="Already added this session">check_circle</span>
+                <span class="material-symbols-rounded already-added-icon" title={$_('training.picker.already_added')}>check_circle</span>
               {:else}
                 <span class="material-symbols-rounded add-icon">add_circle</span>
               {/if}

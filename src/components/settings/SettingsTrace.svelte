@@ -5,7 +5,7 @@
   import ConnectionStatus from './ConnectionStatus.svelte';
   import { aiEnabled, aiProvider, aiApiKey, aiModel, aiBaseUrl, aiAssistantName, aiKeyVerified, quickLogEnabled, smartLogVoiceLang, envLocks as envLocksStore } from '../../stores/settings.js';
   import { isNative, getServerUrl } from '../../lib/platform.js';
-  import { AI_MODELS, AI_DEFAULT_MODELS, renamedModel, callAI, callAIProxy } from '../../lib/aiChat.js';
+  import { AI_MODELS, AI_DEFAULT_MODELS, modelLabel, renamedModel, callAI, callAIProxy } from '../../lib/aiChat.js';
   import { showSuccess, showError } from '../../stores/toast.js';
 
   export let expanded = false;
@@ -321,7 +321,7 @@
               <span class="setting-label">{$_('settings_trace.labels.model')}</span>
               <select class="form-select-sm" bind:value={aiModelSelectVal} on:change={() => { _syncModelFromSelect(); _autoTest(); }} disabled={envLocks.ai}>
                 {#each providerModels as m}
-                  <option value={m.value}>{m.label}</option>
+                  <option value={m.value}>{modelLabel(m, $_)}</option>
                 {/each}
               </select>
             </div>

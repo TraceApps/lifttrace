@@ -70,14 +70,14 @@
     open = false;
   }
 
-  function _display(v) {
+  $: _display = (v) => {
     if (!v && placeholder) return placeholder;
     const [h, m] = (v || '12:00').split(':').map(Number);
     if (is24) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    const ampm = h >= 12 ? 'PM' : 'AM';
+    const ampm = h >= 12 ? $_('time_picker.pm') : $_('time_picker.am');
     const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
     return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
-  }
+  };
 
   $: HOURS = is24
     ? Array.from({ length: 24 }, (_, i) => i)
@@ -101,7 +101,7 @@
         {#if is24}
           {String(selHour).padStart(2, '0')}:{String(selMinute).padStart(2, '0')}
         {:else}
-          {selHour}:{String(selMinute).padStart(2, '0')} {selAmPm}
+          {selHour}:{String(selMinute).padStart(2, '0')} {selAmPm === 'PM' ? $_('time_picker.pm') : $_('time_picker.am')}
         {/if}
       </div>
 
@@ -130,8 +130,8 @@
           <div class="tp-col tp-col-ampm">
             <div class="tp-col-label">&nbsp;</div>
             <div class="tp-ampm">
-              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'AM'} on:click={() => selAmPm = 'AM'}>AM</button>
-              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'PM'} on:click={() => selAmPm = 'PM'}>PM</button>
+              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'AM'} on:click={() => selAmPm = 'AM'}>{$_('time_picker.am')}</button>
+              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'PM'} on:click={() => selAmPm = 'PM'}>{$_('time_picker.pm')}</button>
             </div>
           </div>
         {/if}

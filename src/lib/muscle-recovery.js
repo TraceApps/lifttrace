@@ -24,10 +24,10 @@ export const MUSCLE_BUCKETS = [
 // Mirrors common training-science heuristics: ≤24h = peak fatigue,
 // 24–48h = recovering, 48–72h = ready, 72h+ = fresh.
 export const FRESHNESS = [
-  { maxHours: 24,  label: 'Fatigued',  color: '#ef4444' },  // red
-  { maxHours: 48,  label: 'Recovering', color: '#f97316' }, // orange
-  { maxHours: 72,  label: 'Ready',      color: '#f59e0b' }, // amber
-  { maxHours: Infinity, label: 'Fresh', color: '#10b981' }, // green
+  { maxHours: 24,  labelKey: 'muscle_recovery.fatigued',  color: '#ef4444' },  // red
+  { maxHours: 48,  labelKey: 'muscle_recovery.recovering', color: '#f97316' }, // orange
+  { maxHours: 72,  labelKey: 'muscle_recovery.ready',      color: '#f59e0b' }, // amber
+  { maxHours: Infinity, labelKey: 'muscle_recovery.fresh', color: '#10b981' }, // green
 ];
 
 export function freshnessFor(hoursAgo) {
@@ -35,7 +35,7 @@ export function freshnessFor(hoursAgo) {
   // show as a region. Matching the silhouette hid the whole map for anyone
   // with no completed sets in the window, which is what a new user sees.
   if (hoursAgo == null) {
-    return { label: 'Untrained', color: 'color-mix(in srgb, var(--text-3) 34%, transparent)' };
+    return { labelKey: 'muscle_recovery.untrained', color: 'color-mix(in srgb, var(--text-3) 34%, transparent)' };
   }
   for (const t of FRESHNESS) if (hoursAgo < t.maxHours) return t;
   return FRESHNESS[FRESHNESS.length - 1];

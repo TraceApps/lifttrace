@@ -454,29 +454,6 @@
 
   // AI model handling moved into SettingsTrace.svelte
 
-  const ACCENTS = [
-    { id: 'orange', label: 'Iron',    color: '#FF7433' },
-    { id: 'mint',   label: 'Mint',    color: '#4FFFB0' },
-    { id: 'blue',   label: 'Blue',    color: '#4FC3F7' },
-    { id: 'red',    label: 'Red',     color: '#FF7070' },
-    { id: 'purple', label: 'Purple',  color: '#CE93D8' },
-    { id: 'teal',   label: 'Teal',    color: '#4DD0E1' },
-    { id: 'yellow', label: 'Gold',    color: '#FFF176' },
-    { id: 'indigo', label: 'Indigo',  color: '#9FA8DA' },
-    { id: 'pink',   label: 'Pink',    color: '#F48FB1' },
-    { id: 'rose',   label: 'Rose',    color: '#FF80AB' },
-    { id: 'cyan',   label: 'Cyan',    color: '#80DEEA' },
-    { id: 'lime',   label: 'Lime',    color: '#C5E1A5' },
-  ];
-
-  const START_PAGES = [
-    { value: '/',           label: 'Diary'      },
-    { value: '/exercises',  label: 'Exercises'  },
-    { value: '/programs',   label: 'Programs'   },
-    { value: '/statistics', label: 'Statistics' },
-    { value: '/settings',   label: 'Settings'   },
-  ];
-
   // ── Custom accent color (HSL/RGB/Hex picker — matches NutriTrace) ────────
   $: isCustomHex = /^#[0-9a-fA-F]{6}$/.test($accentColor);
   let customColorHex = isCustomHex ? $accentColor : '#FF7433';

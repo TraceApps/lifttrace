@@ -563,6 +563,13 @@
         // Track Cardio decides whether a cardio day counts as trained.
         else if (k === 'cardioEnabled') rescheduleRemindersSoon();
       });
+      // A reminder keeps the words it was scheduled with. The locale changes
+      // once its texts are loaded; the first call is the one it has now.
+      let _saidIn = null;
+      locale.subscribe(l => {
+        if (_saidIn && l !== _saidIn) rescheduleRemindersSoon();
+        _saidIn = l;
+      });
     } catch {}
 
     // Capacitor deep-link handler — for OIDC SSO callback. Server callback
@@ -654,7 +661,7 @@
                   idTokenHint = data.id_token_hint || null;
                   providerId = data.provider_id != null ? String(data.provider_id) : null;
                 } catch (e) {
-                  import('./stores/toast.js').then(({ showError }) => showError(e?.message || 'Sign-in failed'));
+                  import('./stores/toast.js').then(({ showError }) => showError(e?.message || getStore(_)('login.sign_in_failed')));
                   return;
                 }
               }
@@ -663,7 +670,7 @@
                 showError(decodeURIComponent(errMsg));
               } else if (linked) {
                 const { showSuccess } = await import('./stores/toast.js');
-                showSuccess('Linked');
+                showSuccess(getStore(_)('login.linked'));
                 await loadAuthState();
               } else if (connecting && token) {
                 signin.ssoConnectResult.set({ url: connecting.url, token, idTokenHint, providerId });
@@ -687,7 +694,7 @@
                 // A shortcut waiting under the sign-in screen opens next.
                 const { isShortcutHash } = await import('./lib/app-shortcut.js');
                 const shortcutWaiting = isShortcutHash(window.location.hash);
-                showSuccess('Signed in');
+                showSuccess(getStore(_)('login.signed_in'));
                 await loadAuthState();
                 // Re-evaluate the NativeSetup gate. Without this the user
                 // completes OIDC from NativeSetup, gets a valid token, and

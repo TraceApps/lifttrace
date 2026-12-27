@@ -30,6 +30,7 @@ import { getOpenAIChatParams, openAIBase } from './openai-chat-params.js';
 import { createToolSupportMemory, sendWithToolFallback } from './tool-support.js';
 import { geminiToolResponse } from './gemini-tool-response.js';
 import { REPLY_MAX_TOKENS, sendForReply, stoppedShort, stoppedShortError, contentText, createRepeatGuard, toolStuckNote, TOOL_REPEATED } from './trace-reply.js';
+import { say } from './say.js';
 
 // A reply that stopped short, said in the app's language (trace-reply.js).
 function _inLanguage(e) {
@@ -148,7 +149,7 @@ export async function fetchProvider(url, init) {
     let message = `Couldn't get an answer from ${host}.`;
     try {
       const t = get(_);
-      if (typeof t === 'function') message = t(`trace_ai.${key}`, { values: { host, origin: page?.origin || 'this site' } });
+      if (typeof t === 'function') message = t(`trace_ai.${key}`, { values: { host, origin: page?.origin || say('trace_ai.this_site', 'this site') } });
     } catch { /* i18n not ready: the plain line above */ }
     const e = new Error(message);
     e.cause = err;
@@ -163,7 +164,7 @@ export async function callAI({ provider, apiKey, model, messages, systemPrompt, 
   // Local endpoints (Ollama default) don't need an API key; cloud ones do.
   // Other providers still require a key.
   if (!apiKey && provider !== 'oai-compat') {
-    throw new Error('No API key configured. Add one in Settings → AI Assistant.');
+    throw new Error(say('trace_ai.no_key', 'No API key configured. Add one in Settings → AI Assistant.'));
   }
   const cb = { onToolCall, onToolResult, onToolsUnsupported };
   switch (provider) {
@@ -172,8 +173,8 @@ export async function callAI({ provider, apiKey, model, messages, systemPrompt, 
     case 'gemini':     return _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools, cb);
     case 'oai-compat': {
       const base = openAIBase(baseUrl);
-      if (!base)  throw new Error('OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.');
-      if (!model) throw new Error('OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.');
+      if (!base)  throw new Error(say('trace_ai.no_base_url', 'OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.'));
+      if (!model) throw new Error(say('trace_ai.no_model', 'OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.'));
       return _callOpenAIWithTools(apiKey || 'no-key', model, messages, systemPrompt, tools, cb, base);
     }
     default: throw new Error(`Unknown AI provider: ${provider}`);
@@ -237,8 +238,8 @@ export async function callAIProxy({ messages, systemPrompt, tools, onToolCall, o
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401) throw new Error('Not signed in. Sign in again to use AI features.');
-      throw _inLanguage(Object.assign(new Error(data.error || `AI proxy error ${res.status}`), { code: data.code }));
+      if (res.status === 401) throw new Error(say('trace_ai.not_signed_in', 'Not signed in. Sign in again to use AI features.'));
+      throw _inLanguage(Object.assign(new Error(data.error || say('trace_ai.api_error', `AI proxy error ${res.status}`, { api: 'AI proxy', status: String(res.status) })), { code: data.code }));
     }
 
     // No tools fired — final reply, return it.
@@ -331,6 +332,25 @@ export const AI_MODELS = {
     { value: '__custom__',             label: 'Custom…'                               },
   ],
 };
+
+// The note after a model's name, as its label has it, to its key.
+const MODEL_NOTES = {
+  'fast, cheapest': 'settings_trace.model_notes.fast_cheapest',
+  cheapest: 'settings_trace.model_notes.cheapest',
+  cheap: 'settings_trace.model_notes.cheap',
+  fast: 'settings_trace.model_notes.fast',
+  balanced: 'settings_trace.model_notes.balanced',
+  smarter: 'settings_trace.model_notes.smarter',
+  'most capable': 'settings_trace.model_notes.most_capable',
+  previous: 'settings_trace.model_notes.previous',
+};
+
+/** A model as the picker shows it: its name, and the note in the app's language. */
+export function modelLabel({ value, label }, t) {
+  if (value === '__custom__') return t('settings_trace.model_custom');
+  const [, model, note] = /^(.*) \((.+)\)$/.exec(label) || [];
+  return Object.hasOwn(MODEL_NOTES, note ?? '') ? t('settings_trace.model_named', { values: { model, note: t(MODEL_NOTES[note]) } }) : label;
+}
 
 // Used when no model is chosen. Someone who picked a model keeps it.
 export const AI_DEFAULT_MODELS = {
@@ -432,7 +452,7 @@ async function _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools
       return { ok: r.ok, status: r.status, data: await r.json() };
     });
     const data = res.data;
-    if (!res.ok) throw new Error(data.error?.message || `Claude API error ${res.status}`);
+    if (!res.ok) throw new Error(data.error?.message || say('trace_ai.api_error', `Claude API error ${res.status}`, { api: 'Claude API', status: String(res.status) }));
     const short = stoppedShort('claude', data);
     // Out of rounds, nothing at all is said as before (_finalAnswer), after it was asked for once more.
     if (short && !(last && short === 'empty')) throw _stoppedShort(short);
@@ -519,7 +539,7 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
       sent = await sendWithToolFallback(body, send, { memory: toolSupport, baseUrl, model: selectedModel });
     }
     const { ok, status, data, toolsDropped, toolsRouted } = sent;
-    if (!ok) throw new Error(data.error?.message || `AI API error ${status}`);
+    if (!ok) throw new Error(data.error?.message || say('trace_ai.api_error', `AI API error ${status}`, { api: 'AI API', status: String(status) }));
     if (toolsDropped) onToolsUnsupported?.({ routed: toolsRouted });
     // Cut off, an answer would be half of one and a tool call half its arguments.
     const short = stoppedShort('openai', data);
@@ -608,7 +628,7 @@ async function _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools
       return { ok: r.ok, status: r.status, data: await r.json() };
     });
     const data = sent.data;
-    if (!sent.ok) throw new Error(data.error?.message || `Gemini API error ${sent.status}`);
+    if (!sent.ok) throw new Error(data.error?.message || say('trace_ai.api_error', `Gemini API error ${sent.status}`, { api: 'Gemini API', status: String(sent.status) }));
     const short = stoppedShort('gemini', data);
     // Out of rounds, nothing at all is said as before (_finalAnswer), after it was asked for once more.
     if (short && !(last && short === 'empty')) throw _stoppedShort(short);

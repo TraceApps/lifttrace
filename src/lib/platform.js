@@ -10,6 +10,7 @@ import { get } from 'svelte/store';
 import { _ } from 'svelte-i18n';
 import { classifyServerAddress } from './local-address.js';
 import { serverMediaUrl, serverMediaSource } from './server-media.js';
+import { say } from './say.js';
 
 /**
  * True when running inside the Capacitor native shell (Android / iOS).

@@ -4,6 +4,7 @@ import { planReminders, fireTime, WORKOUT_DAYS } from './reminder-plan.js';
 import { isNative, getServerUrl } from './platform.js';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { SECRET_SET } from './secret-set.js';
+import { say } from './say.js';
 
 // Verbose notification logs gated by dev OR opt-in verbose mode
 // (Settings → Diagnostics → Verbose diagnostic logging).
@@ -224,7 +225,7 @@ export function celebrateWorkoutComplete(workoutName) {
   _saveCelebrated();
   // Worded as the server words it for a workout finished on the watch
   // (server/lib/watch-finish.js).
-  notify('💪 Workout Complete!', workoutName ? `Great session. "${workoutName}" is done!` : 'Great session. All sets complete!', 5);
+  notify(say('notify.workout_done_title', '💪 Workout Complete!'), workoutName ? say('notify.workout_done_named', `Great session. "${workoutName}" is done!`, { name: workoutName }) : say('notify.workout_done', 'Great session. All sets complete!'), 5);
 }
 
 export function celebratePR(exerciseName, weight, unit, reps, type = 'weight') {
@@ -235,7 +236,7 @@ export function celebratePR(exerciseName, weight, unit, reps, type = 'weight') {
   if (!enabled) return;
   localStorage.setItem(lastCelebratedKey, String(weight));
 
-  const title = type === 'e1rm' ? '🏆 New Rep PR!' : '🏆 New Weight PR!';
+  const title = type === 'e1rm' ? say('notify.pr_rep', '🏆 New Rep PR!') : say('notify.pr_weight', '🏆 New Weight PR!');
   const body = reps
     ? `${exerciseName}: ${weight} ${unit} × ${reps}`
     : `${exerciseName}: ${weight} ${unit}`;
@@ -259,7 +260,7 @@ export function celebrateHoldPR(exerciseName, durationSec, weight, unit) {
   const body = weight > 0
     ? `${exerciseName}: ${m}:${s} @ ${weight} ${unit}`
     : `${exerciseName}: ${m}:${s}`;
-  notify('🏆 New Hold PR!', body, 5);
+  notify(say('notify.pr_hold', '🏆 New Hold PR!'), body, 5);
 }
 
 /**
@@ -275,7 +276,7 @@ export function celebrateAmountPR(exerciseName, kind, amount, label, weight, uni
   if (!enabled) return;
   localStorage.setItem(key, String(amount));
   const body = weight > 0 ? `${exerciseName}: ${label} @ ${weight} ${unit}` : `${exerciseName}: ${label}`;
-  notify(kind === 'distance' ? '🏆 New Distance PR!' : '🏆 New Calorie PR!', body, 5);
+  notify(kind === 'distance' ? say('notify.pr_distance', '🏆 New Distance PR!') : say('notify.pr_calorie', '🏆 New Calorie PR!'), body, 5);
 }
 
 // ── Reminder scheduling (Capacitor LocalNotifications) ──────────────────
@@ -299,9 +300,9 @@ const REMINDER_IDS = {
 // One-off reminders, one id per day ahead (reminder-plan.js).
 const DAY_IDS = { workout: 1100, streak: 1200, rest: 1300 };
 const DAY_TEXT = {
-  workout: ['🏋️ Time to Train', 'Open LiftTrace and crush today\'s workout.'],
-  streak:  ['🔥 Streak at Risk', 'Don\'t break your streak. Log a quick session today.'],
-  rest:    ['🧘 Rest Day', 'Stretch, hydrate, and recover well today.'],
+  workout: () => [say('notify.train_title', '🏋️ Time to Train'), say('notify.train', "Open LiftTrace and crush today's workout.")],
+  streak:  () => [say('notify.streak_title', '🔥 Streak at Risk'), say('notify.streak', "Don't break your streak. Log a quick session today.")],
+  rest:    () => [say('notify.rest_day_title', '🧘 Rest Day'), say('notify.rest_day', 'Stretch, hydrate, and recover well today.')],
 };
 
 // Reminders have a channel of their own, "Reminders", rather than the plugin's
@@ -314,8 +315,8 @@ async function _ensureReminderChannel() {
   try {
     await LocalNotifications.createChannel({
       id: REMINDER_CHANNEL,
-      name: 'Reminders',
-      description: 'Workout reminder, rest day, streak alert and weekly summary',
+      name: say('notify.reminders_channel', 'Reminders'),
+      description: say('notify.reminders_channel_desc', 'Workout reminder, rest day, streak alert and weekly summary'),
       importance: 3,
       visibility: 1,
     });
@@ -411,14 +412,14 @@ async function _scheduleNativeReminders(weekly) {
       for (const r of planReminders({ today, ...days, ...on })) {
         const at = fireTime(r.day, times[r.kind], r.kind === 'workout' ? 7 : 20);
         if (at.getTime() <= now) continue;
-        const [title, body] = DAY_TEXT[r.kind];
+        const [title, body] = DAY_TEXT[r.kind]();
         out.push({ id: DAY_IDS[r.kind] + r.offset, title, body, smallIcon: 'ic_stat_icon_config_sample', channelId: REMINDER_CHANNEL, schedule: { at, allowWhileIdle: true } });
       }
     }
     if (weekly && device && DB.getSetting('notifWeeklySummary', false)) {
       const time = DB.getSetting('weeklySummaryTime', '09:00');
       const day  = DB.getSetting('weeklySummaryDay', 0);
-      out.push(_weeklyOn(REMINDER_IDS.weeklySummary, '📊 Weekly Summary', 'Check this week\'s training volume + PRs.', time, day));
+      out.push(_weeklyOn(REMINDER_IDS.weeklySummary, say('notify.weekly_title', '📊 Weekly Summary'), say('notify.weekly', 'Check this week\'s training volume + PRs.'), time, day));
     }
 
     if (out.length) {
@@ -472,8 +473,8 @@ async function _ensureUpdateChannel() {
   try {
     await LocalNotifications.createChannel({
       id: 'lifttrace-updates',
-      name: 'App updates',
-      description: 'Notifies you when a new app version is available.',
+      name: say('notify.updates_channel', 'App updates'),
+      description: say('notify.updates_channel_desc', 'Notifies you when a new app version is available.'),
       importance: 2, // LOW: no sound, no vibration, no heads-up
       visibility: 1, // PUBLIC
     });
@@ -513,8 +514,8 @@ export async function showUpdateNotification(latest) {
       notifications: [{
         id: UPDATE_NOTIFICATION_ID,
         channelId: 'lifttrace-updates',
-        title: 'LiftTrace update available',
-        body: `${latest.version} is ready. Tap to install.`,
+        title: say('notify.update_title', 'LiftTrace update available'),
+        body: say('notify.update', `${latest.version} is ready. Tap to install.`, { version: latest.version }),
         extra: { version: latest.version, notesUrl: latest.notesUrl || '' },
       }],
     });

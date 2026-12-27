@@ -1,5 +1,6 @@
 import { DB } from './db.js';
 import * as subsonic from './subsonic.js';
+import { say } from './say.js';
 
 /**
  * Unified radio provider interface. Each provider implements:
@@ -20,9 +21,9 @@ async function _proxyGet(path, params = {}) {
     const ct = res.headers.get('content-type') || '';
     if (ct.includes('json')) {
       const data = await res.json();
-      throw new Error(data.error || `API error ${res.status}`);
+      throw new Error(data.error || say('radio.api_error', `API error ${res.status}`, { status: String(res.status) }));
     }
-    throw new Error(`API error ${res.status}`);
+    throw new Error(say('radio.api_error', `API error ${res.status}`, { status: String(res.status) }));
   }
   return res;
 }
@@ -123,7 +124,7 @@ const jellyfin = {
     return `/api/subsonic/provider/jf/Audio/${id}/universal?Container=opus,webm,mp3|mp3,aac,m4a|aac,flac&TranscodingContainer=mp3&TranscodingProtocol=http&AudioCodec=mp3&MaxStreamingBitrate=320000`;
   },
   songToTrack(song) {
-    return { id: song.id, title: song.title, artist: song.artist || 'Unknown', album: song.album || '', albumId: song.albumId, duration: song.duration || 0, container: song.container || '', coverUrl: jellyfin.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: jellyfin.getStreamUrl(song.id), transcodeUrl: jellyfin.getTranscodeUrl(song.id) };
+    return { id: song.id, title: song.title, artist: song.artist || say('radio.unknown_artist', 'Unknown'), album: song.album || '', albumId: song.albumId, duration: song.duration || 0, container: song.container || '', coverUrl: jellyfin.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: jellyfin.getStreamUrl(song.id), transcodeUrl: jellyfin.getTranscodeUrl(song.id) };
   },
 };
 
@@ -207,7 +208,7 @@ const plex = {
     return `/api/subsonic/provider/plex/audio/:/transcode/universal/start?path=/library/metadata/${id}&mediaIndex=0&partIndex=0&protocol=http`;
   },
   songToTrack(song) {
-    return { id: song.id, title: song.title, artist: song.artist || 'Unknown', album: song.album || '', albumId: song.albumId, duration: song.duration || 0, coverUrl: plex.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: plex.getStreamUrl(song.id), transcodeUrl: plex.getTranscodeUrl(song.id) };
+    return { id: song.id, title: song.title, artist: song.artist || say('radio.unknown_artist', 'Unknown'), album: song.album || '', albumId: song.albumId, duration: song.duration || 0, coverUrl: plex.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: plex.getStreamUrl(song.id), transcodeUrl: plex.getTranscodeUrl(song.id) };
   },
 };
 
@@ -226,7 +227,7 @@ const emby = {
     return `/api/subsonic/provider/emby/Audio/${id}/universal?Container=opus,webm,mp3|mp3,aac,m4a|aac,flac&TranscodingContainer=mp3&TranscodingProtocol=http&AudioCodec=mp3&MaxStreamingBitrate=320000`;
   },
   songToTrack(song) {
-    return { id: song.id, title: song.title, artist: song.artist || 'Unknown', album: song.album || '', albumId: song.albumId, duration: song.duration || 0, coverUrl: emby.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: emby.getStreamUrl(song.id), transcodeUrl: emby.getTranscodeUrl(song.id) };
+    return { id: song.id, title: song.title, artist: song.artist || say('radio.unknown_artist', 'Unknown'), album: song.album || '', albumId: song.albumId, duration: song.duration || 0, coverUrl: emby.getCoverArtUrl(song.coverArt || song.albumId), streamUrl: emby.getStreamUrl(song.id), transcodeUrl: emby.getTranscodeUrl(song.id) };
   },
   // Override paths to use /emby/ prefix
   async ping() { await _proxyJson('/emby/System/Info/Public'); return true; },

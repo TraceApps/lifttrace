@@ -306,7 +306,7 @@
   async function addFromRadioBrowser(r) {
     const record = {
       id: `station:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
-      name:    r.name || 'Unnamed',
+      name:    r.name || $_('radio.unnamed'),
       url:     r.url_resolved || r.url,
       genre:   (r.tags || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 2).join(' / '),
       iconUrl: r.favicon || '',
@@ -364,7 +364,7 @@
     const track = {
       id: s.id,
       title: s.name,
-      artist: s.genre || 'Radio station',
+      artist: s.genre || $_('radio.radio_station'),
       album: '',
       coverUrl: s.iconUrl || '',
       streamUrl,
@@ -587,8 +587,8 @@
       }
     } catch(e) {
       console.error('[radio] loadTab error:', t, e);
-      lastTabError = e?.message || 'Connection failed';
-      showError(`${t}: ${lastTabError}`);
+      lastTabError = e?.message || $_('radio.connection_failed');
+      showError($_('radio.tab_error', { values: { tab: $_(`radio.${t}`), error: lastTabError } }));
     }
     loading = false;
   }
@@ -791,13 +791,13 @@
           <span class="material-symbols-rounded">arrow_back</span>
         </button>
       {/if}
-      <h1>{selectedAlbum?.name || selectedArtist?.name || selectedPlaylist?.name || 'Radio'}</h1>
+      <h1>{selectedAlbum?.name || selectedArtist?.name || selectedPlaylist?.name || $_('nav.radio')}</h1>
     </header>
 
     {#if !showBack}
       <div class="radio-bar">
         <div class="radio-tabs">
-          {#each [...(musicAvailable ? [['albums','Albums'],['artists','Artists'],['playlists','Playlists']] : []),...(musicAvailable && sub.supportsStarred?.() ? [['starred','Starred']] : []),...($radioStationsEnabled ? [['stations','Stations']] : [])] as [val, label]}
+          {#each [...(musicAvailable ? [['albums',$_('radio.albums')],['artists',$_('radio.artists')],['playlists',$_('radio.playlists')]] : []),...(musicAvailable && sub.supportsStarred?.() ? [['starred',$_('radio.starred')]] : []),...($radioStationsEnabled ? [['stations',$_('radio.stations')]] : [])] as [val, label]}
             <button class="radio-tab" class:active={tab === val} on:click={() => { tab = val; if (val !== 'stations') loadTab(val); }}>
               {label}
             </button>
@@ -815,12 +815,12 @@
             <button class="shuffle-btn" on:click={playRandomStation}
               disabled={!($radioStations || []).length}
               title={$_('radio.play_random_station')}>
-              <span class="material-symbols-rounded">shuffle</span> Random
+              <span class="material-symbols-rounded">shuffle</span> {$_('radio.random')}
             </button>
           {:else if musicAvailable && tab !== 'search'}
             <button class="shuffle-btn" on:click={playRandom}
               title={$_('radio.play_random_mix')}>
-              <span class="material-symbols-rounded">shuffle</span> Mix
+              <span class="material-symbols-rounded">shuffle</span> {$_('radio.mix')}
             </button>
           {/if}
         </div>
@@ -834,7 +834,7 @@
             {#if loading}
               <span class="material-symbols-rounded spin" style="font-size:16px">progress_activity</span>
             {:else}
-              Search
+              {$_('radio.search')}
             {/if}
           </button>
         </div>
@@ -852,46 +852,46 @@
        replaces the horizontal tab pill row (which is hidden on wide)
        — mid-workout station changes become one click without
        scrolling past collapsed group headers. -->
-  <nav class="radio-source-rail" aria-label="Radio sections">
+  <nav class="radio-source-rail" aria-label={$_('radio.sections_aria')}>
     {#if musicAvailable}
       <div class="rsr-group">
-        <span class="rsr-group-title">Music</span>
+        <span class="rsr-group-title">{$_('radio.music')}</span>
         <button type="button" class="rsr-btn" class:active={tab === 'albums'}
                 on:click={() => { tab = 'albums'; loadTab('albums'); }}>
           <span class="material-symbols-rounded">album</span>
-          <span class="rsr-label">Albums</span>
+          <span class="rsr-label">{$_('radio.albums')}</span>
         </button>
         <button type="button" class="rsr-btn" class:active={tab === 'artists'}
                 on:click={() => { tab = 'artists'; loadTab('artists'); }}>
           <span class="material-symbols-rounded">person</span>
-          <span class="rsr-label">Artists</span>
+          <span class="rsr-label">{$_('radio.artists')}</span>
         </button>
         <button type="button" class="rsr-btn" class:active={tab === 'playlists'}
                 on:click={() => { tab = 'playlists'; loadTab('playlists'); }}>
           <span class="material-symbols-rounded">queue_music</span>
-          <span class="rsr-label">Playlists</span>
+          <span class="rsr-label">{$_('radio.playlists')}</span>
         </button>
         {#if sub.supportsStarred?.()}
           <button type="button" class="rsr-btn" class:active={tab === 'starred'}
                   on:click={() => { tab = 'starred'; loadTab('starred'); }}>
             <span class="material-symbols-rounded">star</span>
-            <span class="rsr-label">Starred</span>
+            <span class="rsr-label">{$_('radio.starred')}</span>
           </button>
         {/if}
         <button type="button" class="rsr-btn" class:active={tab === 'search'}
                 on:click={() => tab = 'search'}>
           <span class="material-symbols-rounded">search</span>
-          <span class="rsr-label">Search</span>
+          <span class="rsr-label">{$_('radio.search')}</span>
         </button>
       </div>
     {/if}
     {#if $radioStationsEnabled}
       <div class="rsr-group">
-        <span class="rsr-group-title">Radio</span>
+        <span class="rsr-group-title">{$_('nav.radio')}</span>
         <button type="button" class="rsr-btn" class:active={tab === 'stations'}
                 on:click={() => tab = 'stations'}>
           <span class="material-symbols-rounded">radio</span>
-          <span class="rsr-label">Stations</span>
+          <span class="rsr-label">{$_('radio.stations')}</span>
         </button>
       </div>
     {/if}
@@ -908,7 +908,7 @@
       {#if loading && search.trim()}
         <div class="loading-inline">
           <span class="material-symbols-rounded spin">progress_activity</span>
-          Searching…
+          {$_('radio.searching')}
         </div>
       {/if}
       {#if searchResults.songs.length > 0}
@@ -929,7 +929,7 @@
             {#if sub.supportsStarred?.()}
               <button class="star-btn" class:starred={isStarred('song', song)}
                 on:click|stopPropagation={() => toggleStar('song', song)}
-                title={isStarred('song', song) ? 'Unstar' : 'Star'}>
+                title={isStarred('song', song) ? $_('radio.unstar') : $_('radio.star')}>
                 <span class="material-symbols-rounded" class:filled={isStarred('song', song)}>
                   {isStarred('song', song) ? 'star' : 'star_outline'}
                 </span>
@@ -966,14 +966,14 @@
         <img class="detail-art" src={resolveAssetUrl(sub.getCoverArtUrl(selectedAlbum.coverArt || selectedAlbum.id, 400))} alt="" />
         <div class="detail-info">
           <span class="detail-title">{selectedAlbum.name}</span>
-          <span class="detail-meta">{selectedAlbum.artist} · {selectedAlbum.songCount || albumTracks.length} tracks</span>
+          <span class="detail-meta">{$_('radio.artist_tracks', { values: { artist: selectedAlbum.artist, count: selectedAlbum.songCount || albumTracks.length } })}</span>
         </div>
         <div class="detail-actions">
           <button class="btn btn-primary" style="height:36px;font-size:13px" on:click={() => playAll(albumTracks)}>
-            <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span> Play All
+            <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span> {$_('radio.play_all')}
           </button>
           <button class="btn btn-secondary" style="height:36px;font-size:13px" on:click={() => shufflePlay(albumTracks)}>
-            <span class="material-symbols-rounded" style="font-size:16px">shuffle</span> Shuffle
+            <span class="material-symbols-rounded" style="font-size:16px">shuffle</span> {$_('radio.shuffle')}
           </button>
         </div>
       </div>
@@ -992,7 +992,7 @@
           {#if sub.supportsStarred?.()}
             <button class="star-btn" class:starred={isStarred('song', track)}
               on:click|stopPropagation={() => toggleStar('song', track)}
-              title={isStarred('song', track) ? 'Unstar' : 'Star'}>
+              title={isStarred('song', track) ? $_('radio.unstar') : $_('radio.star')}>
               <span class="material-symbols-rounded" class:filled={isStarred('song', track)}>
                 {isStarred('song', track) ? 'star' : 'star_outline'}
               </span>
@@ -1017,10 +1017,10 @@
     {:else if selectedPlaylist}
       <div class="detail-actions" style="padding:0 0 12px">
         <button class="btn btn-primary" style="height:36px;font-size:13px" on:click={() => playAll(playlistTracks)}>
-          <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span> Play All
+          <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span> {$_('radio.play_all')}
         </button>
         <button class="btn btn-secondary" style="height:36px;font-size:13px" on:click={() => shufflePlay(playlistTracks)}>
-          <span class="material-symbols-rounded" style="font-size:16px">shuffle</span> Shuffle
+          <span class="material-symbols-rounded" style="font-size:16px">shuffle</span> {$_('radio.shuffle')}
         </button>
       </div>
       {#each playlistTracks as track, i}
@@ -1038,7 +1038,7 @@
           {#if sub.supportsStarred?.()}
             <button class="star-btn" class:starred={isStarred('song', track)}
               on:click|stopPropagation={() => toggleStar('song', track)}
-              title={isStarred('song', track) ? 'Unstar' : 'Star'}>
+              title={isStarred('song', track) ? $_('radio.unstar') : $_('radio.star')}>
               <span class="material-symbols-rounded" class:filled={isStarred('song', track)}>
                 {isStarred('song', track) ? 'star' : 'star_outline'}
               </span>
@@ -1064,13 +1064,13 @@
             {lastTabError && lastTabKey === 'albums' ? 'wifi_off' : 'library_music'}
           </span>
           {#if lastTabError && lastTabKey === 'albums'}
-            <p><strong>Couldn't reach your media server.</strong></p>
+            <p><strong>{$_('radio.server_unreachable')}</strong></p>
             <p style="font-size:13px;color:var(--text-3)">{lastTabError}</p>
             <button class="btn btn-secondary" style="margin-top:8px" on:click={() => loadTab('albums', { force: true })}>
-              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> Retry
+              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> {$_('statistics.retry')}
             </button>
           {:else}
-            <p>No albums found. Check your Subsonic server connection in Settings.</p>
+            <p>{$_('radio.no_albums')}</p>
           {/if}
         </div>
       {/if}
@@ -1092,13 +1092,13 @@
             {lastTabError && lastTabKey === 'artists' ? 'wifi_off' : 'person'}
           </span>
           {#if lastTabError && lastTabKey === 'artists'}
-            <p><strong>Couldn't reach your media server.</strong></p>
+            <p><strong>{$_('radio.server_unreachable')}</strong></p>
             <p style="font-size:13px;color:var(--text-3)">{lastTabError}</p>
             <button class="btn btn-secondary" style="margin-top:8px" on:click={() => loadTab('artists', { force: true })}>
-              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> Retry
+              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> {$_('statistics.retry')}
             </button>
           {:else}
-            <p>No artists found. Check your Subsonic server connection in Settings.</p>
+            <p>{$_('radio.no_artists')}</p>
           {/if}
         </div>
       {/if}
@@ -1109,7 +1109,7 @@
         <button class="artist-row" on:click={() => openPlaylist(pl)}>
           <span class="material-symbols-rounded" style="font-size:20px;color:var(--accent)">queue_music</span>
           <span class="artist-name">{pl.name}</span>
-          <span class="artist-count">{pl.songCount || ''} tracks</span>
+          <span class="artist-count">{pl.songCount ? $_('radio.track_count', { values: { count: pl.songCount } }) : ''}</span>
         </button>
       {/each}
       {#if playlists.length === 0 && !loading}
@@ -1118,13 +1118,13 @@
             {lastTabError && lastTabKey === 'playlists' ? 'wifi_off' : 'queue_music'}
           </span>
           {#if lastTabError && lastTabKey === 'playlists'}
-            <p><strong>Couldn't reach your media server.</strong></p>
+            <p><strong>{$_('radio.server_unreachable')}</strong></p>
             <p style="font-size:13px;color:var(--text-3)">{lastTabError}</p>
             <button class="btn btn-secondary" style="margin-top:8px" on:click={() => loadTab('playlists', { force: true })}>
-              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> Retry
+              <span class="material-symbols-rounded" style="font-size:16px">refresh</span> {$_('statistics.retry')}
             </button>
           {:else}
-            <p>No playlists found.</p>
+            <p>{$_('radio.no_playlists')}</p>
           {/if}
         </div>
       {/if}
@@ -1180,7 +1180,7 @@
       {#if starredAlbums.length === 0 && starredArtists.length === 0 && starredSongs.length === 0}
         <div class="empty-state">
           <span class="material-symbols-rounded" style="font-size:48px;color:var(--text-3)">star_border</span>
-          <p>No favorites yet. Tap the star on a song, album, or artist to add it here.</p>
+          <p>{$_('radio.no_favorites')}</p>
         </div>
       {/if}
 
@@ -1197,7 +1197,7 @@
         </div>
         {#if stationsSubTab === 'my'}
           <button class="btn btn-primary add-station-btn" on:click={openAddStation}>
-            <span class="material-symbols-rounded" style="font-size:18px">add</span> Add station
+            <span class="material-symbols-rounded" style="font-size:18px">add</span> {$_('radio.add_station')}
           </button>
         {/if}
       </div>
@@ -1215,7 +1215,7 @@
             role="button" tabindex="0"
           >
             <span class="material-symbols-rounded group-chev" class:collapsed={isGroupCollapsed(groupName)}>expand_more</span>
-            <span class="group-name">{groupName || 'Ungrouped'}</span>
+            <span class="group-name">{groupName || $_('radio.ungrouped')}</span>
             <span class="group-count">{stations.length}</span>
             <button class="group-rename-btn" on:click|stopPropagation={() => openRenameGroup(groupName)} title={$_('radio.rename_group')}>
               <span class="material-symbols-rounded">edit</span>
@@ -1258,14 +1258,14 @@
                   {#if $currentTrack?.id === s.id && $streamNowPlaying}
                     <span class="track-meta now-playing">♪ {$streamNowPlaying}</span>
                   {:else}
-                    <span class="track-meta">{s.genre || 'Radio station'}</span>
+                    <span class="track-meta">{s.genre || $_('radio.radio_station')}</span>
                   {/if}
                 </div>
               </button>
-              <button class="station-action" on:click={() => openEditStation(s)} title="Edit">
+              <button class="station-action" on:click={() => openEditStation(s)} title={$_('common.edit')}>
                 <span class="material-symbols-rounded">edit</span>
               </button>
-              <button class="station-action danger" on:click={() => deleteStation(s)} title="Delete">
+              <button class="station-action danger" on:click={() => deleteStation(s)} title={$_('common.delete')}>
                 <span class="material-symbols-rounded">delete</span>
               </button>
             </div>
@@ -1282,31 +1282,31 @@
             type="search"
             bind:value={rbQuery}
             on:input={rbDebouncedSearch}
-            placeholder="Search stations, genres, countries…"
+            placeholder={$_('radio.browse_ph')}
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
           />
           {#if rbQuery}
-            <button class="rb-search-clear" on:click={() => { rbQuery = ''; rbResults = []; }} aria-label="Clear">
+            <button class="rb-search-clear" on:click={() => { rbQuery = ''; rbResults = []; }} aria-label={$_('radio.clear')}>
               <span class="material-symbols-rounded">close</span>
             </button>
           {/if}
         </div>
         <div class="rb-attribution">
-          Powered by <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>
+          {@html $_('radio.powered_by', { values: { link: '<a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>' } })}
         </div>
         {#if rbSearching}
           <div class="loading-inline">
             <span class="material-symbols-rounded spin">progress_activity</span>
-            Searching…
+            {$_('radio.searching')}
           </div>
         {:else if rbResults.length === 0 && rbQuery.trim()}
-          <div class="empty-state"><p>No results. Try different keywords.</p></div>
+          <div class="empty-state"><p>{$_('radio.no_results')}</p></div>
         {:else if rbResults.length === 0}
           <div class="empty-state">
             <span class="material-symbols-rounded" style="font-size:48px;color:var(--text-3)">travel_explore</span>
-            <p>Type above to search the Radio-Browser directory.</p>
+            <p>{$_('radio.browse_hint')}</p>
           </div>
         {/if}
         {#each rbResults as r}
@@ -1326,12 +1326,12 @@
               </div>
             </button>
             {#if already}
-              <span class="rb-added-chip" title="Already in My Stations">
+              <span class="rb-added-chip" title={$_('radio.already_added')}>
                 <span class="material-symbols-rounded">check_circle</span>
-                Added
+                {$_('radio.added')}
               </span>
             {:else}
-              <button class="station-action" on:click={() => addFromRadioBrowser(r)} title="Add station">
+              <button class="station-action" on:click={() => addFromRadioBrowser(r)} title={$_('radio.add_station')}>
                 <span class="material-symbols-rounded">add</span>
               </button>
             {/if}
@@ -1341,7 +1341,7 @@
       {#if stationsSubTab === 'my' && !($radioStations || []).length}
         <div class="empty-state">
           <span class="material-symbols-rounded" style="font-size:48px;color:var(--text-3)">radio</span>
-          <p>No stations yet — tap Add station, or use Browse to search the directory.</p>
+          <p>{$_('radio.no_stations')}</p>
         </div>
       {/if}
     {/if}
@@ -1362,7 +1362,7 @@
       </div>
       <div class="rnp-meta">
         <div class="rnp-title" title={$currentTrack.title || $currentTrack.name || ''}>
-          {$streamNowPlaying || $currentTrack.title || $currentTrack.name || 'Now Playing'}
+          {$streamNowPlaying || $currentTrack.title || $currentTrack.name || $_('radio.now_playing')}
         </div>
         {#if $streamNowPlaying && ($currentTrack.title || $currentTrack.name)}
           <div class="rnp-sub" title={$currentTrack.title || $currentTrack.name}>
@@ -1373,14 +1373,14 @@
         {/if}
       </div>
       <div class="rnp-controls">
-        <button type="button" class="rnp-btn" on:click={playerPrev} aria-label="Previous">
+        <button type="button" class="rnp-btn" on:click={playerPrev} aria-label={$_('radio.previous')}>
           <span class="material-symbols-rounded">skip_previous</span>
         </button>
         <button type="button" class="rnp-btn rnp-btn-primary" on:click={togglePlay}
-                aria-label={$isPlaying ? 'Pause' : 'Play'}>
+                aria-label={$isPlaying ? $_('radio.pause') : $_('radio.play')}>
           <span class="material-symbols-rounded">{$isPlaying ? 'pause' : 'play_arrow'}</span>
         </button>
-        <button type="button" class="rnp-btn" on:click={playerNext} aria-label="Next">
+        <button type="button" class="rnp-btn" on:click={playerNext} aria-label={$_('radio.next')}>
           <span class="material-symbols-rounded">skip_next</span>
         </button>
       </div>
@@ -1396,7 +1396,7 @@
       <div class="rnp-queue">
         <div class="rnp-queue-head">
           <span class="material-symbols-rounded">queue_music</span>
-          <span class="rnp-queue-title">Up Next</span>
+          <span class="rnp-queue-title">{$_('radio.up_next')}</span>
           {#if _upcoming.length > 0}
             <span class="rnp-queue-count">{_upcoming.length}</span>
           {/if}
@@ -1407,34 +1407,34 @@
               <li class="rnp-queue-row">
                 <button type="button" class="rnp-queue-play"
                         on:click={() => playTrack(t, $queue, _qi + 1 + i)}
-                        title="Play now">
+                        title={$_('radio.play_now')}>
                   {#if t.coverUrl}
                     <img class="rnp-queue-cover" src={resolveAssetUrl(t.coverUrl)} alt="" />
                   {:else}
                     <span class="material-symbols-rounded rnp-queue-cover-fallback">music_note</span>
                   {/if}
                   <div class="rnp-queue-info">
-                    <span class="rnp-queue-name">{t.title || t.name || 'Track'}</span>
+                    <span class="rnp-queue-name">{t.title || t.name || $_('radio.track')}</span>
                     {#if t.artist}<span class="rnp-queue-sub">{t.artist}</span>{/if}
                   </div>
                 </button>
                 <button type="button" class="rnp-queue-remove"
                         on:click={() => removeFromQueue(_qi + 1 + i)}
-                        aria-label="Remove from queue" title="Remove">
+                        aria-label={$_('radio.remove_from_queue')} title={$_('radio.remove')}>
                   <span class="material-symbols-rounded">close</span>
                 </button>
               </li>
             {/each}
           </ol>
         {:else}
-          <p class="rnp-queue-empty">Nothing queued. Right-click any track and pick "Add to queue" to line one up.</p>
+          <p class="rnp-queue-empty">{$_('radio.queue_empty')}</p>
         {/if}
       </div>
     {:else}
       <div class="rnp-empty">
         <span class="material-symbols-rounded rnp-empty-icon">headphones</span>
-        <p class="rnp-empty-title">Nothing playing</p>
-        <p class="rnp-empty-desc">Pick a station or track and it'll show here with cover art, live metadata, and quick controls.</p>
+        <p class="rnp-empty-title">{$_('radio.nothing_playing')}</p>
+        <p class="rnp-empty-desc">{$_('radio.nothing_playing_hint')}</p>
       </div>
     {/if}
   </aside>
@@ -1443,18 +1443,18 @@
 
 <!-- Add / edit station dialog -->
 <Dialog bind:open={showStationDialog}
-  title={stationEdit ? 'Edit station' : 'Add station'}
-  confirmText="Save"
-  cancelText="Cancel"
+  title={stationEdit ? $_('radio.edit_station') : $_('radio.add_station')}
+  confirmText={$_('common.save')}
+  cancelText={$_('common.cancel')}
   on:confirm={saveStation}>
   <div class="station-form">
     <label class="form-label">{$_('radio.name')}</label>
     <input class="form-input" type="text" bind:value={stationName} placeholder={$_('radio.name_ph')} />
     <div class="field-header">
       <label class="form-label">{$_('radio.stream_url')}</label>
-      <button type="button" class="auto-btn" on:click={autoFillFromUrl} disabled={detectingInfo || !stationUrl.trim()} title="Detect station info">
+      <button type="button" class="auto-btn" on:click={autoFillFromUrl} disabled={detectingInfo || !stationUrl.trim()} title={$_('radio.detect_info')}>
         <span class="material-symbols-rounded">auto_awesome</span>
-        {detectingInfo ? 'Detecting…' : 'Auto-fill'}
+        {detectingInfo ? $_('radio.detecting') : $_('radio.auto_fill')}
       </button>
     </div>
     <input class="form-input" type="url" bind:value={stationUrl} placeholder="https://ice1.somafm.com/groovesalad-128-mp3" />
@@ -1463,14 +1463,14 @@
     <label class="form-label">{$_('radio.homepage')} <span class="optional">{$_('radio.for_icon_lookup')}</span></label>
     <input class="form-input" type="url" bind:value={stationHomepage} placeholder="https://www.deejay.it" />
     <label class="form-label">{$_('radio.group')} <span class="optional">{$_('radio.optional')}</span></label>
-    <input class="form-input" type="text" bind:value={stationGroup} list="station-groups" placeholder="Italian, Workout, Chill…" />
+    <input class="form-input" type="text" bind:value={stationGroup} list="station-groups" placeholder={$_('radio.group_ph')} />
     <datalist id="station-groups">
       {#each existingGroups as g}<option value={g}></option>{/each}
     </datalist>
     <div class="field-header">
       <label class="form-label">{$_('radio.icon_url')} <span class="optional">{$_('radio.optional')}</span></label>
-      <button type="button" class="auto-btn" on:click={autoFetchIcon} disabled={!stationUrl.trim()} title="Use favicon from stream URL's domain">
-        <span class="material-symbols-rounded">image_search</span> Auto
+      <button type="button" class="auto-btn" on:click={autoFetchIcon} disabled={!stationUrl.trim()} title={$_('radio.auto_icon_hint')}>
+        <span class="material-symbols-rounded">image_search</span> {$_('radio.auto_icon')}
       </button>
     </div>
     <input class="form-input" type="url" bind:value={stationIcon} placeholder="https://…/icon.png" />
@@ -1480,12 +1480,12 @@
 <!-- Rename group dialog -->
 <Dialog bind:open={showRenameGroup}
   title={$_('radio.rename_group')}
-  confirmText="Save"
-  cancelText="Cancel"
+  confirmText={$_('common.save')}
+  cancelText={$_('common.cancel')}
   on:confirm={saveRenameGroup}>
   <div class="station-form">
     <label class="form-label">{$_('radio.new_name')} <span class="optional">{$_('radio.leave_empty_ungroup')}</span></label>
-    <input class="form-input" type="text" bind:value={renameGroupNew} placeholder="e.g. Italian, Workout" autofocus />
+    <input class="form-input" type="text" bind:value={renameGroupNew} placeholder={$_('radio.rename_ph')} autofocus />
   </div>
 </Dialog>
 
@@ -1496,10 +1496,10 @@
   <div class="ctx-backdrop" on:click={() => ctxTrack = null} use:closeOnBack={() => ctxTrack = null}></div>
   <div class="ctx-menu" bind:this={ctxMenuEl} style="left:{ctxPos.x}px;top:{ctxPos.y}px">
     <button class="ctx-item" on:click={ctxPlayNext}>
-      <span class="material-symbols-rounded" style="font-size:18px">skip_next</span> Play next
+      <span class="material-symbols-rounded" style="font-size:18px">skip_next</span> {$_('radio.play_next')}
     </button>
     <button class="ctx-item" on:click={ctxAddToQueue}>
-      <span class="material-symbols-rounded" style="font-size:18px">queue_music</span> Add to queue
+      <span class="material-symbols-rounded" style="font-size:18px">queue_music</span> {$_('radio.add_to_queue')}
     </button>
   </div>
 {/if}
@@ -1821,8 +1821,8 @@
     font-size: 11px; color: var(--text-3);
     margin: 0 0 14px 4px;
   }
-  .rb-attribution a { color: var(--text-3); text-decoration: underline; }
-  .rb-attribution a:hover { color: var(--accent); }
+  .rb-attribution :global(a) { color: var(--text-3); text-decoration: underline; }
+  .rb-attribution :global(a:hover) { color: var(--accent); }
 
   .loading-inline {
     display: flex; align-items: center; justify-content: center; gap: 8px;

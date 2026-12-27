@@ -29,6 +29,7 @@
 
 import { isNative } from './platform.js';
 import { setKind, holdSides } from './workout.js';
+import { say } from './say.js';
 
 function _escape(v) {
   if (v == null) return '';
@@ -178,10 +179,10 @@ export async function exportWorkoutCsv(workout, weightUnit = 'lbs', libraryLoadT
     });
     try {
       await Share.share({
-        title: 'LiftTrace workout',
+        title: say('workout_summary.csv_title', 'LiftTrace workout'),
         text: filename,
         url: writeRes?.uri,
-        dialogTitle: 'Save workout CSV',
+        dialogTitle: say('workout_summary.csv_save', 'Save workout CSV'),
       });
     } catch {
       // User dismissed the share sheet — the file is still on device.

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { escapeHtml } from '../lib/escape-html.js';
   import { LtApi } from '../lib/api.js';
   import { onSyncChanges, newestRead } from '../lib/sync-refresh.js';
   import { mergeTemplate } from '../lib/editor-merge.js';
@@ -1226,7 +1227,7 @@
       {/each}
     {:else if ssPickerMode === 'new'}
       <h3 class="picker-title">{$_('workout_editor_ss.create_superset')}</h3>
-      <p class="picker-hint">{@html $_('workout_editor_ss.create_hint', { values: { name: `<strong>${exercises[asTargetIdx]?.exercise_name ?? ''}</strong>` } })}</p>
+      <p class="picker-hint">{@html $_('workout_editor_ss.create_hint', { values: { name: `<strong>${escapeHtml(exercises[asTargetIdx]?.exercise_name)}</strong>` } })}</p>
       <div class="pick-list">
         {#each exercises as ex, i}
           {#if i !== asTargetIdx && !(ex.superset_id != null && ex.superset_size > 1)}

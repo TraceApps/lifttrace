@@ -28,6 +28,7 @@ import { newTempId } from './offline-edits.js';
 import { trainedDates, currentStreak, longestStreak, trainedDaysByWeek, weekdayCounts, hasWorkingSet, cleanExcuse, isCalendarDate } from './trained-day.js';
 import { nameIndex, withNameIds } from './planned-workout.js';
 import { foldText } from './search-text.js';
+import { say } from './say.js';
 
 const ME = 1; // single-user id in standalone mode
 
@@ -433,7 +434,7 @@ const Exercises = {
     if (!sourceId) throw new Error('source required');
     const meta = SOURCES_META.find(s => s.id === sourceId);
     if (!meta) throw new Error(`Unknown source: ${sourceId}`);
-    if (meta.requiresKey && !apiKey) throw new Error(`${meta.name} requires an API key`);
+    if (meta.requiresKey && !apiKey) throw new Error(say('settings_catalog.toast.requires_key', `${meta.name} requires an API key`, { name: meta.name }));
 
     // Live external_ids only — feeds the oss cursor-loop detector and
     // the no-op skip below. Soft-deleted rows are excluded here so they
@@ -456,7 +457,7 @@ const Exercises = {
       const { fetchExerciseDbOssRows } = await import('./exercise-sources/exercisedb-oss.js');
       ({ rows, brokenIds } = await fetchExerciseDbOssRows({ fetchFn: nativeFetch, existingIds }));
     } else {
-      throw new _Unsupported(`${meta.name} imports aren't available offline yet.`);
+      throw new _Unsupported(say('local_only.source_import', `${meta.name} imports aren't available offline yet.`, { name: meta.name }));
     }
 
     // Insert loop. Three branches per row:
@@ -530,7 +531,7 @@ const Exercises = {
     // `removed`, as the server answers: Settings reports the count.
     return { ok: true, removed: r.changes || 0 };
   },
-  unsupported() { throw new _Unsupported('That catalog action requires a server connection.'); },
+  unsupported() { throw new _Unsupported(say('local_only.catalog', 'That catalog action requires a server connection.')); },
 };
 
 // Mirrors server/exercise-sources/index.js SOURCES (id + descriptive
@@ -762,7 +763,7 @@ const Programs = {
   // resumes relative to the pin. { week: null } clears the pin.
   async setWeekCursor(id, body) {
     const prog = (await dbQuery(`SELECT * FROM programs WHERE id = ? AND deleted_at IS NULL`, [id]))[0];
-    if (!prog) throw new _Unsupported('Program not found');
+    if (!prog) throw new _Unsupported(say('local_only.program_gone', 'Program not found'));
     let week = body?.week;
     if (week != null) {
       week = parseInt(week);
@@ -773,7 +774,7 @@ const Programs = {
       `SELECT assigned_at FROM program_assignments WHERE program_id = ? AND assigned_to = ? AND active = 1`,
       [id, ME]
     ))[0];
-    if (!assigned) throw new _Unsupported('Program is not active');
+    if (!assigned) throw new _Unsupported(say('local_only.program_inactive', 'Program is not active'));
     const base = week != null ? await _sessionsInProgram(id, assigned.assigned_at) : null;
     const pinnedAt = week != null ? _now() : null;
     await dbRun(
@@ -1505,7 +1506,7 @@ const Prescriptions = {
 
 const Trainer = {
   members() { return []; },
-  unsupported() { throw new _Unsupported('Trainer features require a server connection.'); },
+  unsupported() { throw new _Unsupported(say('local_only.trainer', 'Trainer features require a server connection.')); },
 };
 
 const Notify = {
@@ -1518,7 +1519,7 @@ const Notify = {
 const FullBackup = {
   // Local-backup module replaces /api/full-backup in standalone mode.
   // Kept as a stub so the Settings UI surfaces a clear "use Local Backup" hint.
-  unsupported() { throw new _Unsupported('Use Settings → Local Backup in standalone mode.'); },
+  unsupported() { throw new _Unsupported(say('local_only.backup', 'Use Settings → Local Backup in standalone mode.')); },
 };
 
 // ── path → handler dispatch ──────────────────────────────────────────────
@@ -1556,9 +1557,9 @@ async function handle(method, path, body, query) {
     if (id === 'forgot-password' && m === 'POST')   return Auth.noopOk();
     if (id === 'reset-password'  && m === 'POST')   return Auth.noopOk();
     if (id === 'recover'         && m === 'POST')   return Auth.noopOk();
-    if (id === 'invite'          && m === 'POST')   throw new _Unsupported('Invitations require a server.');
-    if (id === 'accept-invite'   && m === 'POST')   throw new _Unsupported('Invitations require a server.');
-    if (id === 'validate-token'  && m === 'POST')   throw new _Unsupported('Invitations require a server.');
+    if (id === 'invite'          && m === 'POST')   throw new _Unsupported(say('local_only.invites', 'Invitations require a server.'));
+    if (id === 'accept-invite'   && m === 'POST')   throw new _Unsupported(say('local_only.invites', 'Invitations require a server.'));
+    if (id === 'validate-token'  && m === 'POST')   throw new _Unsupported(say('local_only.invites', 'Invitations require a server.'));
     if (id === 'management')                         return Auth.noopOk();
   }
 
@@ -1567,7 +1568,7 @@ async function handle(method, path, body, query) {
     if (!id              && m === 'GET')  return AppConfig.get();
     if (!id              && m === 'PUT')  return AppConfig.set(body || {});
     if (id === 'env-locks' && m === 'GET') return AppConfig.envLocks();
-    if (id === 'test-email')               throw new _Unsupported('Email tests require a server.');
+    if (id === 'test-email')               throw new _Unsupported(say('local_only.email_test', 'Email tests require a server.'));
   }
 
   // ── /api/settings ──────────────────────────────────────────────────────
@@ -1890,7 +1891,7 @@ async function handle(method, path, body, query) {
   }
 
   // ── /api/proxy + /api/radio-proxy ─────────────────────────────────────
-  if (r === 'proxy')        throw new _Unsupported('Image proxying requires a server.');
+  if (r === 'proxy')        throw new _Unsupported(say('local_only.image_proxy', 'Image proxying requires a server.'));
   if (r === 'radio-proxy') {
     // /api/radio-proxy/now-playing?url=…   → fetch from station's own
     //                                         status-json.xsl / stats endpoint
@@ -1905,11 +1906,11 @@ async function handle(method, path, body, query) {
       return r ? { title: r.title, updatedAt: r.updatedAt, source: r.source }
                : { title: '', updatedAt: null };
     }
-    throw new _Unsupported('This radio proxy endpoint requires a server.');
+    throw new _Unsupported(say('local_only.radio_proxy', 'This radio proxy endpoint requires a server.'));
   }
 
   // ── /api/subsonic ─────────────────────────────────────────────────────
-  if (r === 'subsonic') throw new _Unsupported('Subsonic music library requires a server.');
+  if (r === 'subsonic') throw new _Unsupported(say('local_only.subsonic', 'Subsonic music library requires a server.'));
 
   // ── /api/workout-import ──────────────────────────────────────────────
   // Standalone parity for the Strong/Hevy/FitNotes/JEFit CSV importers.

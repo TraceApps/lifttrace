@@ -29,6 +29,7 @@ import { writable, get } from 'svelte/store';
 import { getServerUrl, getAuthToken } from './platform.js';
 import { getSyncMeta, setSyncMeta, dbCountUnsynced, dbClearUserData, dbQuery } from './db-native.js';
 import { copyMoving, setCopyMoving, signedOut, markSignedOut } from './account-gen.js';
+import { say } from './say.js';
 
 const META_KEY = 'account';
 

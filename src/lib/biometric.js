@@ -24,6 +24,7 @@
 import { Capacitor } from '@capacitor/core';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { isNative, getServerUrl } from './platform.js';
+import { say } from './say.js';
 
 // NB: The Capacitor plugin import has to be STATIC. Dynamic import
 // (`await import('...')`) silently fails to resolve the native bridge on
@@ -63,13 +64,13 @@ export async function getStatus() {
 }
 
 /** Trigger the OS biometric prompt. Returns true on success, false on cancel/fail. */
-export async function authenticate(reason = 'Sign in to LiftTrace') {
+export async function authenticate(reason = say('login.biometric_prompt', 'Sign in to LiftTrace')) {
   const p = _getPlugin();
   if (!p) return false;
   try {
     await p.authenticate({
       reason,
-      cancelTitle: 'Use Password',
+      cancelTitle: say('login.biometric_use_password', 'Use Password'),
       androidTitle: 'LiftTrace',
       androidSubtitle: reason,
       androidConfirmationRequired: false,

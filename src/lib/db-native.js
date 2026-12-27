@@ -16,6 +16,7 @@
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import { scrubDatabaseValues } from './server-media.js';
 import { isNative } from './platform.js';
+import { say } from './say.js';
 
 // Verbose logs are gated on dev OR opt-in verbose mode
 // (Settings → Diagnostics → Verbose diagnostic logging).
@@ -745,7 +746,7 @@ export async function dbClearUserData() {
   // its error screen (Retry, Sign Out) instead of any data.
   for (const t of CLEARED_TABLES) {
     const n = Number((await dbQuery(`SELECT COUNT(*) AS n FROM ${t}`, []))[0]?.n || 0);
-    if (n) throw new Error(`The previous account's data couldn't be cleared (${t}).`);
+    if (n) throw new Error(say('sync.errors.not_cleared', `The previous account's data couldn't be cleared (${t}).`, { table: t }));
   }
 }
 

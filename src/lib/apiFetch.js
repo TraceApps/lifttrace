@@ -19,6 +19,7 @@ import { installOffline, offlineFetch } from './offline-api.js';
 import { newClientKey } from './offline-edits.js';
 import { isInterceptable, ownOrigins } from './api-route.js';
 import { accountGen, copyMoving } from './account-gen.js';
+import { say } from './say.js';
 
 const _basePath = (typeof window !== 'undefined' && window.__LT_CONFIG__ && window.__LT_CONFIG__.basePath) || '';
 
@@ -231,25 +232,25 @@ async function _dispatchServerWithFallback(url, init, serverUrl, origFetch) {
     // Real network failure: TypeError from fetch (DNS, offline, etc.)
     // A sign-in, sign-out or other session request is never queued: sent
     // later, it would act for whoever is signed in by then.
-    if (isWrite && /^\/api\/auth\//.test(_stripBase(url))) return _jsonResponse(503, { error: 'Offline.', offline: true });
+    if (isWrite && /^\/api\/auth\//.test(_stripBase(url))) return _jsonResponse(503, { error: say('offline.offline', 'Offline.'), offline: true });
     // Coaching consent (asking, answering, leaving, ending) changes who can
     // see whose data: it is decided by the server at the moment it happens,
     // never replayed later from a queue (the web app refuses the same).
     // Trace's server took longer than a reply should: said as that, not as
     // offline (the code is said in the app's language, aiChat.js).
-    if (netErr?.name === 'TimeoutError' && _isTraceChat(_stripBase(url))) return _jsonResponse(504, { error: "Trace didn't get an answer in time. Try again, or ask for less at once.", code: 'trace_timed_out' });
+    if (netErr?.name === 'TimeoutError' && _isTraceChat(_stripBase(url))) return _jsonResponse(504, { error: say('trace_reply.timed_out', "Trace didn't get an answer in time. Try again, or ask for less at once."), code: 'trace_timed_out' });
     // The import goes on at the server after the app stops waiting (#155).
-    if (netErr?.name === 'TimeoutError' && _isCatalogImport(_stripBase(url))) return _jsonResponse(504, { error: 'Your server is still importing. Check Settings > Catalog again in a few minutes.', code: 'import_timed_out' });
+    if (netErr?.name === 'TimeoutError' && _isCatalogImport(_stripBase(url))) return _jsonResponse(504, { error: say('offline.import_running', 'Your server is still importing. Check Settings > Catalog again in a few minutes.'), code: 'import_timed_out' });
     // A lost reply does not tell us whether the server saved the workout.
     if (method === 'POST' && _workoutImportAction(_stripBase(url)) === 'commit') {
-      return _jsonResponse(503, { error: 'Could not confirm the import. Check your workout history on the server before retrying.',
+      return _jsonResponse(503, { error: say('offline.import_unknown', 'Could not confirm the import. Check your workout history on the server before retrying.'),
         code: 'workout_import_outcome_unknown', offline: true });
     }
-    if (isWrite && needsServerNow(_stripBase(url), method)) return _jsonResponse(503, { error: 'This needs a connection.', offline: true });
+    if (isWrite && needsServerNow(_stripBase(url), method)) return _jsonResponse(503, { error: say('offline.needs_connection', 'This needs a connection.'), offline: true });
     if (isWrite) return _queueWrite(url, init, method, gen);
     // Who is signed in is the server's to say: offline, this device's
     // standalone answer (its local user) would stand in for the account.
-    if (/^\/api\/auth\/(status|me)(\?|$)/.test(_stripBase(url))) return _jsonResponse(503, { error: 'Offline.', offline: true });
+    if (/^\/api\/auth\/(status|me)(\?|$)/.test(_stripBase(url))) return _jsonResponse(503, { error: say('offline.offline', 'Offline.'), offline: true });
     // Read fallback — try local cache.
     await _localWrites;
     return _dispatchLocal(url, init);
@@ -322,7 +323,7 @@ async function _queueWrite(url, init, method, gen = accountGen()) {
   // account has it now (or it's changing hands), the write is not this
   // copy's to keep, and isn't queued or applied here.
   if (gen !== accountGen() || copyMoving()) {
-    return _jsonResponse(409, { error: 'Not saved: the account on this phone changed.' });
+    return _jsonResponse(409, { error: say('offline.account_changed', 'Not saved: the account on this phone changed.') });
   }
   let queued = () => {};
   let queueId = null;
@@ -375,7 +376,7 @@ async function _queueWrite(url, init, method, gen = accountGen()) {
     }
     return _jsonResponse(202, { queued: true, offline: true });
   } catch {
-    return _jsonResponse(503, { error: 'Offline and could not enqueue.' });
+    return _jsonResponse(503, { error: say('offline.cant_queue', 'Offline and could not enqueue.') });
   } finally {
     try { await settle?.(queueId); } catch { /* sent as it is */ }
     queued();

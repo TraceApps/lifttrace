@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { closeOnBack } from '../../lib/back-stack.js';
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -116,14 +117,14 @@
         {#if $isBuffering}
           <div class="fp-loading">
             <span class="material-symbols-rounded fp-loading-icon">progress_activity</span>
-            <span class="fp-loading-text">Loading…</span>
+            <span class="fp-loading-text">{$_('common.loading')}</span>
           </div>
         {/if}
       </div>
 
       <!-- Track info -->
       <div class="fp-info">
-        <div class="fp-title">{$currentTrack?.title || 'No track'}</div>
+        <div class="fp-title">{$currentTrack?.title || $_('radio.no_track')}</div>
         <div class="fp-artist">{$streamNowPlaying ? `♪ ${$streamNowPlaying}` : ($currentTrack?.artist || '')}</div>
       </div>
 
@@ -171,7 +172,7 @@
       {#if $queue.length > 1}
         <button class="fp-queue-toggle" on:click={() => $showQueue = !$showQueue}>
           <span class="material-symbols-rounded" style="font-size:18px">queue_music</span>
-          Queue · {$queueIndex + 1} of {$queue.length}
+          {$_('radio.queue_position', { values: { n: $queueIndex + 1, total: $queue.length } })}
           <span class="material-symbols-rounded" style="font-size:16px">{$showQueue ? 'expand_less' : 'expand_more'}</span>
         </button>
       {/if}
@@ -194,7 +195,7 @@
                 <span class="fp-queue-title">{track.title}</span>
                 <span class="fp-queue-artist">{track.artist}</span>
               </div>
-              <button class="fp-queue-remove" on:click|stopPropagation={() => removeFromQueue(i)} title="Remove">
+              <button class="fp-queue-remove" on:click|stopPropagation={() => removeFromQueue(i)} title={$_('radio.remove')}>
                 <span class="material-symbols-rounded" style="font-size:18px">close</span>
               </button>
             </div>

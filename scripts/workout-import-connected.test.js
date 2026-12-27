@@ -12,6 +12,7 @@ function install(serverUrl, serverFetch) {
   const adapters = {
     window, FormData, Headers, Response, URL, AbortSignal, CustomEvent,
     isNative: true,
+    say: (key, english) => english,
     getServerUrl: () => serverUrl,
     getAuthToken: () => null,
     accountGen: () => 0,
@@ -129,6 +130,7 @@ async function runCommitWith(reply, { duplicateDates = 0, replace = false } = {}
     },
     confirmDialog: async options => { prompts.push(options); return replace; },
     fetch: async (url, init) => { requests.push({ url, ...init }); return reply; },
+    importError: message => message,
     showError: message => messages.push(['error', message]),
     showSuccess: message => messages.push(['success', message]),
   };

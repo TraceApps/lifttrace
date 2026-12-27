@@ -6,7 +6,8 @@
   import { writable } from 'svelte/store';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
+  import { dateLocale } from '../../lib/rel-time.js';
   import { portal } from '../../lib/portal.js';
   import { callAI, callAIProxy, AI_DEFAULT_MODELS } from '../../lib/aiChat.js';
   import { TOOLS, runTool, forgetToolReads } from '../../lib/aiTools.js';
@@ -318,7 +319,7 @@
         if (!_commitNextTranscript) return;
         const transcript = e.results[0]?.[0]?.transcript || '';
         if (transcript) await _processTranscript(transcript);
-        else showError("Didn't catch that, try again");
+        else showError($_('trace_ai.not_heard'));
       };
       rec.onerror = (e) => {
         if (_commitNextTranscript) showError($_('trace_ai.voice_error', { values: { reason: e.error || $_('trace_ai.voice_unknown') } }));
@@ -350,7 +351,7 @@
     try {
       const parsed = await smartParse(text);
       if (!parsed.exercises?.length) {
-        showError(`Couldn't find any exercises in "${text}"`);
+        showError($_('trace_ai.no_exercises_in', { values: { text } }));
         return;
       }
       smartLogPreParsed = await matchExercises(parsed);
@@ -482,11 +483,11 @@
   }
 
   // ── Quick asks ─────────────────────────────────────────────────────────────
-  const QUICK_ASKS = [
-    "Generate today's workout",
-    'How should I warm up for squats?',
-    'Tips for progressive overload',
-    'Help me break a bench plateau',
+  $: QUICK_ASKS = [
+    $_('trace_ai.quick.workout'),
+    $_('trace_ai.quick.warm_up'),
+    $_('trace_ai.quick.overload'),
+    $_('trace_ai.quick.plateau'),
   ];
   function quickAsk(q) { input = q; send(); }
 
@@ -518,7 +519,7 @@
     const now = new Date();
     const timeStr = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     if (d.toDateString() === now.toDateString()) return timeStr;
-    const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const dateStr = d.toLocaleDateString(dateLocale($locale), { month: 'short', day: 'numeric' });
     return `${dateStr} · ${timeStr}`;
   }
 
@@ -740,7 +741,7 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
       }).catch(() => {});
     } catch(e) {
       // Steps it took before failing (writes included) stay visible with the error.
-      messages = [...messages, { role: 'assistant', content: `Sorry, I couldn't respond: ${e.message}`, time: new Date().toISOString(), steps, printedOnly: true }];
+      messages = [...messages, { role: 'assistant', content: $_('trace_ai.sorry', { values: { error: e.message } }), time: new Date().toISOString(), steps, printedOnly: true }];
     }
 
     sending = false;
@@ -853,7 +854,7 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
 
     {#if recordingMode}
       <div class="lb-record-hint" transition:fade={{ duration: 140 }}>
-        {cancelPreview ? 'Release to cancel' : 'Listening… release to log'}
+        {cancelPreview ? $_('trace_ai.release_cancel') : $_('trace_ai.release_log')}
       </div>
     {/if}
 
@@ -894,7 +895,7 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
                 <TraceFaceMusic size={52} playing={_headphonesOn} />
               </div>
               <div class="lb-welcome-name">{botName}</div>
-              <p class="lb-welcome-desc">Ask me anything, workout programming, exercise form, progressive overload, recovery. You can attach photos for form checks!</p>
+              <p class="lb-welcome-desc">{$_('trace_ai.welcome')}</p>
               <div class="lb-chips">
                 {#each QUICK_ASKS as q}
                   <button class="lb-chip" on:click={() => quickAsk(q)}>{q}</button>
@@ -919,7 +920,7 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
               {/if}
               <div class="lb-msg-body">
                 <!-- No spaces between the parts: the bubble is pre-wrap, so they would show. -->
-                <div class="lb-bubble">{#each getImages(msg.content) as img}<img class="lb-msg-img" src={img.dataUrl} alt="attachment" />{/each}{#if getText(msg.content)}{#if msg.role === 'assistant' && md && !msg.printedOnly}<div class="lb-md">{@html md.render(getText(msg.content))}</div>{:else}{getText(msg.content)}{/if}{/if}</div>
+                <div class="lb-bubble">{#each getImages(msg.content) as img}<img class="lb-msg-img" src={img.dataUrl} alt={$_('trace_ai.attachment_alt')} />{/each}{#if getText(msg.content)}{#if msg.role === 'assistant' && md && !msg.printedOnly}<div class="lb-md">{@html md.render(getText(msg.content))}</div>{:else}{getText(msg.content)}{/if}{/if}</div>
                 {#if msg.role === 'assistant' && (msg.steps?.length || (msg.printed && !msg.printedOnly))}
                   <!-- The steps this reply took (from cooktrace#115), each with how it went. -->
                   <ul class="turn-steps">
@@ -937,7 +938,7 @@ To act, call the tool. Never write a tool call or tool syntax into your reply as
                 {#if plan}
                   <button class="lb-plan-apply" on:click={() => useGeneratedPlan(plan)}>
                     <span class="material-symbols-rounded">fitness_center</span>
-                    Use This Workout
+                    {$_('trace_ai.use_workout')}
                   </button>
                 {/if}
                 {#if msg.time}

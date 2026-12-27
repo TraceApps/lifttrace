@@ -37,6 +37,7 @@
 import { dbQuery, dbRun } from './db-native.js';
 import { isNative, getServerUrl, getAuthToken } from './platform.js';
 import md5 from './md5.js';
+import { say } from './say.js';
 
 /**
  * Count local rows that would be uploaded. Returns
@@ -79,8 +80,8 @@ export async function countLocalData({ serverUrl = getServerUrl(), userId, confi
  */
 export async function uploadLocalToServer({ onProgress, userId, confirmServer } = {}) {
   if (!isNative)        throw new Error('uploadLocalToServer only runs on Capacitor');
-  if (!getServerUrl())  throw new Error('Server URL not configured');
-  if (!getAuthToken())  throw new Error('Auth token missing — log in first');
+  if (!getServerUrl())  throw new Error(say('native_setup.no_server_url', 'Server URL not configured'));
+  if (!getAuthToken())  throw new Error(say('native_setup.no_token', 'Auth token missing — log in first'));
 
   const summary = {
     success: { workouts: 0, bodyStats: 0, programs: 0, templates: 0, customExercises: 0, cardio: 0, excusedDays: 0, settings: 0 },
@@ -203,7 +204,7 @@ export async function uploadLocalToServer({ onProgress, userId, confirmServer } 
       await _post(`/api/programs/${serverId}/activate`, {});
       if (active.week_cursor != null) await _post(`/api/programs/${serverId}/week-cursor`, { week: active.week_cursor });
     } catch (e) {
-      summary.errors.push({ stage: 'programs', name: 'active program', message: e.message });
+      summary.errors.push({ stage: 'programs', name: say('native_setup.stage.active_program', 'active program'), message: e.message });
     }
   }
   for (const [localId, serverId] of progMap) {

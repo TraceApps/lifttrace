@@ -69,7 +69,7 @@ test('an untrained muscle is still distinguishable from the body', () => {
   // featureless blob rather than a body map. That is the first thing a new
   // user sees, so it is the one state that most needs to read.
   const lib = readFileSync(new URL('../src/lib/muscle-recovery.js', import.meta.url), 'utf8');
-  const untrained = lib.match(/label: 'Untrained', color: '([^']+)'/)[1];
+  const untrained = lib.match(/labelKey: 'muscle_recovery\.untrained', color: '([^']+)'/)[1];
   assert.notEqual(untrained, 'var(--surface-2)');
   assert.match(untrained, /color-mix/);
 

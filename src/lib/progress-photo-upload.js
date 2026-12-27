@@ -14,6 +14,7 @@
  * it never lands in the bundle for anyone else.
  */
 import { LtApi } from './api.js';
+import { say } from './say.js';
 
 function isHeic(file) {
   return /\.hei[cf]$/i.test(file?.name || '') || /^image\/hei[cf]/i.test(file?.type || '');
@@ -43,8 +44,8 @@ async function normalizeForUpload(file) {
 export async function uploadAndAttachPhoto(file, date) {
   const prepared = await normalizeForUpload(file);
   const uploaded = await LtApi.uploadProgressPhoto(prepared);
-  if (!uploaded?.url) throw new Error(uploaded?.error || 'Upload failed');
+  if (!uploaded?.url) throw new Error(uploaded?.error || say('profile.errors.upload_failed', 'Upload failed'));
   const saved = await LtApi.addProgressPhoto(date, uploaded.url);
-  if (!saved?.photo) throw new Error(saved?.error || 'Could not save photo');
+  if (!saved?.photo) throw new Error(saved?.error || say('progress.save_photo_failed', 'Could not save photo'));
   return saved.photo;
 }

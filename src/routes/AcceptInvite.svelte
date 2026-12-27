@@ -8,6 +8,7 @@
   import { validatePassword, passwordStrength } from '../lib/validation.js';
   import { resolveAssetUrl, iconUrl } from '../lib/platform.js';
   import { _ } from 'svelte-i18n';
+  import { escapeHtml } from '../lib/escape-html.js';
   $: pwScore = passwordStrength(password);
 
   let token      = '';
@@ -116,7 +117,7 @@
     {:else}
       {#if prefillEmail}
         <p class="text-3" style="font-size:14px;text-align:center">
-          {@html $_('accept_invite.intro_with_email', { values: { email: prefillEmail } })}
+          {@html $_('accept_invite.intro_with_email', { values: { email: escapeHtml(prefillEmail) } })}
         </p>
       {:else}
         <p class="text-3" style="font-size:14px;text-align:center">

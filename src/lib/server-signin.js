@@ -13,6 +13,7 @@
 import { get, writable } from 'svelte/store';
 import { _ } from 'svelte-i18n';
 import { twoStepChallenge } from './two-step.js';
+import { say } from './say.js';
 
 const WEB_PAGE = "Something other than LiftTrace answered with a web page: often a sign-in proxy (Authentik, Authelia, Cloudflare Access), or this isn't your server's address. Let the app reach /api on your server.";
 const OPTIONS_FAILED = "Couldn't load this server's sign-in options. Retry, or sign in with your password if the server allows it.";
@@ -103,7 +104,7 @@ export async function serverReady(url) {
   const http = await _http();
   const res = await http.get({ url: `${url}/api/health` });
   const data = serverJson(res);
-  if (!_ok(res)) throw new Error(`Server returned ${res.status}`);
+  if (!_ok(res)) throw new Error(say('server_signin.status', `Server returned ${res.status}`, { status: String(res.status) }));
   if (data.ok !== true) throw webPageError();
 }
 
@@ -209,7 +210,7 @@ export async function passwordSignIn(url, username, password) {
   });
   const body = serverJson(res);
   if (!_ok(res)) {
-    const err = new Error(body.error || 'Login failed');
+    const err = new Error(body.error || say('login.failed', 'Login failed'));
     const twoStep = twoStepChallenge(body);
     if (twoStep) err.twoStep = twoStep;
     throw err;
@@ -222,7 +223,7 @@ export async function accountFor(url, token) {
   const http = await _http();
   const res = await http.get({ url: `${url}/api/auth/me`, headers: { Authorization: `Bearer ${token}` } });
   const data = serverJson(res);
-  if (!_ok(res) || !data.user) throw new Error(data.error || 'Sign-in failed');
+  if (!_ok(res) || !data.user) throw new Error(data.error || say('login.sign_in_failed', 'Sign-in failed'));
   return data.user;
 }
 

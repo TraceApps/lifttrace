@@ -16,6 +16,7 @@
    */
   import { slide } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
+  import { eventDescription } from '../../lib/source-text.js';
   import { apiUrl } from '../../lib/platform.js';
   import { showSuccess, showError } from '../../stores/toast.js';
   import { confirmDialog } from '../../stores/confirmDialog.js';
@@ -279,8 +280,8 @@
                       <input type="checkbox" checked={newEvents.has(ev)} on:change={() => toggleEvent(ev)} />
                       <div class="event-text">
                         <code>{ev}</code>
-                        {#if eventDescriptions[ev]}
-                          <span class="event-desc">{eventDescriptions[ev]}</span>
+                        {#if eventDescription(ev, eventDescriptions[ev], $_)}
+                          <span class="event-desc">{eventDescription(ev, eventDescriptions[ev], $_)}</span>
                         {/if}
                       </div>
                     </label>

@@ -147,7 +147,7 @@
     const shortcutWaiting = isShortcutHash(window.location.hash);
     try {
       const bio = await import('../lib/biometric.js');
-      const ok = await bio.authenticate('Sign in to LiftTrace');
+      const ok = await bio.authenticate($_('login.biometric_prompt'));
       if (!ok) return;
       const saved = await bio.readSavedToken();
       if (!saved) { showError($_('login.no_saved')); return; }

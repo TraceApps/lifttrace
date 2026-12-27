@@ -20,8 +20,8 @@ export const MUSCLES = [
 // Drawn as silhouette, never shaded — they carry no training load.
 export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles'];
 
-// Display names. English source strings; when i18n arrives in v1.1.0
-// these become keys under stats.muscle.*.
+// Display names in English; muscleLabel (training-labels.js) says them in
+// the app's language.
 export const MUSCLE_NAME = {
   trapezius: 'Traps', deltoids: 'Shoulders', chest: 'Chest', 'upper-back': 'Upper Back',
   serratus: 'Serratus', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',

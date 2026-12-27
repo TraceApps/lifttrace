@@ -2,6 +2,8 @@
   import { onMount, onDestroy } from 'svelte';
   import { push, querystring } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { categoryLabel, muscleLabel } from '../lib/training-labels.js';
+  import { escapeHtml } from '../lib/escape-html.js';
   import { LtApi } from '../lib/api.js';
   import { syncTouched } from '../lib/sync-refresh.js';
   import { weightUnit, pageBanners, bannerStyle, bodyStatsVisible, exerciseDistanceUnits } from '../stores/settings.js';
@@ -918,21 +920,21 @@
         {:else if !chartData.length}
           <div class="empty-state">
             <span class="material-symbols-rounded">info</span>
-            <p>{@html $_('statistics.no_sets', { values: { name: `<strong>${selectedExercise?.name}</strong>` } })}</p>
+            <p>{@html $_('statistics.no_sets', { values: { name: `<strong>${escapeHtml(selectedExercise?.name)}</strong>` } })}</p>
           </div>
         {:else}
           <div class="summary-row">
             <div class="summary-card">
               <span class="sc-value-sm">{progressTimed ? fmtSetDuration(progressStats.max) : progressStats.max}</span>
-              <span class="sc-label">{$_('statistics.max')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? 'cal' : $weightUnit}</span>{/if}</span>
+              <span class="sc-label">{$_('statistics.max')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? $_('training.cal') : $weightUnit}</span>{/if}</span>
             </div>
             <div class="summary-card">
               <span class="sc-value-sm">{progressTimed ? fmtSetDuration(progressStats.min) : progressStats.min}</span>
-              <span class="sc-label">{$_('statistics.min')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? 'cal' : $weightUnit}</span>{/if}</span>
+              <span class="sc-label">{$_('statistics.min')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? $_('training.cal') : $weightUnit}</span>{/if}</span>
             </div>
             <div class="summary-card">
               <span class="sc-value-sm">{progressTimed ? fmtSetDuration(progressStats.avg) : progressStats.avg}</span>
-              <span class="sc-label">{$_('statistics.avg')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? 'cal' : $weightUnit}</span>{/if}</span>
+              <span class="sc-label">{$_('statistics.avg')} {#if !progressTimed}<span class="unit">{progressKind === 'distance' ? progressDistanceUnit : progressKind === 'calories' ? $_('training.cal') : $weightUnit}</span>{/if}</span>
             </div>
             <div class="summary-card">
               <span class="sc-value-sm">{progressStats.sessions}</span>
@@ -1114,7 +1116,7 @@
                   <p class="bm-missed-title">{$_('statistics.not_trained')}</p>
                   <div class="bm-chips">
                     {#each rank.missed as slug}
-                      <span class="bm-chip">{MUSCLE_NAME[slug]}</span>
+                      <span class="bm-chip">{muscleLabel(MUSCLE_NAME[slug], $_)}</span>
                     {/each}
                   </div>
                 </div>
@@ -1303,7 +1305,7 @@
           <div class="summary-row">
             <div class="summary-card">
               <span class="sc-value-sm">{cwTotal}</span>
-              <span class="sc-label">{$_('statistics.total')} <span class="unit">min</span></span>
+              <span class="sc-label">{$_('statistics.total')} <span class="unit">{$_('statistics.min_unit')}</span></span>
             </div>
             <div class="summary-card">
               <span class="sc-value-sm">{cwAvg}</span>
@@ -1439,7 +1441,7 @@
     {#each filteredExs as ex}
       <button class="ex-picker-row" on:click={() => { selectedExerciseId = ex.id; showExPicker = false; }}>
         <span class="ex-picker-name">{ex.name}</span>
-        {#if ex.category}<span class="ex-picker-cat">{ex.category}</span>{/if}
+        {#if ex.category}<span class="ex-picker-cat">{categoryLabel(ex.category, $_)}</span>{/if}
       </button>
     {/each}
     {#if filteredExs.length === 0}

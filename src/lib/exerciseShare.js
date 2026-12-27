@@ -25,6 +25,7 @@
 
 import { isNative } from './platform.js';
 import { LtApi } from './api.js';
+import { say } from './say.js';
 
 const FORMAT = 'lifttrace-exercise';
 const VERSION = 1;
@@ -87,10 +88,10 @@ export async function exportExercise(exercise) {
     });
     try {
       await Share.share({
-        title: 'LiftTrace exercise',
+        title: say('exercise_share.title', 'LiftTrace exercise'),
         text: exercise.name || filename,
         url: writeRes?.uri,
-        dialogTitle: 'Share exercise',
+        dialogTitle: say('exercise_share.dialog', 'Share exercise'),
       });
     } catch { /* user dismissed; file is still on device */ }
     return;
@@ -113,15 +114,15 @@ export function parseSharePayload(raw) {
   let obj;
   if (typeof raw === 'string') {
     try { obj = JSON.parse(raw); }
-    catch { throw new Error('File is not valid JSON'); }
+    catch { throw new Error(say('exercise_share.invalid_json', 'File is not valid JSON')); }
   } else {
     obj = raw;
   }
-  if (!obj || typeof obj !== 'object') throw new Error('File is empty or not an object');
-  if (obj.format !== FORMAT) throw new Error('File is not a LiftTrace exercise export');
-  if (obj.version !== VERSION) throw new Error(`Unsupported format version ${obj.version}`);
-  if (!obj.exercise || typeof obj.exercise !== 'object') throw new Error('Missing exercise data');
-  if (!obj.exercise.name || typeof obj.exercise.name !== 'string') throw new Error('Exercise has no name');
+  if (!obj || typeof obj !== 'object') throw new Error(say('exercise_share.empty', 'File is empty or not an object'));
+  if (obj.format !== FORMAT) throw new Error(say('exercise_share.wrong_format', 'File is not a LiftTrace exercise export'));
+  if (obj.version !== VERSION) throw new Error(say('exercise_share.version', `Unsupported format version ${obj.version}`, { version: String(obj.version) }));
+  if (!obj.exercise || typeof obj.exercise !== 'object') throw new Error(say('exercise_share.no_data', 'Missing exercise data'));
+  if (!obj.exercise.name || typeof obj.exercise.name !== 'string') throw new Error(say('exercise_share.no_name', 'Exercise has no name'));
   // Drop everything outside the allowlist — defends against future-version
   // payloads that smuggle in fields like id / created_by / source.
   return _toPortable(obj.exercise);
@@ -140,8 +141,8 @@ export async function readSharedExerciseFile(file) {
  */
 export async function fetchSharedExerciseUrl(rawUrl) {
   let url = (rawUrl || '').trim();
-  if (!url) throw new Error('URL required');
-  if (!/^https?:\/\//i.test(url)) throw new Error('URL must start with http:// or https://');
+  if (!url) throw new Error(say('exercise_share.url_required', 'URL required'));
+  if (!/^https?:\/\//i.test(url)) throw new Error(say('exercise_share.url_scheme', 'URL must start with http:// or https://'));
   // github.com/<user>/<repo>/blob/<ref>/<path> → raw.githubusercontent.com
   const ghBlob = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i);
   if (ghBlob) {
@@ -149,8 +150,11 @@ export async function fetchSharedExerciseUrl(rawUrl) {
   }
   let res;
   try { res = await fetch(url, { redirect: 'follow' }); }
-  catch (e) { throw new Error(`Could not reach URL: ${e.message || 'fetch failed'}`); }
-  if (!res.ok) throw new Error(`URL returned ${res.status} ${res.statusText}`);
+  catch (e) {
+    const reason = e.message || say('exercise_share.fetch_failed', 'fetch failed');
+    throw new Error(say('exercise_share.unreachable', `Could not reach URL: ${reason}`, { reason }));
+  }
+  if (!res.ok) throw new Error(say('exercise_share.url_status', `URL returned ${res.status} ${res.statusText}`, { status: String(res.status), text: res.statusText }));
   const text = await res.text();
   return parseSharePayload(text);
 }

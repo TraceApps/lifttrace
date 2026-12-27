@@ -13,6 +13,7 @@
    */
   import { slide } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
+  import { scopeDescription } from '../../lib/source-text.js';
   import { apiUrl } from '../../lib/platform.js';
   import { showSuccess, showError } from '../../stores/toast.js';
   import { confirmDialog } from '../../stores/confirmDialog.js';
@@ -257,9 +258,9 @@
                 {#if mcpState.enabled || mcpState.write || mcpState.destroy}
                   <div class="mcp-status">
                     {$_('settings_api_tokens.form.mcp_status')}
-                    <span class:on={mcpState.enabled}>read {mcpState.enabled ? '✓' : '✗'}</span>
-                    · <span class:on={mcpState.write}>write {mcpState.write ? '✓' : '✗'}</span>
-                    · <span class:on={mcpState.destroy}>destroy {mcpState.destroy ? '✓' : '✗'}</span>
+                    <span class:on={mcpState.enabled}>{$_('settings_api_tokens.form.mcp_read')} {mcpState.enabled ? '✓' : '✗'}</span>
+                    · <span class:on={mcpState.write}>{$_('settings_api_tokens.form.mcp_write')} {mcpState.write ? '✓' : '✗'}</span>
+                    · <span class:on={mcpState.destroy}>{$_('settings_api_tokens.form.mcp_destroy')} {mcpState.destroy ? '✓' : '✗'}</span>
                   </div>
                 {:else}
                   <div class="mcp-status">
@@ -272,8 +273,8 @@
                       <input type="checkbox" checked={newScopes.has(s)} on:change={() => toggleScope(s)} />
                       <div class="scope-text">
                         <code>{s}</code>
-                        {#if scopeDescriptions[s]}
-                          <span class="scope-desc">{scopeDescriptions[s]}</span>
+                        {#if scopeDescription(s, scopeDescriptions[s], $_)}
+                          <span class="scope-desc">{scopeDescription(s, scopeDescriptions[s], $_)}</span>
                         {/if}
                       </div>
                     </label>

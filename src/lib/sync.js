@@ -27,6 +27,7 @@ import { isTempId, createdId, describeOp, writeOp, newTempId } from './offline-e
 import { localDataIsThisAccount } from './local-account.js';
 import { accountGen, nextAccountGen, copyMoving } from './account-gen.js';
 import { pullKinds } from './sync-refresh.js';
+import { say } from './say.js';
 
 /**
  * Live sync state, mirrored into the Settings UI for the "Last synced X ago"
@@ -220,7 +221,7 @@ let _roundToken = null;
 // the full pull it needed was done).
 let _roundGen = null;
 const _alive = () => _roundGen == null || _roundGen === accountGen();
-const _staleError = () => Object.assign(new Error('The account on this phone changed'), { name: 'AccountChanged', stale: true });
+const _staleError = () => Object.assign(new Error(say('sync.errors.account_changed', 'The account on this phone changed')), { name: 'AccountChanged', stale: true });
 function _assertAlive() { if (!_alive()) throw _staleError(); }
 let _switched = null;
 function _switchSignal() {
@@ -283,7 +284,7 @@ let _pullDownload = null;
 
 async function _serverFetch(method, path, body, token = _roundToken ?? getAuthToken(), extraHeaders = {}) {
   const url = getServerUrl();
-  if (!url) throw new Error('No server configured');
+  if (!url) throw new Error(say('sync.errors.no_server', 'No server configured'));
   // Through lib/native-http.js: plain http:// only to a confirmed local server.
   const { NativeHttp } = await import('./native-http.js');
   const headers = { 'Content-Type': 'application/json', ...extraHeaders };
@@ -310,7 +311,7 @@ async function _serverFetch(method, path, body, token = _roundToken ?? getAuthTo
   // from here), so a pull never starts while an earlier one is still
   // downloading: they would stack on a slow link.
   if (isPull && _pullDownload) {
-    throw Object.assign(new Error('An earlier sync is still downloading'), { name: 'Busy' });
+    throw Object.assign(new Error(say('sync.errors.busy', 'An earlier sync is still downloading')), { name: 'Busy' });
   }
   const call = fn.call(NativeHttp, opts);
   if (isPull) {
@@ -320,7 +321,7 @@ async function _serverFetch(method, path, body, token = _roundToken ?? getAuthTo
   let timer;
   const res = await Promise.race([
     call,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('Request timed out'), { name: 'TimeoutError' })), limit); }),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(say('sync.errors.timed_out', 'Request timed out')), { name: 'TimeoutError' })), limit); }),
     _switchSignal(),
   ]).finally(() => clearTimeout(timer));
   if (res.status < 200 || res.status >= 300) {
@@ -528,7 +529,7 @@ async function _pullSnapshot(silent = false, token = getAuthToken(), gen = accou
       phase:    '',
       progress: '',
       lastSync: result.ok ? new Date().toISOString() : s.lastSync,
-      error:    result.ok ? null : 'Sync failed',
+      error:    result.ok ? null : say('sync.error_title', 'Sync failed'),
     }));
   }
 }
@@ -2515,12 +2516,12 @@ export function describeQueued(payload) {
   const path = String(payload?.path || '').split('?')[0];
   const m = payload?.method;
   const name = payload?.body && typeof payload.body === 'object' && typeof payload.body.name === 'string' ? payload.body.name : null;
-  if (path === '/api/programs' && m === 'POST') return name ? `the program "${name}"` : 'a program you added';
-  if (/^\/api\/programs\/-?\d+$/.test(path)) return m === 'DELETE' ? 'deleting a program' : 'a program you changed';
-  if (/^\/api\/programs\/-?\d+\/reorder$/.test(path)) return 'the order of a program\'s workouts';
-  if (path === '/api/templates' && m === 'POST') return name ? `the program workout "${name}"` : 'a program workout you added';
-  if (/^\/api\/templates\/-?\d+$/.test(path)) return m === 'DELETE' ? 'deleting a workout from a program' : 'a program workout you changed';
-  if (path === '/api/exercises/custom/all' && m === 'DELETE') return 'deleting all your custom exercises';
+  if (path === '/api/programs' && m === 'POST') return name ? say('sync.what.program_named', `the program "${name}"`, { name }) : say('sync.what.program_added', 'a program you added');
+  if (/^\/api\/programs\/-?\d+$/.test(path)) return m === 'DELETE' ? say('sync.what.program_deleted', 'deleting a program') : say('sync.what.program_changed', 'a program you changed');
+  if (/^\/api\/programs\/-?\d+\/reorder$/.test(path)) return say('sync.what.program_order', 'the order of a program\'s workouts');
+  if (path === '/api/templates' && m === 'POST') return name ? say('sync.what.template_named', `the program workout "${name}"`, { name }) : say('sync.what.template_added', 'a program workout you added');
+  if (/^\/api\/templates\/-?\d+$/.test(path)) return m === 'DELETE' ? say('sync.what.template_deleted', 'deleting a workout from a program') : say('sync.what.template_changed', 'a program workout you changed');
+  if (path === '/api/exercises/custom/all' && m === 'DELETE') return say('sync.what.all_custom_deleted', 'deleting all your custom exercises');
   return describeOp({ ...(writeOp(m, payload?.path, payload?.body) || {}), path: payload?.path, body: payload?.body });
 }
 

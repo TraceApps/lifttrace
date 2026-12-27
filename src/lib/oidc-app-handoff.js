@@ -10,6 +10,7 @@
  * but not the secret.
  */
 import { apiUrl } from './platform.js';
+import { say } from './say.js';
 
 const KEY = 'lt:oidc_app_verifier';
 // When this app last opened a single sign-on page, so a deep link that
@@ -65,6 +66,6 @@ export async function redeemHandoff(code, serverUrl = null) {
     body: JSON.stringify({ code, verifier }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.token) throw new Error(data.error || 'Sign-in failed');
+  if (!res.ok || !data.token) throw new Error(data.error || say('login.sign_in_failed', 'Sign-in failed'));
   return data;
 }

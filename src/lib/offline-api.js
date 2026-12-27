@@ -32,6 +32,7 @@ import {
 // looked like from the outside.
 import { embeddableDataUrl } from './image-embed.js';
 import { readDeadlineFor, queueUnsent, noteAnswered, fetchWithDeadline, sendingChange } from './request-deadline.js';
+import { say } from './say.js';
 
 const RETRY_MIN_MS = 3_000;
 const RETRY_MAX_MS = 30_000;
@@ -417,7 +418,7 @@ const _tooBigToKeep = (url) => /\/api\/workout\/recent$/.test(pathOf(url))
   && Number(new URLSearchParams(String(url).split('?')[1] || '').get('limit')) > 500;
 // This browser would not keep a change to send later (storage full, blocked
 // or broken). Not "offline": the screen says what actually went wrong.
-const _storageReply = () => _json(507, { error: 'This browser could not keep the change to send later.', storage: true });
+const _storageReply = () => _json(507, { error: say('offline.cant_keep', 'This browser could not keep the change to send later.'), storage: true });
 
 // Names a row made here that the server has never had.
 const _namesTempId = (path, body) => /\/-\d/.test(String(path)) || /"(id|[a-z_]+_id|tempId)":-\d/.test(JSON.stringify(body ?? null));
@@ -457,7 +458,7 @@ function _superseding(key, send) {
 const _offlineReply = (url) => {
   // Shows up in Settings, Diagnostics: which call had no copy to answer with.
   if (url) console.debug('[offline] no copy held for', String(url));
-  return _json(503, { error: 'This needs a connection.', offline: true });
+  return _json(503, { error: say('offline.needs_connection', 'This needs a connection.'), offline: true });
 };
 
 async function _queue(op) {
@@ -717,7 +718,7 @@ async function _deleteByKey(op, send, map) {
   // A server from before keeps no keys for prescriptions: sent again, the
   // create would make a second one (and tell the client twice) while the
   // first stayed. Said instead, so the coach removes it once it shows.
-  if (op.kind === 'prescription-delete') return { refused: 'This server is too old to remove it yet. If it shows in the list, remove it again.' };
+  if (op.kind === 'prescription-delete') return { refused: say('offline.old_server', 'This server is too old to remove it yet. If it shows in the list, remove it again.') };
   // Dated as the create was, as a replay of it is: dated now, it would
   // count as an edit made after the delete, which then loses to it.
   const again = { 'Content-Type': 'application/json' };
@@ -736,7 +737,7 @@ async function _deleteByKey(op, send, map) {
   }
   let id = null;
   try { id = createdId(await made.clone().json()); } catch { /* not json */ }
-  if (id == null) return { refused: 'The server did not say which row it made.' };
+  if (id == null) return { refused: say('offline.no_row', 'The server did not say which row it made.') };
   const del = await send(deletePathWithId(op, id), { method: 'DELETE', credentials: 'include', headers });
   if (del.ok || del.status === 404) return {};
   return failed(del);

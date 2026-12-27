@@ -64,6 +64,19 @@
     e.target.value = '';
   }
 
+  // The importers run on the server or in the app and answer in English.
+  const IMPORT_ERRORS = {
+    "The dates in this Hevy file couldn't be read. Export it again from Hevy and import the file as it comes, without opening it in a spreadsheet first.": 'settings_workout_import.hevy_dates',
+    'Jefit CSV: could not identify required columns (date / exercise / weight / reps)': 'settings_workout_import.jefit_columns',
+    'No workouts found in file': 'local_only.no_workouts',
+  };
+  function importError(message) {
+    const reason = String(message || '').replace(/^Parse failed: /, '');
+    const key = IMPORT_ERRORS[reason];
+    if (!key) return message;
+    return reason === message ? $_(key) : $_('local_only.parse_failed', { values: { reason: $_(key) } });
+  }
+
   async function runPreview() {
     if (!importFile) return;
     importBusy = true;
@@ -73,7 +86,7 @@
       form.append('source', importSource);
       const res = await fetch('/api/workout-import/preview', { method: 'POST', credentials: 'include', body: form });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || $_('settings_workout_import.preview_failed'));
+      if (!res.ok) throw new Error(importError(data.error) || $_('settings_workout_import.preview_failed'));
       importPreview = data;
     } catch(e) { showError(e.message); importPreview = null; importFile = null; }
     importBusy = false;
@@ -111,7 +124,7 @@
       if (!res.ok) {
         const message = data.code === 'workout_import_outcome_unknown'
           ? $_('settings_workout_import.outcome_unknown')
-          : data.error || $_('settings_workout_import.import_failed');
+          : importError(data.error) || $_('settings_workout_import.import_failed');
         throw new Error(message);
       }
       if (!Number.isSafeInteger(data?.imported) || data.imported < 0) {

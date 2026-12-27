@@ -1,5 +1,6 @@
 import { DB } from './db.js';
 import md5 from './md5.js';
+import { say } from './say.js';
 
 /**
  * Subsonic API client. All calls go through the server proxy at
@@ -35,11 +36,11 @@ function _buildParams(extra = {}) {
 async function _call(method, params = {}) {
   const qs = _buildParams(params);
   const res = await fetch(`/api/subsonic/rest/${method}?${qs}`, { credentials: 'include' });
-  if (!res.ok) throw new Error(`Subsonic ${method} failed: ${res.status}`);
+  if (!res.ok) throw new Error(say('radio.subsonic_failed', `Subsonic ${method} failed: ${res.status}`, { method, status: String(res.status) }));
   const data = await res.json();
   const root = data['subsonic-response'];
   if (!root || root.status !== 'ok') {
-    throw new Error(root?.error?.message || `Subsonic error: ${method}`);
+    throw new Error(root?.error?.message || say('radio.subsonic_error', `Subsonic error: ${method}`, { method }));
   }
   return root;
 }
@@ -144,7 +145,7 @@ export function songToTrack(song) {
   return {
     id: song.id,
     title: song.title,
-    artist: song.artist || 'Unknown',
+    artist: song.artist || say('radio.unknown_artist', 'Unknown'),
     album: song.album || '',
     albumId: song.albumId || song.parent,
     duration: song.duration || 0,

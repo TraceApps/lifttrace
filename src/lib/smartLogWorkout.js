@@ -14,6 +14,7 @@ import { aiEnabled, aiProvider, aiApiKey, aiModel, aiBaseUrl } from '../stores/s
 import { AI_DEFAULT_MODELS } from './aiChat.js';
 import { get } from 'svelte/store';
 import { foldText } from './search-text.js';
+import { say } from './say.js';
 
 const PARSE_SYSTEM_PROMPT = `You parse weightlifting session descriptions into structured JSON.
 
@@ -73,7 +74,7 @@ export async function parseInput(text) {
     return parsed;
   } catch (e) {
     console.warn('[smart-log] JSON parse failed:', cleaned.slice(0, 200));
-    throw new Error('Could not understand that. Try rephrasing — e.g. "bench 3x5 at 225, squat 5x5 at 315".');
+    throw new Error(say('smart_log.not_understood', 'Could not understand that. Try rephrasing — e.g. "bench 3x5 at 225, squat 5x5 at 315".'));
   }
 }
 
@@ -89,7 +90,7 @@ async function _getLibrary() {
   const now = Date.now();
   if (_libraryCache && now - _libraryCacheAt < 5 * 60_000) return _libraryCache;
   const res = await fetch('/api/exercises', { credentials: 'include' });
-  if (!res.ok) throw new Error('Failed to load exercise library');
+  if (!res.ok) throw new Error(say('smart_log.library_failed', 'Failed to load exercise library'));
   _libraryCache = await res.json();
   _libraryCacheAt = now;
   return _libraryCache;

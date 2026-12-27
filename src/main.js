@@ -57,6 +57,7 @@ installApiFetch();
 import { Capacitor } from '@capacitor/core';
 import { purgeLegacyPhotoCache } from './lib/photo-blobs.js';
 import { purgePagesKeptAsPictures } from './lib/uploads-cache.js';
+import { say } from './lib/say.js';
 if (Capacitor.isNativePlatform()) {
   (async () => {
     try {
@@ -88,14 +89,14 @@ DB.init()
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
                   height:100dvh;padding:32px;text-align:center;gap:16px;font-family:sans-serif;">
         <span style="font-size:48px">⚠️</span>
-        <h2 style="color:#F0F2F8">Database Error</h2>
+        <h2 style="color:#F0F2F8">${say('common.errors.db_title', 'Database Error')}</h2>
         <p style="color:rgba(240,242,248,0.6);max-width:300px">
-          Could not open the local database. Try closing other tabs or clearing site data.
+          ${say('common.errors.db_body', 'Could not open the local database. Try closing other tabs or clearing site data.')}
         </p>
         <button onclick="location.reload()"
           style="padding:12px 24px;border-radius:12px;background:#FF7433;
                  color:#0A0B0F;font-weight:600;border:none;cursor:pointer;font-size:15px;">
-          Retry
+          ${say('statistics.retry', 'Retry')}
         </button>
       </div>`;
   });

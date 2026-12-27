@@ -5,6 +5,7 @@
   import { weightUnit } from '../stores/settings.js';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { escapeHtml } from '../lib/escape-html.js';
   import { goalLabel } from '../lib/training-labels.js';
   import { LtApi } from '../lib/api.js';
   import { onSyncChanges, newestRead } from '../lib/sync-refresh.js';
@@ -453,7 +454,7 @@
             <div class="ptp-head">
               <div class="ptp-title-block">
                 <h3 class="ptp-title">{t.name}</h3>
-                <span class="ptp-meta">{(t.exercises || []).length} {(t.exercises || []).length === 1 ? 'exercise' : 'exercises'}</span>
+                <span class="ptp-meta">{$_('programs.exercise_count', { values: { count: (t.exercises || []).length } })}</span>
               </div>
             </div>
             {#if !(t.exercises || []).length}
@@ -467,7 +468,7 @@
                       <span class="ptp-ex-name">{ex.name || ex.exercise_name || $_('training.exercise')}</span>
                       {#if ex.target_sets || ex.target_reps || ex.target_weight || ex.target_duration || ex.target_distance || ex.target_calories}
                         <span class="ptp-ex-spec">
-                          {#if ex.target_sets}{ex.target_sets}{' × '}{/if}{#if ex.set_type === 'time'}{fmtSetDuration(parseDuration(ex.target_duration)) || ex.target_duration || ''}{:else if ex.set_type === 'distance'}{ex.target_distance ? `${ex.target_distance} ${distanceUnitOf(ex, $weightUnit === 'lbs')}` : ''}{:else if ex.set_type === 'calories'}{ex.target_calories ? `${ex.target_calories} cal` : ''}{:else if ex.target_reps}{ex.target_reps}{/if}{#if ex.target_weight}{' @ '}{ex.target_weight}{/if}
+                          {#if ex.target_sets}{ex.target_sets}{' × '}{/if}{#if ex.set_type === 'time'}{fmtSetDuration(parseDuration(ex.target_duration)) || ex.target_duration || ''}{:else if ex.set_type === 'distance'}{ex.target_distance ? `${ex.target_distance} ${distanceUnitOf(ex, $weightUnit === 'lbs')}` : ''}{:else if ex.set_type === 'calories'}{ex.target_calories ? $_('exercise_card.n_cal', { values: { n: ex.target_calories } }) : ''}{:else if ex.target_reps}{ex.target_reps}{/if}{#if ex.target_weight}{' @ '}{ex.target_weight}{/if}
                         </span>
                       {/if}
                     </div>
@@ -503,7 +504,7 @@
         <p class="hint">{$_('program_detail.no_clients_hint')}</p>
       </div>
     {:else}
-      <p class="hint">{@html $_('program_detail.assign_hint', { values: { name: `<strong>${program?.name ?? ''}</strong>` } })}</p>
+      <p class="hint">{@html $_('program_detail.assign_hint', { values: { name: `<strong>${escapeHtml(program?.name)}</strong>` } })}</p>
       {#each assignMembers as m (m.id)}
         <button class="assign-row" on:click={() => assignTo(m.id)} disabled={assigning}>
           <div class="avatar">{(m.full_name || m.username || '?')[0].toUpperCase()}</div>

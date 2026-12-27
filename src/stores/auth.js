@@ -6,6 +6,7 @@ import { setCoachingFromServer, loadCachedCoaching, clearCoaching } from './coac
 import { authPlan, signedOutAtLaunch, tokenClaims } from '../lib/auth-plan.js';
 import { responseJson, serverJson, readSession, webPageError } from '../lib/server-signin.js';
 import { deadlineSignal, SIGN_IN_CHECK_MS } from '../lib/request-deadline.js';
+import { say } from '../lib/say.js';
 
 export const currentUser = writable(null);
 export const userMgmtActive = writable(false);

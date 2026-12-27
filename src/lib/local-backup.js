@@ -30,6 +30,7 @@ import { isNative } from './platform.js';
 import { dbQuery, dbExec, getSyncMeta } from './db-native.js';
 import { DB } from './db.js';
 import { WRITE_ONLY_SETTINGS, ENCRYPTED_SETTINGS } from '../../server/lib/secret-setting-keys.js';
+import { say } from './say.js';
 
 const BACKUP_DIR  = 'lifttrace-backups';
 const UPLOADS_DIR = 'lifttrace-uploads';
@@ -155,10 +156,10 @@ export async function exportBackup({ share = true, includeUploads = true } = {})
   if (share) {
     try {
       await Share.share({
-        title: 'LiftTrace backup',
-        text: `Backup exported ${data.exportedAt}`,
+        title: say('settings_backup.share_title', 'LiftTrace backup'),
+        text: say('settings_backup.share_text', `Backup exported ${data.exportedAt}`, { date: data.exportedAt }),
         url: writeRes?.uri,
-        dialogTitle: 'Save LiftTrace backup',
+        dialogTitle: say('settings_backup.share_save', 'Save LiftTrace backup'),
       });
     } catch (e) { if (!saved) throw e; } // user cancelled — file is still written
   }
@@ -178,7 +179,7 @@ export async function importBackup(jsonOrText) {
   let data = jsonOrText;
   if (typeof data === 'string') { try { data = JSON.parse(data); } catch { data = null; } }
   if (data?.app !== 'lifttrace' || !Array.isArray(data.tables?.workout_log)) {
-    throw Object.assign(new Error('Not a LiftTrace backup file'), { code: 'NOT_A_BACKUP' });
+    throw Object.assign(new Error(say('settings_backup.not_a_backup', 'Not a LiftTrace backup file')), { code: 'NOT_A_BACKUP' });
   }
 
   // The keys and passwords on this phone stay, and none come from the file

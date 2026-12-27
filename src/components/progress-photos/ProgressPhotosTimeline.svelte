@@ -14,7 +14,8 @@
    * to both ends to set it up.
    */
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
+  import { dateLocale } from '../../lib/rel-time.js';
   import { LtApi } from '../../lib/api.js';
   import { onSyncChanges, onComeBack, newestRead } from '../../lib/sync-refresh.js';
   import { weightUnit } from '../../stores/settings.js';
@@ -143,15 +144,15 @@
     return out;
   })();
 
-  function monthLabel(date) {
+  $: monthLabel = (date) => {
     const d = new Date(`${date}T00:00:00`);
     if (isNaN(d)) return date || '';
-    return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  }
-  function dayLabel(date) {
+    return d.toLocaleDateString(dateLocale($locale), { month: 'long', year: 'numeric' });
+  };
+  $: dayLabel = (date) => {
     const d = new Date(`${date}T00:00:00`);
-    return isNaN(d) ? date : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  }
+    return isNaN(d) ? date : d.toLocaleDateString(dateLocale($locale), { day: 'numeric', month: 'short' });
+  };
   function weightFor(date) {
     const s = statsByDate.get(date);
     const w = s?.weight;

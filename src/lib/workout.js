@@ -7,6 +7,7 @@
 // API plan a workout day the same way.
 export { parseDuration, lastCompletedSession, generateWarmupSets, defaultDistanceUnit } from './planned-workout.js';
 import { METERS_PER, exerciseNameKey, defaultDistanceUnit } from './planned-workout.js';
+import { say } from './say.js';
 
 /**
  * Resolve which `load_type` applies to a workout-instance exercise.
@@ -287,17 +288,19 @@ export function rowShape(setType, loadType) {
   return { wide: setType !== 'reps' || uni, hold: setType === 'time', uni, sides };
 }
 
+const calText = (n) => say('exercise_card.n_cal', `${n} cal`, { n });
+
 /** "20 cal", "" for none. */
 export function fmtCalories(cal) {
   const n = Math.round(Number(cal));
-  return Number.isFinite(n) && n > 0 ? `${n} cal` : '';
+  return Number.isFinite(n) && n > 0 ? calText(n) : '';
 }
 
 /** A non-rep set's amount as text: "1:00", "500 m", "20 cal". */
 export function fmtSetAmount(kind, set, unit = 'm') {
   if (kind === 'time') return fmtSetDuration(set?.duration_sec) || '0:00';
   if (kind === 'distance') return fmtDistance(set?.distance_m, unit) || `0 ${unit}`;
-  if (kind === 'calories') return fmtCalories(set?.calories) || '0 cal';
+  if (kind === 'calories') return fmtCalories(set?.calories) || calText(0);
   return '';
 }
 

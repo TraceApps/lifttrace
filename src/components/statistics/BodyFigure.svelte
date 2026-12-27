@@ -48,30 +48,32 @@
   // Anterior: fan-shaped pecs, teardrop delt caps, a tapered ab column,
   // spindle biceps, teardrop quads.
   export const FRONT = [
-    { key: 'shoulders', label: 'Shoulders', d: DELTS },
-    { key: 'chest',     label: 'Chest',     d: 'M 40 57 C 47 54, 54 55, 58 59 L 59 83 C 50 86, 43 82, 40 74 C 38 68, 38 61, 40 57 Z M 80 57 C 73 54, 66 55, 62 59 L 61 83 C 70 86, 77 82, 80 74 C 82 68, 82 61, 80 57 Z' },
-    { key: 'biceps',    label: 'Biceps',    d: UPPER_ARM },
-    { key: 'forearms',  label: 'Forearms',  d: FOREARMS },
-    { key: 'core',      label: 'Core',      d: 'M 48 86 C 53 84, 67 84, 72 86 C 73 96, 73 106, 71 116 C 70 126, 68 133, 60 136 C 52 133, 50 126, 49 116 C 47 106, 47 96, 48 86 Z' },
-    { key: 'quads',     label: 'Quads',     d: 'M 40 148 C 36 160, 36 176, 40 190 C 45 196, 53 194, 56 186 C 58 174, 58 158, 56 147 C 50 144, 44 144, 40 148 Z M 80 148 C 84 160, 84 176, 80 190 C 75 196, 67 194, 64 186 C 62 174, 62 158, 64 147 C 70 144, 76 144, 80 148 Z' },
+    { key: 'shoulders', d: DELTS },
+    { key: 'chest',     d: 'M 40 57 C 47 54, 54 55, 58 59 L 59 83 C 50 86, 43 82, 40 74 C 38 68, 38 61, 40 57 Z M 80 57 C 73 54, 66 55, 62 59 L 61 83 C 70 86, 77 82, 80 74 C 82 68, 82 61, 80 57 Z' },
+    { key: 'biceps',    d: UPPER_ARM },
+    { key: 'forearms',  d: FOREARMS },
+    { key: 'core',      d: 'M 48 86 C 53 84, 67 84, 72 86 C 73 96, 73 106, 71 116 C 70 126, 68 133, 60 136 C 52 133, 50 126, 49 116 C 47 106, 47 96, 48 86 Z' },
+    { key: 'quads',     d: 'M 40 148 C 36 160, 36 176, 40 190 C 45 196, 53 194, 56 186 C 58 174, 58 158, 56 147 C 50 144, 44 144, 40 148 Z M 80 148 C 84 160, 84 176, 80 190 C 75 196, 67 194, 64 186 C 62 174, 62 158, 64 147 C 70 144, 76 144, 80 148 Z' },
   ];
 
   // Posterior. `back` is one bucket covering lats, traps and rhomboids, so
   // it is one large region by design, shaped as a lat V with a notch at the
   // base rather than the rectangle it used to be.
   export const BACK = [
-    { key: 'shoulders',  label: 'Shoulders',  d: DELTS },
-    { key: 'back',       label: 'Back',       d: 'M 57 45 C 50 47, 44 53, 40 61 C 37 70, 38 82, 42 93 C 45 100, 50 105, 55 107 C 58 105, 60 101, 60 97 C 60 101, 62 105, 65 107 C 70 105, 75 100, 78 93 C 82 82, 83 70, 80 61 C 76 53, 70 47, 63 45 Z' },
-    { key: 'triceps',    label: 'Triceps',    d: UPPER_ARM },
-    { key: 'forearms',   label: 'Forearms',   d: FOREARMS },
-    { key: 'glutes',     label: 'Glutes',     d: 'M 41 118 C 45 113, 53 112, 58 116 C 60 123, 60 132, 57 140 C 50 143, 43 141, 40 134 C 38 128, 38 122, 41 118 Z M 79 118 C 75 113, 67 112, 62 116 C 60 123, 60 132, 63 140 C 70 143, 77 141, 80 134 C 82 128, 82 122, 79 118 Z' },
-    { key: 'hamstrings', label: 'Hamstrings', d: 'M 40 150 C 37 162, 37 178, 40 192 C 45 197, 53 195, 56 188 C 58 176, 58 162, 56 149 C 50 147, 44 147, 40 150 Z M 80 150 C 83 162, 83 178, 80 192 C 75 197, 67 195, 64 188 C 62 176, 62 162, 64 149 C 70 147, 76 147, 80 150 Z' },
-    { key: 'calves',     label: 'Calves',     d: 'M 42 200 C 38 210, 38 224, 41 234 C 44 242, 50 244, 54 238 C 56 228, 56 212, 54 200 C 50 197, 45 197, 42 200 Z M 78 200 C 82 210, 82 224, 79 234 C 76 242, 70 244, 66 238 C 64 228, 64 212, 66 200 C 70 197, 75 197, 78 200 Z' },
+    { key: 'shoulders',  d: DELTS },
+    { key: 'back',       d: 'M 57 45 C 50 47, 44 53, 40 61 C 37 70, 38 82, 42 93 C 45 100, 50 105, 55 107 C 58 105, 60 101, 60 97 C 60 101, 62 105, 65 107 C 70 105, 75 100, 78 93 C 82 82, 83 70, 80 61 C 76 53, 70 47, 63 45 Z' },
+    { key: 'triceps',    d: UPPER_ARM },
+    { key: 'forearms',   d: FOREARMS },
+    { key: 'glutes',     d: 'M 41 118 C 45 113, 53 112, 58 116 C 60 123, 60 132, 57 140 C 50 143, 43 141, 40 134 C 38 128, 38 122, 41 118 Z M 79 118 C 75 113, 67 112, 62 116 C 60 123, 60 132, 63 140 C 70 143, 77 141, 80 134 C 82 128, 82 122, 79 118 Z' },
+    { key: 'hamstrings', d: 'M 40 150 C 37 162, 37 178, 40 192 C 45 197, 53 195, 56 188 C 58 176, 58 162, 56 149 C 50 147, 44 147, 40 150 Z M 80 150 C 83 162, 83 178, 80 192 C 75 197, 67 195, 64 188 C 62 176, 62 162, 64 149 C 70 147, 76 147, 80 150 Z' },
+    { key: 'calves',     d: 'M 42 200 C 38 210, 38 224, 41 234 C 44 242, 50 244, 54 238 C 56 228, 56 212, 54 200 C 50 197, 45 197, 42 200 Z M 78 200 C 82 210, 82 224, 79 234 C 76 242, 70 244, 66 238 C 64 228, 64 212, 66 200 C 70 197, 75 197, 78 200 Z' },
   ];
 </script>
 
 <script>
   import { createEventDispatcher } from 'svelte';
+  import { _ } from 'svelte-i18n';
+  import { muscleLabel } from '../../lib/training-labels.js';
 
   export let regions = FRONT;
   export let fillFor = () => 'transparent';
@@ -102,7 +104,7 @@
         fill={fillFor(r.key)}
         role="button"
         tabindex="0"
-        aria-label={r.label}
+        aria-label={muscleLabel(r.key, $_)}
         on:mouseenter={() => dispatch('focus', r.key)}
         on:mouseleave={() => dispatch('blur')}
         on:click={() => dispatch('focus', r.key)}

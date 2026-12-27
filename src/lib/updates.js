@@ -33,6 +33,7 @@ import { APP_VERSION } from './version.js';
 import { isNative } from './platform.js';
 import { pickApkAsset } from './apk-asset.js';
 import { DB } from './db.js';
+import { say } from './say.js';
 
 const GH_OWNER = 'TraceApps';
 const GH_REPO  = 'lifttrace';
@@ -491,13 +492,13 @@ export async function isApkStaged(latest) {
  */
 export async function downloadAndInstallApk(latest, onProgress) {
   if (!isNative) throw new Error('APK install only available in the Android app');
-  if (!latest?.apkAsset) throw new Error('No APK asset in this release');
+  if (!latest?.apkAsset) throw new Error(say('updates.no_apk', 'No APK asset in this release'));
   // Android allows plain HTTP app-wide since TraceApps/nutritrace#194 (the
   // app checks each request itself), and this download runs outside those
   // checks: an APK only ever comes over HTTPS.
   let assetUrl = null;
   try { assetUrl = new URL(latest.apkAsset.url); } catch { /* checked below */ }
-  if (assetUrl?.protocol !== 'https:') throw new Error('Download failed');
+  if (assetUrl?.protocol !== 'https:') throw new Error(say('updates.download_failed', 'Download failed'));
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
 
   const path = `updates/${latest.apkAsset.name}`;
@@ -558,7 +559,7 @@ export async function downloadAndInstallApk(latest, onProgress) {
       headers: { 'User-Agent': UA },
     });
   } catch (e) {
-    throw new Error(e?.message || 'Download failed');
+    throw new Error(e?.message || say('updates.download_failed', 'Download failed'));
   } finally {
     if (progressHandle && typeof progressHandle.remove === 'function') {
       try { await progressHandle.remove(); } catch {}
@@ -582,7 +583,7 @@ export async function downloadAndInstallApk(latest, onProgress) {
       contentType: 'application/vnd.android.package-archive',
     });
   } catch (e) {
-    throw new Error(`Could not open installer: ${e?.message || e}`);
+    throw new Error(say('updates.installer_failed', `Could not open installer: ${e?.message || e}`, { reason: e?.message || String(e) }));
   }
 }
 
@@ -591,13 +592,13 @@ export function formatAgo(dateOrIso) {
   if (!dateOrIso) return '';
   const d = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
   const s = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (s < 60) return `${s}s ago`;
+  if (s < 60) return say('settings_main.time.sec_ago', `${s}s ago`, { n: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return say('settings_main.time.min_ago', `${m}m ago`, { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return say('settings_main.time.hr_ago', `${h}h ago`, { n: h });
   const days = Math.floor(h / 24);
-  return `${days}d ago`;
+  return say('settings_main.time.day_ago', `${days}d ago`, { n: days });
 }
 
 /**

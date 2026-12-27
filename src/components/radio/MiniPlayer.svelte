@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { currentTrack, isPlaying, progress, volume, miniPlayerVisible, isBuffering, togglePlay, next, prev, stop, setVolume, streamNowPlaying, streamArtwork } from '../../stores/player.js';
@@ -29,7 +30,7 @@
         <span class="material-symbols-rounded" style="font-size:20px;color:var(--text-3)">music_note</span>
       {/if}
       {#if $isBuffering}
-        <div class="mini-art-loading" title="Loading…">
+        <div class="mini-art-loading" title={$_('common.loading')}>
           <span class="material-symbols-rounded mini-loading-icon">progress_activity</span>
         </div>
       {/if}
@@ -53,7 +54,7 @@
         <input type="range" min="0" max="1" step="0.05" value={$volume}
           on:input={e => setVolume(parseFloat(e.target.value))} class="mini-vol-slider" />
       </div>
-      <button class="mini-btn close" on:click={stop} title="Stop">
+      <button class="mini-btn close" on:click={stop} title={$_('radio.stop')}>
         <span class="material-symbols-rounded">close</span>
       </button>
     </div>

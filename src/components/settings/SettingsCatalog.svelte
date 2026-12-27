@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import { onSyncChanges, newestRead } from '../../lib/sync-refresh.js';
   import { _ } from 'svelte-i18n';
+  import { categoryLabel, muscleLabel } from '../../lib/training-labels.js';
+  import { sourceDescription } from '../../lib/source-text.js';
   import Toggle from './Toggle.svelte';
   import { LtApi } from '../../lib/api.js';
   import { resolveAssetUrl, isNative } from '../../lib/platform.js';
@@ -313,7 +315,7 @@
                 <span class="src-name">{src.name}</span>
                 {#if src.count > 0}<span class="src-count">{src.count}</span>{/if}
               </div>
-              <div class="src-desc">{src.description}</div>
+              <div class="src-desc">{sourceDescription(src, $_)}</div>
               {#if src.requiresKey && canManageLibrary && !localOnly}
                 <input class="form-input-sm src-key" type="password" placeholder={$_('settings_catalog.rapidapi_key_ph')} bind:value={sourceKeys[src.id]} />
                 <div class="src-byok-note">{$_('settings_catalog.byok_note')}</div>
@@ -388,7 +390,7 @@
               <div class="my-ex-info">
                 <span class="my-ex-name">{ex.name}</span>
                 <span class="my-ex-meta">
-                  {ex.category || $_('settings_catalog.uncategorized')}{#if (ex.primary_muscles || []).length}{' · '}{(ex.primary_muscles || []).slice(0, 3).join(', ')}{/if}
+                  {ex.category ? categoryLabel(ex.category, $_) : $_('settings_catalog.uncategorized')}{#if (ex.primary_muscles || []).length}{' · '}{(ex.primary_muscles || []).slice(0, 3).map((m) => muscleLabel(m, $_)).join(', ')}{/if}
                 </span>
               </div>
               <button class="my-ex-btn" on:click={() => openEdit(ex)} title={$_('common.edit')}>

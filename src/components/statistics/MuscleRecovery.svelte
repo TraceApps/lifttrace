@@ -9,7 +9,8 @@
 -->
 <script>
   import { _ } from 'svelte-i18n';
-  import { computeMuscleRecovery, freshnessFor, MUSCLE_BUCKETS } from '../../lib/muscle-recovery.js';
+  import { computeMuscleRecovery, freshnessFor } from '../../lib/muscle-recovery.js';
+  import { muscleLabel } from '../../lib/training-labels.js';
   import BodyFigure, { SOLID, CUT, FRONT, BACK } from './BodyFigure.svelte';
 
   export let workouts = [];
@@ -25,29 +26,20 @@
   function clearInfo() { focused = null; }
 
   function fillFor(key) { return freshnessFor(recovery[key]?.hoursAgo).color; }
-  function labelFor(key) { return freshnessFor(recovery[key]?.hoursAgo).label; }
   function hoursLabel(key) {
     const h = recovery[key]?.hoursAgo;
-    if (h == null) return 'no recent work';
-    if (h < 1) return 'just now';
-    if (h < 24) return `${h}h ago`;
-    const d = Math.round(h / 24);
-    return `${d} day${d === 1 ? '' : 's'} ago`;
+    if (h == null) return $_('muscle_recovery.no_recent');
+    if (h < 1) return $_('muscle_recovery.just_now');
+    if (h < 24) return $_('muscle_recovery.hours_ago', { values: { n: h } });
+    return $_('muscle_recovery.days_ago', { values: { n: Math.round(h / 24) } });
   }
-  // Friendly key → display name.
-  const NAMES = {
-    chest: 'Chest', back: 'Back', shoulders: 'Shoulders',
-    biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms',
-    core: 'Core', quads: 'Quads', hamstrings: 'Hamstrings',
-    glutes: 'Glutes', calves: 'Calves',
-  };
 </script>
 
 <div class="card recovery-card">
   <div class="recovery-head">
     <div>
       <span class="recovery-title">{$_('muscle_recovery.title')}</span>
-      <span class="recovery-sub">Hours since last completed set, past {windowDays} days</span>
+      <span class="recovery-sub">{$_('muscle_recovery.subtitle', { values: { days: windowDays } })}</span>
     </div>
     <div class="recovery-legend">
       <span class="legend-dot" style="background:#ef4444"></span><span class="legend-lbl">{$_('muscle_recovery.fatigued')}</span>
@@ -89,9 +81,9 @@
     <!-- Selected-muscle caption. Shows when the user hovers a region. -->
     <div class="recovery-caption" class:hidden={!focused}>
       {#if focused}
-        <span class="cap-name">{NAMES[focused] || focused}</span>
-        <span class="cap-state" style="color:{fillFor(focused)}">{labelFor(focused)}</span>
-        <span class="cap-meta">·  {hoursLabel(focused)}  ·  {recovery[focused]?.sets || 0} sets</span>
+        <span class="cap-name">{muscleLabel(focused, $_)}</span>
+        <span class="cap-state" style="color:{fillFor(focused)}">{$_(freshnessFor(recovery[focused]?.hoursAgo).labelKey)}</span>
+        <span class="cap-meta">·  {$_('muscle_recovery.caption', { values: { when: hoursLabel(focused), sets: recovery[focused]?.sets || 0 } })}</span>
       {/if}
     </div>
   </div>

@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import { say } from '../lib/say.js';
 
 /** Global confirm-dialog store.
  *
@@ -13,7 +14,7 @@ import { writable } from 'svelte/store';
 export const confirmRequest = writable(null);
 
 export function confirmDialog({
-  title = 'Are you sure?',
+  title = say('common.are_you_sure', 'Are you sure?'),
   message = '',
   confirmText = 'OK',
   cancelText = undefined, // Dialog's own, in the app's language

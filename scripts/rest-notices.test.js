@@ -23,14 +23,14 @@ test('one Rest timer channel: the phone\'s own, and the app\'s old one deleted',
   const stale = store.slice(store.indexOf('const stale = ['), store.indexOf('];', store.indexOf('const stale = [')));
   assert.match(stale, /'lifttrace_rest_v6_finish'/, 'the second Rest timer is deleted where it was made');
   // Both makers name and describe it the same way.
-  assert.match(store, /name:\s+'Rest timer',\s*\n\s*description: 'When a rest between sets is over',/);
+  assert.match(store, /name:\s+say\('rest_bar\.channel', 'Rest timer'\),\s*\n\s*description: say\('rest_bar\.channel_desc', 'When a rest between sets is over'\),/);
   assert.match(read(J + 'RestShade.java'), /CHANNEL_ID, "Rest timer", NotificationManager\.IMPORTANCE_DEFAULT\);\s*\n\s*channel\.setDescription\("When a rest between sets is over"\);/);
 });
 
 test('Device Notifications and Rest Timer decide whether the rest shows anything', () => {
   assert.match(store, /function _restNotices\(\) \{\s*return !!get\(notifLocalEnabled\) && !!get\(notifRestTimer\);/);
   // Rest complete: no words, so the phone posts nothing (and the buzz still comes).
-  assert.match(store, /title: _restNotices\(\) \? 'Rest complete' : '', body,/);
+  assert.match(store, /title: _restNotices\(\) \? say\('rest_bar\.complete', 'Rest complete'\) : '', body,/);
   assert.match(read(J + 'RestTimerCueReceiver.java'), /if \(title == null \|\| title\.isEmpty\(\)\) return;/);
   // The fallback message without the cue plugin.
   assert.match(store, /if \(!_restNotices\(\)\) return;\s*\n\s*console\.log\(`\[restTimer\] scheduling finish notification/);
@@ -61,7 +61,7 @@ test('Device Notifications off: no scheduled reminder; reminders on a Reminders 
   for (const k of ['workout', 'streak', 'rest']) assert.match(notif, new RegExp(`${k}: +device && !!DB\\.getSetting`), k);
   assert.match(notif, /if \(weekly && device && DB\.getSetting\('notifWeeklySummary', false\)\)/);
   assert.match(notif, /const REMINDER_CHANNEL = 'lifttrace_reminders';/);
-  assert.match(notif, /name: 'Reminders',/);
+  assert.match(notif, /name: say\('notify\.reminders_channel', 'Reminders'\),/);
   assert.equal((notif.match(/channelId: REMINDER_CHANNEL/g) || []).length, 2, 'day reminders and the weekly summary');
   assert.match(read(J + 'ReminderWorker.java'), /CHANNEL_ID, "Reminders",/);
 });

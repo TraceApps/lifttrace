@@ -11,6 +11,7 @@ import { restNoticeText } from '../lib/rest-next.js';
 // finish notification never schedules → no sound + no vibration when the
 // app is backgrounded. Do not change this to dynamic.
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { say } from '../lib/say.js';
 
 /**
  * Persistent rest-timer state that survives page navigation AND backgrounded
@@ -243,8 +244,8 @@ async function _ensureNativeNotifReady() {
       // As RestShade.java makes it: whichever comes first, it is one channel.
       await LocalNotifications.createChannel({
         id:          REST_TIMER_CHANNEL_FINISH,
-        name:        'Rest timer',
-        description: 'When a rest between sets is over',
+        name:        say('rest_bar.channel', 'Rest timer'),
+        description: say('rest_bar.channel_desc', 'When a rest between sets is over'),
         importance:  3, visibility: 1,
         vibration:   false,
         sound:       null,
@@ -305,12 +306,12 @@ function _cuePlan(state, T) {
   // app runs its own rest with its own alarm and its own words. Two copies
   // of the same fact, one of them unlabelled, is how a buzz on a wrist
   // becomes a mystery.
-  const body = state.exerciseName ? `Ready for your next ${state.exerciseName} set` : 'Back to work!';
+  const body = state.exerciseName ? say('rest_bar.ready_for', `Ready for your next ${state.exerciseName} set`, { name: state.exerciseName }) : say('rest_bar.back_to_work', 'Back to work!');
   cues.push({
     at: T, sound: '', vibrate: wantVibe, finale: true, alarm,
     // No words when the rest's notifications are off: the phone then posts
     // nothing, and the buzz at zero still comes.
-    title: _restNotices() ? 'Rest complete' : '', body,
+    title: _restNotices() ? say('rest_bar.complete', 'Rest complete') : '', body,
     // Mirrored to the watch only when the watch does not have the rest
     // itself. When it does, it rings with its own alarm and its own
     // words, and a second unlabelled copy of this is the thing that made
@@ -362,7 +363,7 @@ async function _scheduleNativeFinish(state) {
     const fireAt = new Date(T);
     const notifications = [{
       id:        REST_TIMER_AUDIO_ID,
-      title:     'Rest complete',
+      title:     say('rest_bar.complete', 'Rest complete'),
       body,
       smallIcon: 'ic_stat_icon_config_sample',
       group:     'rest-timer',
@@ -431,7 +432,7 @@ async function _bgCountdownNotify(n) {
     // Tag + renotify=false so successive 3/2/1 replace each other instead
     // of stacking. Silent stays true — the OS just vibrates per the pattern.
     // Audible "Rest complete" comes at 0 via _finish().
-    await reg.showNotification(`Rest: ${n}`, {
+    await reg.showNotification(say('rest_bar.countdown', `Rest: ${n}`, { n }), {
       tag: 'rest-timer-countdown',
       silent: true,
       vibrate: get(restAlertVibrate) ? [40] : [],
@@ -465,8 +466,8 @@ async function _finish() {
         if (Notification.permission === 'granted') {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg?.showNotification) {
-            reg.showNotification('Rest complete', {
-              body: state?.exerciseName ? `Ready for your next ${state.exerciseName} set` : 'Back to work!',
+            reg.showNotification(say('rest_bar.complete', 'Rest complete'), {
+              body: state?.exerciseName ? say('rest_bar.ready_for', `Ready for your next ${state.exerciseName} set`, { name: state.exerciseName }) : say('rest_bar.back_to_work', 'Back to work!'),
               icon: '/icons/icon-192.png',
               badge: '/icons/icon-192.png',
               tag: 'rest-timer',

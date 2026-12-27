@@ -552,7 +552,7 @@
         bind:this={rpeTriggerEl}
         on:click={() => rpeOpen ? (rpeOpen = false) : openRpePicker()}
         title={$_('training.rpe')}>
-        {set.rpe != null ? `@${set.rpe}` : 'RPE'}
+        {set.rpe != null ? `@${set.rpe}` : $_('training.rpe_short')}
       </button>
       {#if rpeOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->

@@ -10,10 +10,19 @@
  *   import { estimate } from '../lib/password-strength.js';
  *   const result = await estimate('hunter2');
  *   // result = { score, feedback: { warning, suggestions }, crackTimes, ... }
+ *   // The warning and suggestions are i18n keys.
  */
 
 let _ready = null;
 let _zxcvbn = null;
+
+// Its warnings and tips come back as keys (password_feedback.warnings.top_ten),
+// so the meter shows them in the app's language.
+function _asKeys(translations) {
+  const keys = (group) => Object.fromEntries(Object.keys(translations[group]).map((k) =>
+    [k, `password_feedback.${group}.${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`]));
+  return { ...translations, warnings: keys('warnings'), suggestions: keys('suggestions') };
+}
 
 async function _load() {
   if (_zxcvbn) return _zxcvbn;
@@ -25,7 +34,7 @@ async function _load() {
         import('@zxcvbn-ts/language-en'),
       ]);
       zxcvbnOptions.setOptions({
-        translations: en.translations,
+        translations: _asKeys(en.translations),
         dictionary: { ...common.dictionary, ...en.dictionary },
         graphs: common.adjacencyGraphs,
       });
@@ -49,8 +58,8 @@ export async function estimate(password, userInputs = []) {
   return fn(password, userInputs);
 }
 
-/** Map score (0-4) → label for UI display. */
-export const STRENGTH_LABELS = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
+/** Map score (0-4) → the key of its label. */
+export const STRENGTH_LABELS = ['password_strength.very_weak', 'password_strength.weak', 'password_strength.fair', 'password_strength.strong', 'password_strength.very_strong'];
 export const STRENGTH_COLORS = ['#ef4444', '#f97316', '#f59e0b', '#10b981', '#059669'];
 
 /** Server-enforced minimum score when policy='strong'. zxcvbn 3 = "strong". */
