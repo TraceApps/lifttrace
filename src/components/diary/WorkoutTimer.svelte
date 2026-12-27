@@ -1,7 +1,7 @@
 <script>
   import { _ } from 'svelte-i18n';
   import { createEventDispatcher } from 'svelte';
-  import { currentDate } from '../../stores/workout.js';
+  import { currentDate, currentSessionId } from '../../stores/workout.js';
   import { timerState, timerMs, startTimer, pauseTimer, resumeTimer, formatTimerMs } from '../../stores/workoutTimer.js';
 
   export let minutes = 0;
@@ -18,7 +18,7 @@
     } else if (paused) {
       resumeTimer();
     } else {
-      startTimer($currentDate, minutes || 0);
+      startTimer($currentDate, minutes || 0, $currentSessionId);
     }
   }
 

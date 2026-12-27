@@ -77,3 +77,29 @@ test('the timer used for the save is cleared if it is still current', async () =
   assert.deepEqual(f.calls, ['pause', ['save', date, 12, 25, 1], 'reset']);
 });
 
+// Finished at 12 minutes, its timer started again and now at 25.
+async function carryOn({ sessions = [{ id: 12 }], ms = 25 * 60000, state = timer() } = {}) {
+  const f = fixture(state);
+  Object.assign(f.state, {
+    $todayLog: { id: 12, duration_min: 12, completed: 1 }, $todaySessions: sessions, $timerMs: ms, showSummary: false,
+    handleSummaryDurationChange: async (min) => { f.calls.push(['length', min]); },
+  });
+  await f.finish();
+  assert.equal(f.state.showSummary, true);
+  return f.calls;
+}
+const TWO = [{ id: 12 }, { id: 13 }];
+
+test('time added to a finished workout is saved', async () => {
+  assert.deepEqual(await carryOn(), ['reset', ['length', 25]]);
+  assert.deepEqual(await carryOn({ sessions: TWO, state: { ...timer(), workoutId: 12 } }), ['reset', ['length', 25]]);
+});
+
+test("looking at a finished workout leaves the timer of the day's other one, or another day's, running", async () => {
+  assert.deepEqual(await carryOn({ sessions: TWO, state: { ...timer(), workoutId: 13 } }), []);
+  assert.deepEqual(await carryOn({ state: timer('2026-12-04') }), []);
+});
+
+test("a timer started from zero leaves a finished workout's length, and runs on", async () => {
+  assert.deepEqual(await carryOn({ ms: 3 * 60000 }), []);
+});

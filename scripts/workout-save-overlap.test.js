@@ -452,3 +452,69 @@ test('another day opened while a new workout waits stays on screen', async () =>
   assert.equal(get(store.todayLog).id, 3);
   assert.equal(rows.length, 3);
 });
+
+test('two changes in quick succession: whoever waits on the first is answered too', async () => {
+  await start();
+  const first = tick(0);
+  await wait(100);
+  const answers = await until(Promise.all([first, tick(1)]));
+  assert.deepEqual(answers.map(ticks), [[true, true, false], [true, true, false]]);
+  assert.equal(requests.filter(r => r === 'PUT').length, 1);
+});
+
+test('a set ticked while the delete of its workout is out does not bring it back', async () => {
+  await start();
+  const { deleteWorkout } = globalThis.__ltApi;
+  globalThis.__ltApi.deleteWorkout = async (d, id) => { rows.find(r => r.id === id).deleted = true; await sleep(2000); };
+  const deleted = store.deleteSession(DAY, 1);
+  await wait(50);
+  const saved = tick(0);
+  await wait(1000);
+  await store.flushWorkoutSave();
+  await until(Promise.all([deleted, saved]));
+  globalThis.__ltApi.deleteWorkout = deleteWorkout;
+  await wait(1000);
+  assert.equal(rows[0].deleted, true);
+  assert.ok(!requests.includes('PUT'));
+  assert.equal(get(store.todayLog).id, 2);
+});
+
+for (const leave of [false, true]) {
+  test(`a set ticked while a delete that then fails is out is saved${leave ? ', another day opened too' : ''}`, async () => {
+    await start();
+    const { deleteWorkout } = globalThis.__ltApi;
+    globalThis.__ltApi.deleteWorkout = async () => { await sleep(1000); throw new Error('no server'); };
+    const deleted = assert.rejects(store.deleteSession(DAY, 1), /no server/);
+    await wait(50);
+    const saved = tick(0);
+    if (leave) await until(store.loadWorkout(NEXT));
+    await until(Promise.all([deleted, saved]));
+    globalThis.__ltApi.deleteWorkout = deleteWorkout;
+    assert.deepEqual(onServer(), [true, false, false]);
+  });
+}
+
+test('leaving a workout with a save out: the change that waited arrives after it, and shows on coming back', async () => {
+  await start();
+  putDelays = [700];
+  const first = tick(0);
+  await wait(400);
+  const second = tick(0, false);
+  await until(store.switchSession(DAY, 2));
+  await until(store.switchSession(DAY, 1));
+  assert.deepEqual(onScreen(), [false, false, false]);
+  await until(Promise.all([first, second]));
+  assert.deepEqual(onServer(), [false, false, false]);
+  assert.equal(maxWriting, 1);
+});
+
+test('a change held behind another goes up at once when the page is hidden', async () => {
+  const saves = await oneWaiting(5000);
+  await until(store.switchSession(DAY, 2));
+  await wait(100);
+  assert.equal(requests.filter(r => r === 'PUT').length, 1);
+  store.flushWorkoutSave();
+  await wait(100);
+  assert.deepEqual(onServer(), [true, true, false]);
+  await until(Promise.all(saves));
+});

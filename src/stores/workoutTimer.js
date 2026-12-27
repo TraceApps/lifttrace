@@ -123,13 +123,15 @@ if (saved && !saved.paused) _startTicking();
 // If paused, just set the frozen elapsed
 if (saved && saved.paused) timerMs.set(_computeMs(saved));
 
-/** Start the timer for a given date (or resume from minutes) */
-export function startTimer(dateStr, resumeFromMinutes = 0) {
+/** Start the timer for a given date (or resume from minutes).
+ *  workoutId: the workout it was started on, as a day can have several. */
+export function startTimer(dateStr, resumeFromMinutes = 0, workoutId = null) {
   const state = {
     date: dateStr,
     startTime: Date.now(),
     baseElapsed: Math.round((resumeFromMinutes || 0) * 60),
     paused: false,
+    workoutId,
   };
   timerState.set(state);
   _save(state);
@@ -158,6 +160,7 @@ export function resumeTimer() {
     startTime: Date.now(),
     baseElapsed: state.pausedElapsed,
     paused: false,
+    workoutId: state.workoutId ?? null,
   };
   timerState.set(resumed);
   _save(resumed);

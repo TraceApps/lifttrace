@@ -180,6 +180,8 @@ export async function loadWorkout(dateStr, { preferFresher = false, sessionId } 
     : (preferFresher && dateStr === get(currentDate) ? get(currentSessionId) : null);
   currentDate.set(dateStr);
   try {
+    // Read before a save of it still out arrives, it would show without it.
+    if (!preferFresher && await _savesOut(dateStr, keepId ?? null) && startEpoch !== _epoch) return;
     let data = await LtApi.getWorkout(dateStr, keepId ?? null);
     // Only that workout, still there: the server answers a deleted one by id,
     // and the web's offline copy can answer with another. One made on this
@@ -325,7 +327,10 @@ export async function switchSession(dateStr, sessionId) {
   // switched AWAY from, undoing the switch a moment later. See the
   // matching note on startNewSession for the full symptom.
   _leave();
+  const epoch = _epoch;
   try {
+    // As in loadWorkout.
+    if (await _savesOut(dateStr, sessionId) && epoch !== _epoch) return;
     const data = await LtApi.getWorkout(dateStr, sessionId);
     if (!data?.workout) return;
     _open(dateStr, data.workout);
@@ -382,7 +387,25 @@ export async function deleteSession(dateStr, sessionId = null) {
   // debounced save's late completion can't resurrect stale state into
   // todayLog after the session it was saving is gone.
   _epoch++;
-  await LtApi.deleteWorkout(dateStr, sessionId);
+  // Changed while the delete is out: kept back (see saveWorkout), as sent
+  // after it that would bring the workout back too.
+  const deleting = { date: dateStr, id: sessionId, entry: null, callers: [] };
+  _deleting.add(deleting);
+  try {
+    await LtApi.deleteWorkout(dateStr, sessionId);
+  } catch (e) {
+    // Not deleted: the change counts after all.
+    _deleting.delete(deleting);
+    const { entry, callers } = deleting;
+    if (entry) {
+      const open = get(currentDate) === dateStr && (get(todayLog)?.id ?? null) === (entry.id ?? null);
+      (open ? saveWorkout(dateStr, entry) : _mergeAndSave(dateStr, entry).then(r => r?.workout ?? entry))
+        .then(w => callers.forEach(c => c.resolve(w)), err => callers.forEach(c => c.reject(err)));
+    }
+    throw e;
+  }
+  _deleting.delete(deleting);
+  for (const c of deleting.callers) c.resolve(deleting.entry);
   // A change of it that never got through isn't tried again: that would
   // bring it back too.
   // (No id: the first save of a new day, stored though its answer was lost.)
@@ -453,7 +476,7 @@ export async function startNewSession(dateStr, seedEntry = {}) {
  *  the user can legitimately un-complete a workout, and an OR-merge
  *  would block that. Per-set timestamps would be the proper fix for
  *  the exercises array; tracked for a follow-up. */
-async function _mergeAndSave(dateStr, clientEntry) {
+async function _mergeAndSave(dateStr, clientEntry, after = null) {
   // Which session this save actually targets (issue #76) — clientEntry
   // already carries `id` whenever the caller spread an already-loaded
   // $todayLog (every existing call site does this), so this falls out
@@ -510,6 +533,10 @@ async function _mergeAndSave(dateStr, clientEntry) {
     changed_fields: [...edits.fields],
   } : { ...clientEntry, exercises: nextExercises, deleted_uuids };
   if (!server) { delete toSave.changed_uuids; delete toSave.changed_fields; }
+  if (after) {
+    await after;
+    if (account !== _accountEpoch) return null;
+  }
   const saved = await LtApi.saveWorkout(dateStr, toSave);
   if (saved?.workout && typeof saved.finished === 'boolean') _finishedBy.set(saved.workout, saved.finished);
   // Only once it reached the server: a queued save can still be refused, and
@@ -599,7 +626,7 @@ let _accountEpoch = 0;
 // apply a stale result if it fires inside the same race window before
 // the original 350ms timer does.
 let _latestEntryEpoch = 0;
-// A save waiting on its timer (what to answer its caller with), those due
+// The callers of a save waiting on its timer, those due
 // while another was on its way, and that one's turn: over when it is answered,
 // or after _TURN_MS, so one the server never answers doesn't hold the rest.
 let _armed = null;
@@ -608,6 +635,10 @@ let _inFlight = null;
 let _sendingEntry = null;
 // Every turn not over yet: a flush can put a second save on its way.
 const _turns = new Set();
+// Workouts whose delete is out, with a change made to one meanwhile.
+const _deleting = new Set();
+// Lets a save held behind the one before it (see _leave) go now.
+let _release = null;
 // Workouts put on screen, saves sent, and which of those the snapshot is from.
 let _opened = 0;
 let _sent = 0;
@@ -636,6 +667,11 @@ export function saveWorkout(dateStr, entry) {
   const before = _shown && (_shown.id ?? null) === (stamped.id ?? null) ? _shown : null;
   _noteEdits(_snapshotKey(dateStr, stamped.id ?? null), before, stamped);
   todayLog.set(stamped);
+  for (const d of _deleting) {
+    if (d.date !== dateStr || (d.id != null && (stamped.id ?? d.id) !== d.id)) continue;
+    d.entry = stamped;
+    return new Promise((resolve, reject) => d.callers.push({ resolve, reject }));
+  }
   _latestEntry = stamped;
   _latestDate  = dateStr;
   _latestEntryEpoch = _epoch; // see the _epoch declaration above (issue #86)
@@ -643,11 +679,13 @@ export function saveWorkout(dateStr, entry) {
   const account = _accountEpoch;
   return new Promise((resolve, reject) => {
     clearTimeout(_saveTimer);
-    const caller = _armed = { resolve, reject, entry: stamped };
+    // An edit before this one that hadn't gone up yet is in this entry too:
+    // the same save answers whoever waits on it.
+    const callers = _armed = [...(_armed || []), { resolve, reject, entry: stamped }];
     _saveTimer = setTimeout(() => {
       _armed = null;
-      if (account !== _accountEpoch) { resolve(stamped); return; }
-      _due.push(caller);
+      if (account !== _accountEpoch) { for (const c of callers) c.resolve(c.entry); return; }
+      _due.push(...callers);
       if (!_inFlight) _sendLatest(dateStr);
     }, 350);
   });
@@ -657,15 +695,15 @@ export function saveWorkout(dateStr, entry) {
  *  two on their way at once could reach the server in the other order, and
  *  the older put back what the newer changed (a set ticked, then unticked).
  *  What comes due meanwhile goes up as one save when this one is back. */
-async function _sendLatest(dateStr) {
+async function _sendLatest(dateStr, after = null) {
   // An edit still on its timer is in this entry too.
   clearTimeout(_saveTimer);
-  const callers = _armed ? [..._due, _armed] : _due;
+  const callers = [..._due, ...(_armed || [])];
   _armed = null;
   _due = [];
   const toSave = _latestEntry;
   const toSaveEpoch = _latestEntryEpoch;
-  const sending = _mergeAndSave(dateStr, toSave);
+  const sending = _mergeAndSave(dateStr, toSave, after);
   let giveUp;
   const turn = _inFlight = Promise.race([
     sending.catch(() => {}),
@@ -678,6 +716,7 @@ async function _sendLatest(dateStr) {
     _inFlight = null;
     if (_due.length) _sendLatest(_latestDate);
   });
+  Object.assign(turn, { date: dateStr, id: toSave.id ?? null });
   _turns.add(turn);
   _sendingEntry = toSave;
   let saved = null;
@@ -716,7 +755,7 @@ async function _sendLatest(dateStr) {
 /** Nothing waiting is sent any more; whoever waits on it is still answered. */
 function _dropWaiting() {
   clearTimeout(_saveTimer);
-  for (const c of _armed ? [..._due, _armed] : _due) c.resolve(c.entry);
+  for (const c of [..._due, ...(_armed || [])]) c.resolve(c.entry);
   _armed = null;
   _due = [];
   _latestEntry = null;
@@ -727,14 +766,28 @@ function _dropWaiting() {
  *  waiting goes up now: the next edit would take its place as the latest
  *  entry, and it would never be sent. */
 function _leave() {
-  if (_armed || _due.length) flushWorkoutSave();
+  if (_armed || _due.length) {
+    // Behind one still on its way, so the two can't arrive in the other order.
+    const before = _inFlight;
+    flushWorkoutSave(null, before && Promise.race([before, new Promise(r => { _release = r; })]));
+  }
   _epoch++;
+}
+
+/** Wait for the saves of a workout that are out (any of the day's, without an
+ *  id). Each is over within _TURN_MS. True when there were any. */
+async function _savesOut(dateStr, id = null) {
+  const out = [..._turns].filter(t => t.date === dateStr && (id == null || t.id == null || t.id === id));
+  await Promise.all(out);
+  return out.length > 0;
 }
 
 /** Force-flush any pending save immediately (for navigation away, App.pause,
  *  visibilitychange, pagehide, etc.). dateStr is optional — falls back to
  *  the date of the most recent saveWorkout call. */
-export async function flushWorkoutSave(dateStr) {
+export async function flushWorkoutSave(dateStr, after = null) {
+  // The app may be about to go: nothing is held back any longer.
+  if (!after) { _release?.(); _release = null; }
   const date = dateStr || _latestDate;
   if (!_latestEntry || !date) return;
   // Already on its way: waited for, not sent twice.
@@ -745,8 +798,8 @@ export async function flushWorkoutSave(dateStr) {
   _armed = null;
   const toSave = _latestEntry;
   // Now, even with one on its way: the app may be about to go.
-  const saved = await _sendLatest(date);
-  armed?.resolve(saved?.workout ?? toSave);
+  const saved = await _sendLatest(date, after);
+  for (const c of armed || []) c.resolve(saved?.workout ?? toSave);
 }
 
 /** The account changed: nothing of the last one's workout stays on show,
@@ -758,6 +811,7 @@ export function resetWorkoutState() {
   _dropWaiting();
   _inFlight = null;
   _turns.clear();
+  _deleting.clear();
   _snapshotByDate.clear();
   _editsByKey.clear();
   todayLog.set(null);

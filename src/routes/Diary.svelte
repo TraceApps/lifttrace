@@ -1799,17 +1799,21 @@
 
     const updated = [...exercises];
     updated[idx] = ex;
+    const day = $currentDate;
     const saving = saveWorkout($currentDate, { ...($todayLog || {}), exercises: updated });
     if (prCheck) await prCheck();
-    await saving;
+    const saved = await saving;
 
     // Workout completion check — skip when planning ahead, or when the user
     // ends workouts themselves (Settings > Workout > Finish Workout Automatically)
     if (setJustCompleted && !isFuture && $autoFinishWorkout) {
-      const allDone = updated.every(e =>
+      const allDone = (list) => list.length > 0 && list.every(e =>
         (e.sets || []).length > 0 && (e.sets || []).every(s => s.completed)
       );
-      if (allDone && updated.length > 0) {
+      // As it is now too: a set may have been unticked, or another workout
+      // opened, while this was saving.
+      const stillOpen = $currentDate === day && ($todayLog?.id == null || $todayLog.id === saved?.id);
+      if (stillOpen && allDone(updated) && allDone($todayLog?.exercises || [])) {
         await finishWorkout({ auto: true });
       }
     }
@@ -1828,6 +1832,14 @@
     // would also nuke today's running timer if viewing a past day.
     const wasAlreadyCompleted = !!$todayLog?.completed;
     if (wasAlreadyCompleted) {
+      // Its timer started again to carry on: the time added counts.
+      // (Less than was saved is a timer started from zero, for something else.)
+      const total = Math.round($timerMs / 60000 * 10) / 10;
+      if ($timerState?.date === $currentDate && total > ($todayLog.duration_min || 0)
+          && ($todaySessions.length < 2 || $timerState.workoutId === $todayLog.id)) {
+        resetTimer();
+        await handleSummaryDurationChange(total);
+      }
       if (!auto) showSummary = true;
       return;
     }
