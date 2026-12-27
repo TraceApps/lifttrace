@@ -77,13 +77,14 @@
   }
   function handleAddFromInfo(e) {
     // User tapped "Add this exercise" inside the preview sheet
-    dispatch('select', e.detail);
+    select(e.detail);
   }
 
   let exercises = [];
   // Filter state persists in sessionStorage so re-opening the picker
   // mid-workout doesn't lose the user's "Chest · Barbell" choices. Cleared
-  // when the browser session ends.
+  // when the browser session ends; the search goes once it found something
+  // to add (below).
   const FS_KEY = 'lt:picker-filters';
   const _initial = (() => {
     try { return JSON.parse(sessionStorage.getItem(FS_KEY) || '{}'); }
@@ -117,6 +118,17 @@
       search, category: selectedCategory, equipment: selectedEquipment,
     }));
   } catch {}
+
+  // Closed after an add, the search is done with: the next one is for another
+  // exercise. The filters stay, as the next one is often for the same muscle
+  // (and adding to a superset closes this after each one). Closed without
+  // adding, the search stays too.
+  onDestroy(() => {
+    if (addedThisSessionIds.size === 0) return;
+    try {
+      sessionStorage.setItem(FS_KEY, JSON.stringify({ category: selectedCategory, equipment: selectedEquipment }));
+    } catch {}
+  });
 
   // Equipment consolidation shared with the Exercises page.
 
