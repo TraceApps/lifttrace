@@ -18,7 +18,7 @@ const MUSCLE_TO_CATEGORY = {
   'neck': 'shoulders',
 };
 
-function mapCategory(exerciseCategory, primaryMuscles) {
+export function mapCategory(exerciseCategory, primaryMuscles) {
   const lc = (exerciseCategory || '').toLowerCase();
   if (lc === 'cardio') return 'cardio';
   if (primaryMuscles && primaryMuscles.length >= 3) return 'full_body';
@@ -33,7 +33,7 @@ function mapCategory(exerciseCategory, primaryMuscles) {
   return 'other';
 }
 
-function titleCase(s) {
+export function titleCase(s) {
   return s.split(' ').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
 }
 

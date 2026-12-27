@@ -16,7 +16,7 @@ export function confirmDialog({
   title = 'Are you sure?',
   message = '',
   confirmText = 'OK',
-  cancelText = 'Cancel',
+  cancelText = undefined, // Dialog's own, in the app's language
   dangerous = false,
 } = {}) {
   return new Promise(resolve => {

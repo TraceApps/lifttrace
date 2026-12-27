@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher, onMount, afterUpdate } from 'svelte';
   import { _ } from 'svelte-i18n';
+  import { relDay } from '../../lib/rel-time.js';
   import SetRow from './SetRow.svelte';
   import { LtApi } from '../../lib/api.js';
   import { onSyncChanges, newestRead } from '../../lib/sync-refresh.js';
@@ -220,17 +221,8 @@
     setCollapsed(date, rowKey, !next);
   }
 
-  function fmtRelDate(d) {
-    if (!d) return '';
-    const date = new Date(d + 'T12:00:00'); date.setHours(0,0,0,0);
-    const today = new Date(); today.setHours(0,0,0,0);
-    const diff = Math.round((today - date) / 86400000);
-    if (diff <= 0) return 'today';
-    if (diff === 1) return 'yesterday';
-    if (diff < 7) return `${diff}d ago`;
-    if (diff < 30) return `${Math.round(diff/7)}w ago`;
-    return `${Math.round(diff/30)}mo ago`;
-  }
+  // Reactive, so the words follow a language that loads after the screen.
+  $: fmtRelDate = (d) => relDay(d, $_);
   // Progress state for left-edge strip: 'none' | 'partial' | 'done'
   $: progress = workingSets.length === 0
     ? 'none'
@@ -415,7 +407,7 @@
         <span class="ex-name">{exercise.exercise_name}</span>
         <button class="load-chip tap" class:non-default={loadType !== 'bilateral' || notReps}
                 on:click|stopPropagation={toggleLoadMenu}
-                title="Load type">
+                title={$_('exercise_card.load_type')}>
           {#if loadType === 'paired'}<span class="material-symbols-rounded">compare_arrows</span>{loadTypeLabel}
           {:else if loadType === 'unilateral'}<span class="material-symbols-rounded">swap_horiz</span>{loadTypeLabel}
           {:else if !notReps}<span class="material-symbols-rounded">straighten</span>{/if}
@@ -423,10 +415,10 @@
         </button>
       </div>
       <div class="ex-meta-row">
-        <span class="ex-meta">{completedCount}/{workingSets.length} sets</span>
+        <span class="ex-meta">{$_('training.sets_done', { values: { done: completedCount, total: workingSets.length } })}</span>
         {#if exerciseMedia.length}
           <button type="button" class="ex-clip" on:click|stopPropagation={() => dispatch('openMedia', exerciseMedia[0])}
-            title="Watch this set" aria-label="Watch this set">
+            title={$_('training.watch_set')} aria-label={$_('training.watch_set')}>
             <span class="material-symbols-rounded">play_circle</span>
             {#if exerciseMedia.length > 1}<span class="ex-clip-n">{exerciseMedia.length}</span>{/if}
           </button>
@@ -435,22 +427,22 @@
     </div>
     <div class="ex-actions">
       {#if canMoveUp}
-        <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('moveUp')} title="Move up">
+        <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('moveUp')} title={$_('workout_editor.move_up')}>
           <span class="material-symbols-rounded">keyboard_double_arrow_up</span>
         </button>
       {/if}
       {#if canMoveDown}
-        <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('moveDown')} title="Move down">
+        <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('moveDown')} title={$_('workout_editor.move_down')}>
           <span class="material-symbols-rounded">keyboard_double_arrow_down</span>
         </button>
       {/if}
-      <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('info')} title="View exercise details" aria-label="View exercise details">
+      <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('info')} title={$_('workout_editor.view_details')} aria-label={$_('workout_editor.view_details')}>
         <span class="material-symbols-rounded">info</span>
       </button>
-      <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('menu')} title="More options">
+      <button class="btn-icon-sm tap" on:click|stopPropagation={() => dispatch('menu')} title={$_('workout_editor.options')}>
         <span class="material-symbols-rounded">more_vert</span>
       </button>
-      <button class="btn-icon tap" on:click|stopPropagation={remove} title="Remove exercise">
+      <button class="btn-icon tap" on:click|stopPropagation={remove} title={$_('training.remove_exercise')}>
         <span class="material-symbols-rounded">close</span>
       </button>
       <span class="material-symbols-rounded expand-icon" class:rotated={!expanded}>expand_more</span>
@@ -459,8 +451,8 @@
 
   {#if expanded}
     {#if lastSession}
-      <div class="last-row" title="Last completed session">
-        <span class="last-label">Last ({fmtRelDate(lastSession.date)})</span>
+      <div class="last-row" title={$_('exercise_card.last_session')}>
+        <span class="last-label">{$_('exercise_card.last', { values: { when: fmtRelDate(lastSession.date) } })}</span>
         <span class="last-sets">
           {#each lastSession.sets as s, i}
             <span class="last-set">{fmtSetLabel({ set_type: lastSession.set_type }, s, distanceUnit)}</span>{#if i < lastSession.sets.length - 1}<span class="last-sep">·</span>{/if}
@@ -468,7 +460,7 @@
         </span>
         {#if volumeDeltaPct !== null && volumeDeltaPct !== 0}
           <span class="vol-delta" class:up={volumeDeltaPct > 0} class:down={volumeDeltaPct < 0}
-                title={volumeCmp?.partial ? 'Volume vs the same sets last session' : 'Volume vs last session'}>
+                title={volumeCmp?.partial ? $_('exercise_card.volume_partial') : $_('exercise_card.volume')}>
             {volumeDeltaPct > 0 ? '+' : ''}{volumeDeltaPct}%
           </span>
         {/if}
@@ -476,7 +468,7 @@
     {/if}
     <div class="sets-wrap" bind:this={setsWrapEl}>
       <div class="sets-header" class:rpe={$trackRpe} class:wide={shape.wide} class:hold={shape.hold} class:uni={shape.uni} class:sides={shape.sides}>
-        <span class="sh-set">Set</span>
+        <span class="sh-set">{$_('training.set')}</span>
         <span class="sh-weight"><span class="sh-weight-label" class:compact={weightCompact}>{$_('exercise_card.weight')}</span></span>
         <!-- The distance unit sits in each row's field, as "kg" does in the
              weight field: "Distance (km)" wrapped onto two lines on a phone. -->
@@ -512,12 +504,12 @@
       <div class="add-set-actions">
         <button class="add-set-btn tap" on:click={addSet}>
           <span class="material-symbols-rounded">add</span>
-          Add Set
+          {$_('training.add_set')}
         </button>
         {#if !notReps && !hasWarmups && workingWeight > 0}
-          <button class="add-warmup-btn tap" on:click={addWarmups} title="Add warm-up progression based on working weight">
+          <button class="add-warmup-btn tap" on:click={addWarmups} title={$_('exercise_card.warmups_title')}>
             <span class="material-symbols-rounded">bolt</span>
-            Warm-ups
+            {$_('exercise_card.warmups')}
           </button>
         {/if}
       </div>
@@ -525,15 +517,15 @@
 
     {#if exercise.target_weight || (!notReps && exercise.target_reps) || (timed && exercise.target_duration) || (setType === 'distance' && exercise.target_distance) || (setType === 'calories' && exercise.target_calories) || exercise.notes || progressionSuggestion}
       <div class="target-info">
-        {#if exercise.target_weight}<span class="target-chip">Target: {exercise.target_weight}</span>{/if}
-        {#if !notReps && exercise.target_reps}<span class="target-chip">{exercise.target_reps} reps</span>{/if}
+        {#if exercise.target_weight}<span class="target-chip">{$_('exercise_card.target', { values: { weight: exercise.target_weight } })}</span>{/if}
+        {#if !notReps && exercise.target_reps}<span class="target-chip">{$_('rest_bar.reps', { values: { n: exercise.target_reps } })}</span>{/if}
         {#if timed && exercise.target_duration}<span class="target-chip">{fmtSetDuration(parseDuration(exercise.target_duration)) || exercise.target_duration}</span>{/if}
         {#if setType === 'distance' && exercise.target_distance}<span class="target-chip">{exercise.target_distance} {distanceUnit}</span>{/if}
-        {#if setType === 'calories' && exercise.target_calories}<span class="target-chip">{exercise.target_calories} cal</span>{/if}
+        {#if setType === 'calories' && exercise.target_calories}<span class="target-chip">{$_('exercise_card.n_cal', { values: { n: exercise.target_calories } })}</span>{/if}
         {#if progressionSuggestion}
-          <span class="progression-chip" title="Last session hit target reps — try going up">
+          <span class="progression-chip" title={$_('exercise_card.try_title')}>
             <span class="material-symbols-rounded">trending_up</span>
-            Try {progressionSuggestion.weight} ({unit === 'kg' ? '+2.5' : '+5'})
+            {$_('exercise_card.try_weight', { values: { weight: progressionSuggestion.weight, step: unit === 'kg' ? '+2.5' : '+5' } })}
           </span>
         {/if}
         {#if exercise.notes}<span class="target-note">{exercise.notes}</span>{/if}

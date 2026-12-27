@@ -1,4 +1,6 @@
 <script>
+  import { _ } from 'svelte-i18n';
+  import { categoryLabel } from '../../lib/training-labels.js';
   import { resolveAssetUrl } from '../../lib/platform.js';
   import { failedMedia, mediaFailed, workingMedia } from '../../lib/media-fallback.js';
   import { onMount, onDestroy, createEventDispatcher } from 'svelte';
@@ -176,13 +178,13 @@
 
 <div class="picker">
   <div class="picker-header">
-    <h3>Add Exercise</h3>
+    <h3>{$_('diary_extra.add_exercise_action')}</h3>
     <div class="search-wrap">
       <span class="material-symbols-rounded search-icon">search</span>
       <input
         class="search-input"
         type="text"
-        placeholder="Search exercises..."
+        placeholder={$_('statistics.search_exercises_ph')}
         bind:value={search}
         autofocus
       />
@@ -194,10 +196,10 @@
        work natively. Matches the pattern on the Exercises page. -->
   <div class="category-chips"
     on:wheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }}>
-    <button class="chip" class:active={!selectedCategory} on:click={() => selectedCategory = ''}>All</button>
+    <button class="chip" class:active={!selectedCategory} on:click={() => selectedCategory = ''}>{$_('exercises_page.all')}</button>
     {#each CATEGORIES as cat}
       <button class="chip" class:active={selectedCategory === cat.id} on:click={() => selectedCategory = cat.id}>
-        {cat.label}
+        {categoryLabel(cat.id, $_)}
       </button>
     {/each}
   </div>
@@ -205,7 +207,7 @@
   {#if availableEquipment.length > 1}
     <div class="equipment-chips"
       on:wheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }}>
-      <button class="eq-chip" class:active={!selectedEquipment} on:click={() => selectedEquipment = ''}>All Equipment</button>
+      <button class="eq-chip" class:active={!selectedEquipment} on:click={() => selectedEquipment = ''}>{$_('exercises_page.all_equipment')}</button>
       {#each availableEquipment as eq}
         <button class="eq-chip" class:active={selectedEquipment === eq.name}
           on:click={() => selectedEquipment = selectedEquipment === eq.name ? '' : eq.name}>
@@ -221,14 +223,14 @@
   <div class="picker-body">
     <div class="exercise-list">
       {#if loading}
-        <div class="loading">Loading exercises...</div>
+        <div class="loading">{$_('exercises_page.loading')}</div>
       {:else if filtered.length === 0}
         <div class="empty-picker">
-          <p>No exercises matched{search.trim() ? ` "${search.trim()}"` : ''}.</p>
+          <p>{search.trim() ? $_('training.picker.none_for', { values: { search: search.trim() } }) : $_('training.picker.none')}</p>
           {#if search.trim()}
             <button class="btn btn-primary" on:click={() => { creatorPrefill = search.trim(); creatorOpen = true; }}>
               <span class="material-symbols-rounded" style="font-size:16px">add</span>
-              Create "{search.trim()}"
+              {$_('training.picker.create', { values: { name: search.trim() } })}
             </button>
           {/if}
         </div>
@@ -237,8 +239,8 @@
           <button class="create-from-search" on:click={() => { creatorPrefill = search.trim(); creatorOpen = true; }}>
             <span class="material-symbols-rounded">add_circle</span>
             <div class="cfs-info">
-              <span class="cfs-title">Create "{search.trim()}"</span>
-              <span class="cfs-sub">Not finding it? Add as a custom exercise.</span>
+              <span class="cfs-title">{$_('training.picker.create', { values: { name: search.trim() } })}</span>
+              <span class="cfs-sub">{$_('training.picker.create_hint')}</span>
             </div>
           </button>
         {/if}
@@ -264,14 +266,14 @@
               <div class="ex-info">
                 <span class="ex-name">{ex.name}</span>
                 <span class="ex-meta">
-                  {ex.category || 'Uncategorized'}
+                  {categoryLabel(ex.category, $_)}
                   {#if ex.equipment?.length} · {ex.equipment.join(', ')}{/if}
                 </span>
               </div>
               {#if justAdded}
                 <span class="added-badge">
                   <span class="material-symbols-rounded">check_circle</span>
-                  Added
+                  {$_('training.picker.added')}
                 </span>
               {:else if alreadyAdded}
                 <span class="material-symbols-rounded already-added-icon" title="Already added this session">check_circle</span>
@@ -279,7 +281,7 @@
                 <span class="material-symbols-rounded add-icon">add_circle</span>
               {/if}
             </button>
-            <button class="info-btn" on:click|stopPropagation={() => openInfo(ex)} title="View details" aria-label="View details">
+            <button class="info-btn" on:click|stopPropagation={() => openInfo(ex)} title={$_('training.show_details')} aria-label={$_('training.show_details')}>
               <span class="material-symbols-rounded">info</span>
             </button>
           </div>
@@ -296,12 +298,12 @@
         <div class="pip-head">
           <h3 class="pip-title">{_infoSelected.name}</h3>
           <button class="pip-close" on:click={() => { _infoSelected = null; _infoHistory = []; }}
-                  aria-label="Close preview" title="Close preview">
+                  aria-label={$_('training.close_preview')} title={$_('training.close_preview')}>
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
         {#if _infoLoading}
-          <div class="loading">Loading…</div>
+          <div class="loading">{$_('common.loading')}</div>
         {:else}
           <!-- ExerciseInfo renders several siblings, so it needs a wrapper to be
                the one scrolling region. The heading and Add stay outside it. -->
@@ -310,14 +312,14 @@
           </div>
           <button class="btn btn-primary pip-add-btn" on:click={() => select(_infoSelected)}>
             <span class="material-symbols-rounded">add_circle</span>
-            Add to workout
+            {$_('training.add_to_workout')}
           </button>
         {/if}
       {:else}
         <div class="pip-empty">
           <span class="material-symbols-rounded pip-empty-icon">info</span>
-          <p class="pip-empty-title">Preview any exercise</p>
-          <p class="pip-empty-desc">Tap the info icon on any row to see its details, history, and PRs here without closing the picker.</p>
+          <p class="pip-empty-title">{$_('training.preview_exercise')}</p>
+          <p class="pip-empty-desc">{$_('training.picker.preview_hint')}</p>
         </div>
       {/if}
     </aside>

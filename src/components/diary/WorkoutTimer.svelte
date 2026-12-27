@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { createEventDispatcher } from 'svelte';
   import { currentDate } from '../../stores/workout.js';
   import { timerState, timerMs, startTimer, pauseTimer, resumeTimer, formatTimerMs } from '../../stores/workoutTimer.js';
@@ -28,8 +29,8 @@
 
 <div class="timer" class:running class:paused>
   <button class="timer-btn tap" on:click={toggle}
-    title={running ? 'Pause workout timer' : paused ? 'Resume workout timer' : 'Start workout timer'}
-    aria-label={running ? 'Pause workout timer' : paused ? 'Resume workout timer' : 'Start workout timer'}>
+    title={running ? $_('training.timer.pause') : paused ? $_('training.timer.resume') : $_('training.timer.start')}
+    aria-label={running ? $_('training.timer.pause') : paused ? $_('training.timer.resume') : $_('training.timer.start')}>
     <span class="material-symbols-rounded timer-icon">
       {running ? 'pause' : 'play_arrow'}
     </span>

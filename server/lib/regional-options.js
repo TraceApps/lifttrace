@@ -9,7 +9,7 @@
  * chose would read their 225 lbs as 225 kg.
  */
 export const REGIONAL_OPTIONS = {
-  language:   { env: 'DEFAULT_LANGUAGE',    values: ['en', 'es', 'it', 'ru', 'zh-Hans'] },
+  language:   { env: 'DEFAULT_LANGUAGE',    values: ['en', 'es', 'fr', 'it', 'ru', 'zh-Hans'] },
   dateFormat: { env: 'DEFAULT_DATE_FORMAT', values: ['US', 'EU', 'ISO'] },
   timeFormat: { env: 'DEFAULT_TIME_FORMAT', values: ['12h', '24h'] },
 };

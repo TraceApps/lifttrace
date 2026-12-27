@@ -239,9 +239,9 @@
           <button class="cardio-row-main" on:click={() => openEdit(s)} title={$_('diary.cardio.edit_title')}>
             <span class="cardio-activity">{s.activity}</span>
             <span class="cardio-meta">
-              {s.duration_min} min
+              {$_('statistics.n_min', { values: { n: s.duration_min } })}
               {#if s.distance != null && s.distance !== ''}· {s.distance} {s.distance_unit || 'km'}{/if}
-              {#if s.avg_hr != null && s.avg_hr !== ''}· {s.avg_hr} bpm{/if}
+              {#if s.avg_hr != null && s.avg_hr !== ''}· {$_('statistics.n_bpm', { values: { n: s.avg_hr } })}{/if}
             </span>
             {#if s.notes}
               <span class="cardio-notes">{s.notes}</span>

@@ -21,7 +21,7 @@
     if (!exercise || exporting) return;
     exporting = true;
     try { await exportExercise(exercise); }
-    catch (e) { showError(e.message || 'Export failed'); }
+    catch (e) { showError(e.message || $_('training.export_failed')); }
     exporting = false;
   }
 
@@ -84,7 +84,7 @@
       }
     } catch(e) {
       if (isNewest() && !quiet) {
-        loadError = e.message || 'Could not load exercise';
+        loadError = e.message || $_('exercise_detail.load_failed');
         showError(loadError);
       }
     }
@@ -201,17 +201,17 @@
     <button class="back-btn" on:click={() => window.history.length > 1 ? window.history.back() : push('/exercises')}>
       <span class="material-symbols-rounded">arrow_back</span>
     </button>
-    <h1>{exercise?.name || 'Exercise'}</h1>
+    <h1>{exercise?.name || $_('training.exercise')}</h1>
     {#if exercise}
-      <button class="header-btn" on:click={handleExport} disabled={exporting} title="Share exercise as JSON" aria-label="Share exercise as JSON">
+      <button class="header-btn" on:click={handleExport} disabled={exporting} title={$_('exercise_detail.share_json')} aria-label={$_('exercise_detail.share_json')}>
         <span class="material-symbols-rounded">{exporting ? 'hourglass_top' : 'share'}</span>
       </button>
     {/if}
     {#if isCustom}
-      <button class="header-btn" on:click={() => showEditor = true} title="Edit" aria-label="Edit exercise">
+      <button class="header-btn" on:click={() => showEditor = true} title={$_('common.edit')} aria-label={$_('training.edit_exercise')}>
         <span class="material-symbols-rounded">edit</span>
       </button>
-      <button class="header-btn danger" on:click={removeExercise} title="Delete" aria-label="Delete exercise">
+      <button class="header-btn danger" on:click={removeExercise} title={$_('common.delete')} aria-label={$_('training.delete_exercise')}>
         <span class="material-symbols-rounded">delete</span>
       </button>
     {/if}
@@ -220,12 +220,12 @@
   <ExerciseEditor bind:open={showEditor} {exercise} on:saved={onEditorSaved} />
 
   {#if loading}
-    <Spinner block label="Loading exercise…" />
+    <Spinner block label={$_('exercise_detail.loading')} />
   {:else if exercise}
     <div class="content">
       <button class="log-today-btn" on:click={logToday}>
         <span class="material-symbols-rounded">add_circle</span>
-        Log this in today's workout
+        {$_('exercise_detail.log_today')}
       </button>
 
       <ExerciseInfo {exercise} {pr} {history} />
@@ -237,7 +237,7 @@
               : detailKind === 'distance' ? $_('exercise_detail.longest_distance_over_time')
               : detailKind === 'calories' ? $_('exercise_detail.most_calories_over_time')
               : $_('exercise_detail.top_set_over_time')}</h3>
-            <span class="progress-meta">{progressPoints.length} sessions</span>
+            <span class="progress-meta">{$_('exercise_detail.session_count', { values: { count: progressPoints.length } })}</span>
           </div>
           <svg class="progress-svg" viewBox="0 0 {progressSvg.W} {progressSvg.H}" preserveAspectRatio="none">
             <polyline fill="none" stroke="var(--accent)" stroke-width="2"
@@ -258,7 +258,7 @@
       {#if similar.length > 0}
         <div class="similar-section">
           <h3 class="similar-title">{$_('exercise_detail.similar_exercises')}</h3>
-          <p class="similar-sub">Alternatives that train the same primary muscles — useful when equipment is taken or you're training somewhere new.</p>
+          <p class="similar-sub">{$_('exercise_detail.similar_hint')}</p>
           <div class="similar-grid">
             {#each similar as s (s.id)}
               <button class="similar-card" on:click={() => push(`/exercise/${s.id}`)}>
@@ -282,7 +282,7 @@
   {:else}
     <div class="load-error">
       <span class="material-symbols-rounded">error_outline</span>
-      <p>Couldn't load this exercise.</p>
+      <p>{$_('exercise_detail.load_failed_page')}</p>
       {#if loadError}<p class="err-detail">{loadError}</p>{/if}
       <div class="err-actions">
         <button class="btn btn-primary" on:click={load}>{$_('exercise_detail.try_again')}</button>

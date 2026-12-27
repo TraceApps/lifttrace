@@ -1774,7 +1774,7 @@ async function handle(method, path, body, query) {
   // Server wraps GET /:date and PUT /:date in { stats: ... }; range returns
   // a bare array. BodyStats.svelte reads data.stats off the wrapper.
   if (r === 'body-stats') {
-    if (id === 'range' && m === 'GET') return BodyStats.range(query?.from, query?.to);
+    if (id === 'range' && m === 'GET') return BodyStats.range(query?.start ?? query?.from, query?.end ?? query?.to);
     if (id              && m === 'GET') return { stats: await BodyStats.get(id) };
     if (id              && m === 'PUT') return { stats: await BodyStats.put(id, body || {}) };
   }

@@ -6,7 +6,9 @@
   import { foldText } from '../lib/search-text.js';
   import { push, replace, querystring } from 'svelte-spa-router';
   import { shortcutFromQuery, startWorkoutPlan } from '../lib/app-shortcut.js';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
+  import { categoryLabel } from '../lib/training-labels.js';
+  import { dateLocale, relMoment, weekdayNames, monthNames } from '../lib/rel-time.js';
   import { isNative, getServerUrl } from '../lib/platform.js';
   import { currentDate, todayLog, loadWorkout, loadWorkoutSessions, saveWorkout, saveMadeTheFinish, completedSetsToday, activeProgram, loadActiveProgram, todayPrescription, todaySessions, currentSessionId, switchSession, startNewSession, deleteSession } from '../stores/workout.js';
   import { weightUnit, screenKeepAwake, pageBanners, bannerStyle, restTimerEnabled, restAutoStart, restDuration, autoFillLastWeights, showCompletionSummary, exerciseReorderMethod, autoCollapseCompleted, autoNameWorkouts, bodyStatsVisible, confirmExerciseRemoval, autoGenerateWarmups, exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, caloriesBurnedEnabled, currentWeightKg, heightCm, ntFederationEnabled, cardioEnabled } from '../stores/settings.js';
@@ -160,9 +162,9 @@
   let showMonthPicker = false;
   $: calFirstDay    = new Date(calYear, calMonth, 1).getDay();
   $: calDaysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-  $: calMonthName   = new Date(calYear, calMonth, 1).toLocaleDateString(undefined, { month: 'long' });
+  $: calMonthName   = new Date(calYear, calMonth, 1).toLocaleDateString(dateLocale($locale), { month: 'long' });
   $: yearRange      = Array.from({ length: 22 }, (_, i) => (new Date().getFullYear() - 10) + i);
-  const DAY_LABELS  = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  $: DAY_LABELS     = weekdayNames($locale);
 
   // PR badges (src/lib/pr-sets.js is the one rule): each exercise's history
   // is fetched once and kept as it came; the badges are worked out from it,
@@ -253,7 +255,7 @@
   let excuseSaving = false;
   function openExcuseSheet() { showExcuseSheet = true; }
   function _longDate(dateStr) {
-    return new Date(dateStr + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: dateStr.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
+    return new Date(dateStr + 'T12:00:00').toLocaleDateString(dateLocale($locale), { weekday: 'long', month: 'long', day: 'numeric', year: dateStr.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' });
   }
   async function saveExcuse(e) {
     const { date, reason, note } = e.detail;
@@ -445,7 +447,7 @@
       const key = localDateStr(d);
       out.push({
         key,
-        dow: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+        dow: d.toLocaleDateString(dateLocale($locale), { weekday: 'narrow' }),
         dom: d.getDate(),
         done: activeDateSet.has(key),
         excused: excusedDateSet.has(key) ? excusedByDate.get(key) : null,
@@ -567,15 +569,15 @@
         const firstIdx = exercises.findIndex(e => e.superset_id === ssId);
         const names = group.map(g => g.exercise_name).filter(Boolean).slice(0, 2);
         return {
-          label: `Superset: ${names.join(' / ')}`,
-          setInfo: `Set ${done + 1} of ${working.length}`,
+          label: $_('training.superset_named', { values: { names: names.join(' / ') } }),
+          setInfo: $_('training.set_of', { values: { n: done + 1, total: working.length } }),
           anchorIdx: firstIdx,
           isSuperset: true,
         };
       }
       return {
-        label: ex.exercise_name || `Exercise ${i + 1}`,
-        setInfo: `Set ${done + 1} of ${working.length}`,
+        label: ex.exercise_name || $_('training.exercise_n', { values: { n: i + 1 } }),
+        setInfo: $_('training.set_of', { values: { n: done + 1, total: working.length } }),
         anchorIdx: i,
         isSuperset: false,
       };
@@ -617,19 +619,19 @@
 
   // Workout action sheet items (dynamic — includes timer reset when active)
   $: workoutActions = [
-    { label: 'Replace Workout', icon: 'swap_horiz', value: 'replace' },
-    { label: 'Copy From Yesterday', icon: 'content_copy', value: 'copy_yesterday' },
+    { label: $_('diary.actions.replace_workout'), icon: 'swap_horiz', value: 'replace' },
+    { label: $_('diary.actions.copy_yesterday'), icon: 'content_copy', value: 'copy_yesterday' },
     // Excuse a day you couldn't train (issue #121); a day trained already
     // counts as trained, so it isn't offered there.
     ...(excusedHere ? [{ label: $_('excused.action_edit'), icon: 'edit_calendar', value: 'excuse' }]
       : !trainedHere ? [{ label: $_('excused.action'), icon: 'event_busy', value: 'excuse' }] : []),
-    ...($timerState ? [{ label: 'Reset Timer', icon: 'timer_off', value: 'reset_timer' }] : []),
-    { label: 'Clear Workout', icon: 'delete_sweep', value: 'clear', danger: true },
+    ...($timerState ? [{ label: $_('diary.actions.reset_timer'), icon: 'timer_off', value: 'reset_timer' }] : []),
+    { label: $_('diary.actions.clear_workout'), icon: 'delete_sweep', value: 'clear', danger: true },
     // Issue #76: distinct from "Clear" (empties this session's content but
     // keeps the row) — this removes the row entirely. Previously there was
     // no way to do this from the UI at all. Only offered once a session
     // actually exists to delete.
-    ...($currentSessionId != null ? [{ label: 'Delete Workout', icon: 'delete_forever', value: 'delete', danger: true }] : []),
+    ...($currentSessionId != null ? [{ label: $_('diary.actions.delete_workout'), icon: 'delete_forever', value: 'delete', danger: true }] : []),
   ];
   // Small helper so the inline rail card can trigger the same action
   // path the mobile ActionSheet uses, without simulating a select event
@@ -811,18 +813,8 @@
     catch { inboxRows = []; }
     inboxLoading = false;
   }
-  function relInboxTime(t) {
-    if (!t) return '';
-    const then = new Date(t).getTime();
-    const diff = Date.now() - then;
-    const mins = Math.round(diff / 60000);
-    if (mins < 60) return mins <= 1 ? 'just now' : `${mins}m ago`;
-    const hrs = Math.round(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.round(hrs / 24);
-    if (days < 7) return `${days}d ago`;
-    return new Date(t).toLocaleDateString();
-  }
+  // Reactive, so the words follow a language that loads after the screen.
+  $: relInboxTime = (t) => relMoment(t, $_, $locale);
   async function inboxOpenDate(row) {
     showCoachInbox = false;
     // Explicit user action — mark this specific row seen on the server,
@@ -1192,15 +1184,15 @@
   $: isToday = $currentDate === localDateStr();
   $: isFuture = $currentDate > localDateStr();
 
-  function formatDateHeader(dateStr) {
+  $: formatDateHeader = (dateStr) => {
     const d = new Date(dateStr + 'T12:00:00');
     const today = new Date(); today.setHours(12,0,0,0);
     const diff = Math.round((d - today) / 86400000);
-    if (diff === 0) return 'Today';
-    if (diff === -1) return 'Yesterday';
-    if (diff === 1) return 'Tomorrow';
-    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  }
+    if (diff === 0) return $_('progress.date_today');
+    if (diff === -1) return $_('training.yesterday');
+    if (diff === 1) return $_('training.tomorrow');
+    return d.toLocaleDateString($locale === 'en' ? 'en-US' : dateLocale($locale), { weekday: 'short', month: 'short', day: 'numeric' });
+  };
 
   // ── Workout Actions ───────────────────────────────────────────────
   async function handleWorkoutAction(e) {
@@ -1934,7 +1926,7 @@
 
   async function removeExercise(idx) {
     if ($confirmExerciseRemoval) {
-      const name = exercises[idx]?.exercise_name || 'this exercise';
+      const name = exercises[idx]?.exercise_name || $_('diary.confirm.this_exercise');
       if (!await confirmDialog({
         title: $_('diary.confirm.remove_exercise_title'),
         message: $_('diary.confirm.remove_exercise_msg', { values: { name } }),
@@ -2141,7 +2133,7 @@
         .filter(ex => String(ex.superset_id) === String(supersetId))
         .map(ex => ex.exercise_name)
         .filter(Boolean);
-      const list = names.length ? names.join(', ') : 'All exercises in this superset';
+      const list = names.length ? names.join(', ') : $_('diary.confirm.all_in_superset');
       if (!await confirmDialog({
         title: $_('diary.confirm.remove_superset_title'),
         message: $_('diary.confirm.remove_superset_msg', { values: { list } }),
@@ -2260,15 +2252,15 @@
     exActionsTitle = ex.exercise_name;
     const actions = [];
     actions.push({ label: $_('set_video.film_set'), icon: 'videocam', value: 'film' });
-    actions.push({ label: 'Replace exercise', icon: 'swap_horiz', value: 'replace' });
+    actions.push({ label: $_('training.replace_exercise'), icon: 'swap_horiz', value: 'replace' });
     if (inSs) {
-      actions.push({ label: 'Remove from superset', icon: 'link_off', value: 'leave_ss' });
+      actions.push({ label: $_('training.remove_from_superset'), icon: 'link_off', value: 'leave_ss' });
     } else {
       if (existingSupersets.length > 0) {
-        actions.push({ label: 'Add to existing superset', icon: 'link', value: 'join_ss' });
+        actions.push({ label: $_('training.join_superset'), icon: 'link', value: 'join_ss' });
       }
       if (exercises.length >= 2) {
-        actions.push({ label: 'Start new superset…', icon: 'add_link', value: 'new_ss' });
+        actions.push({ label: $_('training.new_superset'), icon: 'add_link', value: 'new_ss' });
       }
     }
     exActionsList = actions;
@@ -2319,22 +2311,27 @@
   }
   function cancelEditName() { editingName = false; editNameValue = ''; }
 
+  function _nameCategory(id) {
+    const label = categoryLabel(id, $_);
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
   /** Derive a default workout name from primary muscle categories of the loaded exercises. */
   function suggestedWorkoutName() {
     if (!exercises.length) return '';
     const cats = new Set(exercises.map(e => (e.category || '').toLowerCase()).filter(Boolean));
     const has = (c) => cats.has(c);
-    if (has('chest') && has('shoulders') && !has('back')) return 'Push Day';
-    if (has('back') && (has('biceps') || has('arms')) && !has('chest')) return 'Pull Day';
+    if (has('chest') && has('shoulders') && !has('back')) return $_('training.auto_name.push');
+    if (has('back') && (has('biceps') || has('arms')) && !has('chest')) return $_('training.auto_name.pull');
     if (has('legs') || has('quadriceps') || has('hamstrings') || has('glutes')) {
-      if (cats.size <= 2) return 'Leg Day';
+      if (cats.size <= 2) return $_('training.auto_name.legs');
     }
-    if (has('arms') || (has('biceps') && has('triceps'))) return 'Arm Day';
-    if (has('chest') && has('back')) return 'Upper Body';
-    if (cats.size >= 4) return 'Full Body';
+    if (has('arms') || (has('biceps') && has('triceps'))) return $_('training.auto_name.arms');
+    if (has('chest') && has('back')) return $_('training.auto_name.upper');
+    if (cats.size >= 4) return $_('training.full_body');
     // Fallback: cap-cased first category
     const first = [...cats][0];
-    return first ? first.charAt(0).toUpperCase() + first.slice(1) + ' Day' : 'Workout';
+    return first ? $_('training.auto_name.category', { values: { category: _nameCategory(first) } }) : $_('statistics.hm_workout');
   }
 
   /** Auto-name the workout on first exercise add if setting is on + name is empty. */
@@ -2458,14 +2455,14 @@
       <span class="date-sub">{formatDateSub($currentDate)}</span>
     </button>
     {#if streakCount >= 2}
-      <span class="streak-chip" title={`${streakCount}-day streak`}>
+      <span class="streak-chip" title={$_('training.day_streak', { values: { n: streakCount } })}>
         🔥 {streakCount}
       </span>
     {/if}
     {#if !isToday}
       <button class="today-pill" on:click={goToday} title={$_('diary.nav.jump_to_today')}>
         <span class="material-symbols-rounded today-pill-icon">today</span>
-        Today
+        {$_('progress.date_today')}
       </button>
     {/if}
     <button class="btn-icon accent tap" on:click={nextDay} aria-label={$_('diary.nav.next_day')} title={$_('diary.nav.next_day')}>
@@ -2501,7 +2498,7 @@
          Hidden on mobile via CSS since mobile inlines the summary
          bar without any header. -->
     <div class="hud-title">
-      <span class="hud-title-text">Session</span>
+      <span class="hud-title-text">{$_('training.session')}</span>
     </div>
     <!-- Summary bar — single dense row (mobile) / vertical stack
          (desktop left column). Sets / exercises / volume / timer /
@@ -2529,7 +2526,7 @@
         {#if !$todayLog?.completed}
           <WorkoutTimer bind:minutes={durationMin} on:update={e => updateDuration(e.detail)} />
         {/if}
-        <button class="wake-toggle tap" class:active={$screenOn} on:click={toggleWakeLock} title={$screenOn ? 'Screen lock on' : 'Screen lock off'}>
+        <button class="wake-toggle tap" class:active={$screenOn} on:click={toggleWakeLock} title={$screenOn ? $_('training.screen_on') : $_('training.screen_off')}>
           <span class="material-symbols-rounded">
             {$screenOn ? 'stay_current_portrait' : 'screen_lock_portrait'}
           </span>
@@ -2541,10 +2538,10 @@
          HUD column at wide widths (and appears right below session
          progress on mobile too, which reads at least as well). -->
     {#if currentStatus}
-      <button class="now-strip" on:click={scrollToCurrent} title="Jump to this exercise">
+      <button class="now-strip" on:click={scrollToCurrent} title={$_('training.jump_exercise')}>
         <span class="material-symbols-rounded now-icon">play_arrow</span>
         <div class="now-info">
-          <span class="now-label">Now</span>
+          <span class="now-label">{$_('training.now')}</span>
           <span class="now-exercise">{currentStatus.label}</span>
         </div>
         <span class="now-set">{currentStatus.setInfo}</span>
@@ -2557,11 +2554,11 @@
     {#if exercises.length === 0 && !loading && !isFuture}
       <div class="hud-empty-card">
         <span class="material-symbols-rounded hud-empty-icon">fitness_center</span>
-        <p class="hud-empty-title">Nothing logged yet</p>
-        <p class="hud-empty-desc">Load a workout from a program or add an exercise to get started.</p>
+        <p class="hud-empty-title">{$_('training.nothing_logged')}</p>
+        <p class="hud-empty-desc">{$_('training.nothing_logged_hint')}</p>
         <button type="button" class="rail-action" on:click={openLoadWorkout}>
           <span class="material-symbols-rounded">library_books</span>
-          Load Workout
+          {$_('diary_extra.load_workout')}
         </button>
       </div>
     {/if}
@@ -2579,10 +2576,10 @@
           {$todayLog?.completed ? 'task_alt' : 'flag'}
         </span>
         <span class="hud-finish-text">
-          {$todayLog?.completed ? 'View summary' : 'Finish workout'}
+          {$todayLog?.completed ? $_('training.view_summary') : $_('training.finish_workout')}
         </span>
         {#if !$todayLog?.completed}
-          <span class="hud-finish-sub">{stats.completed}/{stats.total} sets</span>
+          <span class="hud-finish-sub">{$_('training.sets_done', { values: { done: stats.completed, total: stats.total } })}</span>
         {/if}
       </button>
     {/if}
@@ -2595,7 +2592,7 @@
       <div class="hud-notes-card">
         <div class="hud-notes-head">
           <span class="material-symbols-rounded">edit_note</span>
-          <span class="hud-notes-title">Session Notes</span>
+          <span class="hud-notes-title">{$_('training.session_notes')}</span>
         </div>
         <textarea
           class="hud-notes-input"
@@ -2654,7 +2651,7 @@
   {#if isFuture && !excusedHere}
     <div class="planning-badge">
       <span class="material-symbols-rounded">event_note</span>
-      Planning ahead — this workout is scheduled for {formatDateHeader($currentDate)}
+      {$_('training.planned_for', { values: { date: formatDateHeader($currentDate) } })}
     </div>
   {/if}
 
@@ -2730,7 +2727,7 @@
         </div>
         <div class="coach-feedback-body">
           <div class="coach-feedback-head">
-            <span>Coach {f.trainer_name || 'your trainer'}</span>
+            <span>{f.trainer_name ? $_('training.coach_named', { values: { name: f.trainer_name } }) : $_('training.your_coach')}</span>
             {#if f.updated_at}<span class="coach-feedback-time">· {relInboxTime(f.updated_at)}</span>{/if}
           </div>
           <div class="coach-feedback-note">{f.note}</div>
@@ -2749,14 +2746,14 @@
                 <button class="reply-save" class:flashed={replySavedFlash === f.id}
                         on:click={() => saveReply(f.id)}
                         disabled={replySaving === f.id || !(replyDrafts[f.id] || '').trim()}>
-                  {#if replySavedFlash === f.id}<span class="material-symbols-rounded" style="font-size:14px">check</span>{:else}{replySaving === f.id ? 'Saving…' : 'Reply'}{/if}
+                  {#if replySavedFlash === f.id}<span class="material-symbols-rounded" style="font-size:14px">check</span>{:else}{replySaving === f.id ? $_('common.saving') : $_('training.reply')}{/if}
                 </button>
               </div>
             </div>
           {:else if f.member_reply}
             <button class="my-reply" on:click={() => openReply(f)}>
               <span class="my-reply-label">
-                You{#if f.member_replied_at}{' · '}{relInboxTime(f.member_replied_at)}{/if}
+                {$_('training.you')}{#if f.member_replied_at}{' · '}{relInboxTime(f.member_replied_at)}{/if}
               </span>
               <span class="my-reply-text">{f.member_reply}</span>
               <span class="material-symbols-rounded my-reply-edit-icon">edit</span>
@@ -2764,7 +2761,7 @@
           {:else}
             <button class="reply-add" on:click={() => openReply(f)}>
               <span class="material-symbols-rounded" style="font-size:14px">reply</span>
-              Reply
+              {$_('training.reply')}
             </button>
           {/if}
         </div>
@@ -2835,7 +2832,7 @@
         />
       {:else}
         <button class="workout-title tap" on:click={startEditName} title={$_('diary.tap_to_rename')}>
-          <span class="workout-title-text">{workoutName || 'Untitled workout'}</span>
+          <span class="workout-title-text">{workoutName || $_('diary_extra.untitled_workout')}</span>
           <span class="material-symbols-rounded title-edit-icon">edit</span>
         </button>
       {/if}
@@ -2863,7 +2860,7 @@
   <!-- Exercise list -->
   <div class="exercise-list">
     {#if loading}
-      <Spinner block label="Loading workout…" />
+      <Spinner block label={$_('training.loading_workout')} />
     {:else if exercises.length === 0}
       <div class="empty-state">
         {#if excusedHere}
@@ -2872,8 +2869,8 @@
           <p>{$_('excused.empty_desc')}</p>
         {:else}
           <span class="material-symbols-rounded empty-icon">{isFuture ? 'event_note' : 'fitness_center'}</span>
-          <h3>{isFuture ? 'Plan ahead' : 'Ready to train?'}</h3>
-          <p>{isFuture ? 'Schedule a workout for this day or add exercises manually.' : 'Pick a quick start, or build from scratch.'}</p>
+          <h3>{isFuture ? $_('training.plan_ahead') : $_('training.ready')}</h3>
+          <p>{isFuture ? $_('training.plan_ahead_hint') : $_('training.ready_hint')}</p>
         {/if}
 
         <!-- Quick-start cards: active program, coach pick, last workout.
@@ -2910,11 +2907,11 @@
         <div class="empty-actions">
           <button class="btn btn-primary" on:click={openLoadWorkout}>
             <span class="material-symbols-rounded">calendar_month</span>
-            Load Workout
+            {$_('diary_extra.load_workout')}
           </button>
           <button class="btn btn-secondary" on:click={() => showPicker = true}>
             <span class="material-symbols-rounded">add</span>
-            Add Exercise
+            {$_('diary_extra.add_exercise_action')}
           </button>
         </div>
         {#if !excusedHere && !trainedHere}
@@ -3010,7 +3007,7 @@
                   </div>
                   <div class="ex-feedback-body">
                     <span class="ex-feedback-text">
-                      <strong>{f.trainer_name || 'Coach'}:</strong> {f.note}
+                      <strong>{f.trainer_name || $_('settings.users.new_coach')}:</strong> {f.note}
                     </span>
                     {#if f.updated_at}
                       <span class="ex-feedback-time">{relInboxTime(f.updated_at)}</span>
@@ -3028,20 +3025,20 @@
                           <button class="reply-save"
                                   on:click={() => saveReply(f.id)}
                                   disabled={replySaving === f.id || !(replyDrafts[f.id] || '').trim()}>
-                            {replySaving === f.id ? 'Saving…' : 'Reply'}
+                            {replySaving === f.id ? $_('common.saving') : $_('training.reply')}
                           </button>
                         </div>
                       </div>
                     {:else if f.member_reply}
                       <button class="my-reply" on:click={() => openReply(f)}>
-                        <span class="my-reply-label">You replied:</span>
+                        <span class="my-reply-label">{$_('training.you_replied')}</span>
                         <span class="my-reply-text">{f.member_reply}</span>
                         <span class="material-symbols-rounded my-reply-edit-icon">edit</span>
                       </button>
                     {:else}
                       <button class="reply-add" on:click={() => openReply(f)}>
                         <span class="material-symbols-rounded" style="font-size:14px">reply</span>
-                        Reply
+                        {$_('training.reply')}
                       </button>
                     {/if}
                   </div>
@@ -3067,7 +3064,7 @@
       {:else}
         <button class="notes-trigger tap" on:click={() => notesExpanded = true}>
           <span class="material-symbols-rounded">edit_note</span>
-          Add workout notes
+          {$_('training.add_notes')}
         </button>
       {/if}
 
@@ -3079,10 +3076,10 @@
             {$todayLog?.completed ? 'task_alt' : 'flag'}
           </span>
           <span class="finish-text">
-            {$todayLog?.completed ? 'View workout summary' : 'Finish workout'}
+            {$todayLog?.completed ? $_('training.view_workout_summary') : $_('training.finish_workout')}
           </span>
           {#if !$todayLog?.completed}
-            <span class="finish-sub">{stats.completed}/{stats.total} sets · {formatTimerMs($timerMs, { centi: false })}</span>
+            <span class="finish-sub">{$_('training.sets_done', { values: { done: stats.completed, total: stats.total } })} · {formatTimerMs($timerMs, { centi: false })}</span>
           {/if}
         </button>
       {/if}
@@ -3116,7 +3113,7 @@
     <aside
       use:portal
       class="diary-right-rail"
-      aria-label="Program context"
+      aria-label={$_('training.widgets.context')}
       bind:this={_diaryRightRailEl}
       style="--diary-rail-top:{_railStickyTopPx}px; --diary-rail-left:{_railFixedLeftPx}px; --diary-rail-width:{_railFixedWidthPx}px">
       {@render railWidgets()}
@@ -3134,9 +3131,9 @@
       type="button"
       class="rail-edge-tab"
       on:click={railToggleOverlay}
-      aria-label={_railOverlay ? 'Close widget panel' : 'Open widget panel'}
+      aria-label={_railOverlay ? $_('training.widgets.close') : $_('training.widgets.open')}
       aria-expanded={_railOverlay}
-      title={_railOverlay ? 'Close widgets' : 'Show widgets'}
+      title={_railOverlay ? $_('training.widgets.close_short') : $_('training.widgets.show')}
     >
       <span class="material-symbols-rounded" style="pointer-events:none">
         {_railOverlay ? 'chevron_right' : 'chevron_left'}
@@ -3148,7 +3145,7 @@
        widget snippet. Only mounts when the overlay is actually open
        so widgets don't double-instantiate under the pinned aside. -->
   {#if _railOverlay && $wideContent && !_railPinnedShown}
-    <aside use:portal class="diary-right-rail diary-right-rail-overlay" use:closeOnBack={() => _railOverlay = false} aria-label="Program context">
+    <aside use:portal class="diary-right-rail diary-right-rail-overlay" use:closeOnBack={() => _railOverlay = false} aria-label={$_('training.widgets.context')}>
       {@render railWidgets()}
     </aside>
   {/if}
@@ -3159,15 +3156,15 @@
        the mode controls (pin/hide/close). Icons match NT so both
        apps read as one system. -->
   <header class="rail-title">
-    <span class="rail-title-text">Overview</span>
+    <span class="rail-title-text">{$_('training.widgets.overview')}</span>
     <div class="rail-title-actions">
       {#if _railPinnedShown}
         <button
           type="button"
           class="rail-ctrl-btn"
           on:click={railHide}
-          aria-label="Hide widget panel"
-          title="Hide widgets (edge tab reopens)"
+          aria-label={$_('training.widgets.hide')}
+          title={$_('training.widgets.hide_hint')}
         >
           <span class="material-symbols-rounded">right_panel_close</span>
         </button>
@@ -3178,8 +3175,8 @@
           type="button"
           class="rail-ctrl-btn"
           on:click={railPin}
-          aria-label="Pin widget panel"
-          title="Pin widgets"
+          aria-label={$_('training.widgets.pin')}
+          title={$_('training.widgets.pin_short')}
         >
           <span class="material-symbols-rounded">push_pin</span>
         </button>
@@ -3188,8 +3185,8 @@
           type="button"
           class="rail-ctrl-btn"
           on:click={() => _railOverlay = false}
-          aria-label="Close widget panel"
-          title="Close"
+          aria-label={$_('training.widgets.close')}
+          title={$_('common.close')}
         >
           <span class="material-symbols-rounded">close</span>
         </button>
@@ -3202,7 +3199,7 @@
   <div class="rail-card">
       <div class="rail-card-head">
         <span class="material-symbols-rounded">calendar_view_week</span>
-        <span class="rail-card-title">This Week</span>
+        <span class="rail-card-title">{$_('training.widgets.this_week')}</span>
         <span class="rail-card-count">{weekWorkoutCount}/7</span>
       </div>
       <div class="rail-week-strip">
@@ -3222,14 +3219,14 @@
         {/each}
       </div>
       {#if streakCount >= 2}
-        <div class="rail-card-meta">🔥 {streakCount}-day streak</div>
+        <div class="rail-card-meta">🔥 {$_('training.day_streak', { values: { n: streakCount } })}</div>
       {/if}
     </div>
     {#if recentWorkouts.length > 0}
       <div class="rail-card">
         <div class="rail-card-head">
           <span class="material-symbols-rounded">history</span>
-          <span class="rail-card-title">Recent</span>
+          <span class="rail-card-title">{$_('training.widgets.recent')}</span>
         </div>
         <div class="rail-recent-list">
           <!-- Keyed by id: two sessions on one day (#76) share a date, and a
@@ -3237,7 +3234,7 @@
                `workout_name`, so every row read as untitled. -->
           {#each recentWorkouts as w (w.id)}
             <button type="button" class="rail-recent-row" on:click={() => goToDiaryDate(w.date)}>
-              <span class="rail-recent-date">{new Date(w.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+              <span class="rail-recent-date">{new Date(w.date + 'T12:00:00').toLocaleDateString(dateLocale($locale), { month: 'short', day: 'numeric' })}</span>
               <span class="rail-recent-name">{w.name || $_('diary_extra.untitled_workout')}</span>
             </button>
           {/each}
@@ -3267,10 +3264,10 @@
       <div class="rail-card">
         <div class="rail-card-head">
           <span class="material-symbols-rounded">assignment</span>
-          <span class="rail-card-title">Today's Plan</span>
+          <span class="rail-card-title">{$_('training.widgets.todays_plan')}</span>
         </div>
         <div class="rail-card-body">
-          <div class="rail-plan-name">{$todayPrescription.template_name || $todayPrescription.name || 'Scheduled workout'}</div>
+          <div class="rail-plan-name">{$todayPrescription.template_name || $todayPrescription.name || $_('training.scheduled_workout')}</div>
           {#if $todayPrescription.day_label}
             <div class="rail-plan-sub">{$todayPrescription.day_label}</div>
           {/if}
@@ -3286,7 +3283,7 @@
     {#if _railPinnedShown}
     <button class="rail-action" on:click={openLoadWorkout}>
       <span class="material-symbols-rounded">library_books</span>
-      Load Workout
+      {$_('diary_extra.load_workout')}
     </button>
     <!-- Body Stats — summary widget (weight + measurements +
          Log CTA) matching NT's BodyStatsWidget pattern. The full
@@ -3307,7 +3304,7 @@
     <div class="rail-card rail-actions-card">
       <div class="rail-card-head">
         <span class="material-symbols-rounded">tune</span>
-        <span class="rail-card-title">Workout Actions</span>
+        <span class="rail-card-title">{$_('diary.actions.workout_actions')}</span>
       </div>
       <div class="rail-actions-list">
         {#each workoutActions as a (a.value)}
@@ -3338,8 +3335,8 @@
         on:pointerdown={startAddFabDrag}
         data-no-pull-sync
         on:click={handleAddFabClick}
-        aria-label="Add · drag to reposition"
-        title="Tap to add · hold and drag to move"
+        aria-label={$_('training.fab_aria')}
+        title={$_('training.fab_title')}
       >
         <span class="material-symbols-rounded">add</span>
       </button>
@@ -3364,10 +3361,10 @@
       <h3 class="lw-title">{$_('diary_extra.load_workout')}</h3>
 
       {#if loadingPrograms}
-        <div class="lw-loading">Loading programs...</div>
+        <div class="lw-loading">{$_('programs.loading_list')}</div>
       {:else if programs.length === 0}
         <div class="lw-empty">
-          <p>No programs found. Create one in the Programs tab.</p>
+          <p>{$_('training.no_programs')}</p>
         </div>
       {:else}
         <!-- Program selector -->
@@ -3388,18 +3385,18 @@
              shown for a progressed program (duration_weeks > 1). -->
         {#if selectedProgram?.duration_weeks > 1 && selectedProgram?.is_active}
           <div class="lw-week-bar">
-            <button class="lw-week-nav" title="Regress a week"
+            <button class="lw-week-nav" title={$_('training.week_back')}
               disabled={(selectedProgram.current_week || 1) <= 1}
               on:click={() => setPlanWeek((selectedProgram.current_week || 1) - 1)}>
               <span class="material-symbols-rounded">chevron_left</span>
             </button>
             <span class="lw-week-label">{$_('programs.week_of', { values: { week: selectedProgram.current_week || 1, total: selectedProgram.duration_weeks } })}</span>
-            <button class="lw-week-nav" title="Advance a week"
+            <button class="lw-week-nav" title={$_('training.week_forward')}
               disabled={selectedProgram.on_complete !== 'repeat' && (selectedProgram.current_week || 1) >= selectedProgram.duration_weeks}
               on:click={advancePlanWeek}>
               <span class="material-symbols-rounded">chevron_right</span>
             </button>
-            <button class="lw-week-auto" title="Resume automatic week tracking"
+            <button class="lw-week-auto" title={$_('training.week_auto')}
               on:click={() => setPlanWeek(null)}>{$_('diary_extra.auto')}</button>
           </div>
           <!-- Excused days push a calendar program back a day each (#121). -->
@@ -3423,11 +3420,11 @@
                 <span class="lw-tpl-num">{idx + 1}</span>
                 <div class="lw-tpl-info">
                   <span class="lw-tpl-name">{t.name}</span>
-                  <span class="lw-tpl-meta">{(t.exercises || []).length} exercises</span>
+                  <span class="lw-tpl-meta">{$_('diary_extra.exercise_count', { values: { count: (t.exercises || []).length } })}</span>
                 </div>
                 <span class="lw-tpl-info-badge"
                   role="button" tabindex="0"
-                  aria-label="Show {t.name} details" title="Show details"
+                  aria-label={$_('training.show_details_of', { values: { name: t.name } })} title={$_('training.show_details')}
                   on:click|stopPropagation={() => openTemplateInfo(t)}
                   on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTemplateInfo(t); } }}>
                   <span class="material-symbols-rounded">info</span>
@@ -3437,9 +3434,9 @@
             {/each}
           </div>
         {:else if selectedProgram}
-          <p class="lw-empty">This program has no workout templates.</p>
+          <p class="lw-empty">{$_('training.program_empty')}</p>
         {:else}
-          <p class="lw-hint">Select a program above to see its workouts.</p>
+          <p class="lw-hint">{$_('training.select_program')}</p>
         {/if}
       {/if}
     </div>
@@ -3460,7 +3457,7 @@
           <div class="tpl-info-meta">{templateInfo.day_label}</div>
         {/if}
         {#if (templateInfo.exercises || []).length === 0}
-          <p class="lw-empty" style="padding:24px 0">This template has no exercises yet.</p>
+          <p class="lw-empty" style="padding:24px 0">{$_('training.template_empty')}</p>
         {:else}
           <div class="tpl-info-list">
             {#each templateInfo.exercises as ex, i}
@@ -3469,7 +3466,7 @@
               {#if showSsHeader}
                 <div class="tpl-info-ss-header">
                   <span class="material-symbols-rounded" style="font-size:14px">link</span>
-                  Superset
+                  {$_('superset_card.superset')}
                 </div>
               {/if}
               <div class="tpl-info-row" class:in-superset={!!ex.superset_id}>
@@ -3487,7 +3484,7 @@
           on:click={loadFromInfo}
           disabled={!(templateInfo.exercises || []).length}>
           <span class="material-symbols-rounded" style="font-size:18px">play_arrow</span>
-          Load Workout
+          {$_('diary_extra.load_workout')}
         </button>
       </div>
     {/if}
@@ -3496,7 +3493,7 @@
   <!-- Workout actions sheet -->
   <ActionSheet
     bind:open={showWorkoutActions}
-    title="Workout"
+    title={$_('statistics.hm_workout')}
     actions={workoutActions}
     on:select={handleWorkoutAction}
     on:cancel={() => showWorkoutActions = false}
@@ -3552,14 +3549,14 @@
   />
 
   <!-- Join existing superset picker -->
-  <Sheet bind:open={joinPickerOpen} title="Add to Superset">
+  <Sheet bind:open={joinPickerOpen} title={$_('workout_editor_ss.add_to_superset')}>
     <div class="ss-picker-body">
-      <p class="ss-picker-hint">Choose which superset to join:</p>
+      <p class="ss-picker-hint">{$_('workout_editor_ss.join_hint')}</p>
       {#each existingSupersets as ss}
         <button class="ss-option" on:click={() => handleJoinSs(ss.id)}>
           <span class="material-symbols-rounded ss-option-icon">link</span>
           <div class="ss-option-info">
-            <span class="ss-option-count">{ss.names.length} exercises</span>
+            <span class="ss-option-count">{$_('diary_extra.exercise_count', { values: { count: ss.names.length } })}</span>
             <span class="ss-option-names">{ss.names.join(' · ')}</span>
           </div>
         </button>
@@ -3568,10 +3565,10 @@
   </Sheet>
 
   <!-- Create new superset: pick companions -->
-  <Sheet bind:open={newSsPickerOpen} title="Create Superset">
+  <Sheet bind:open={newSsPickerOpen} title={$_('workout_editor_ss.create_superset')}>
     <div class="ss-picker-body">
       <p class="ss-picker-hint">
-        Group exercises with <strong>{exercises[exActionsIdx]?.exercise_name || ''}</strong>:
+        {$_('workout_editor_ss.create_hint', { values: { name: exercises[exActionsIdx]?.exercise_name || '' } })}
       </p>
       <div class="ss-pick-list">
         {#each exercises as ex, i}
@@ -3584,7 +3581,7 @@
         {/each}
       </div>
       <button class="btn btn-primary ss-confirm" disabled={newSsPicks.length === 0} on:click={handleCreateSs}>
-        Create superset ({newSsPicks.length + 1} exercises)
+        {$_('workout_editor_ss.create_confirm', { values: { count: newSsPicks.length + 1 } })}
       </button>
     </div>
   </Sheet>
@@ -3626,7 +3623,7 @@
           </div>
         {:else if showMonthPicker}
           <div class="dp-month-grid">
-            {#each ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] as m, i}
+            {#each monthNames($locale) as m, i}
               <button class="dp-mo-btn" class:dp-mo-sel={i === calMonth} on:click={() => calPickMonth(i)}>{m}</button>
             {/each}
           </div>
@@ -3690,9 +3687,9 @@
       </div>
     {/if}
     {#if inboxLoading}
-      <div class="inbox-empty">Loading…</div>
+      <div class="inbox-empty">{$_('common.loading')}</div>
     {:else if inboxRows.length === 0}
-      <div class="inbox-empty">No feedback yet.</div>
+      <div class="inbox-empty">{$_('training.no_feedback')}</div>
     {:else}
       {#each inboxRows as r (r.id)}
         <button class="inbox-row" class:unread={!r.seen_by_member_at}
@@ -3700,8 +3697,8 @@
           <span class="material-symbols-rounded inbox-icon">comment</span>
           <div class="inbox-body">
             <span class="inbox-title">
-              {r.trainer_name || 'Coach'} ·
-              {new Date(r.workout_date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+              {r.trainer_name || $_('settings.users.new_coach')} ·
+              {new Date(r.workout_date + 'T12:00:00').toLocaleDateString(dateLocale($locale), { weekday: 'short', month: 'short', day: 'numeric' })}
               {#if r.exercise_name} · {r.exercise_name}{/if}
             </span>
             <span class="inbox-note">{r.note}</span>

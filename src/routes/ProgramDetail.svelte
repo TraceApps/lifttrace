@@ -5,6 +5,7 @@
   import { weightUnit } from '../stores/settings.js';
   import { push } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
+  import { goalLabel } from '../lib/training-labels.js';
   import { LtApi } from '../lib/api.js';
   import { onSyncChanges, newestRead } from '../lib/sync-refresh.js';
   import { duplicateProgram as duplicate } from '../lib/program-actions.js';
@@ -265,9 +266,9 @@
     try {
       const updated = await LtApi.updateProgram(params.id, { name: next });
       program = updated?.id ? { ...program, ...updated } : { ...program, name: next };
-      showSuccess('Program renamed');
+      showSuccess($_('programs.toast_renamed'));
     } catch(e) {
-      showError(e.message || 'Rename failed');
+      showError(e.message || $_('program_detail.rename_failed'));
     }
     savingName = false;
     editingName = false;
@@ -285,13 +286,13 @@
   let programMenuOpen = false;
   $: programMenuActions = (() => {
     const items = [];
-    if (isOwner)                items.push({ label: 'Rename',           icon: 'edit',           value: 'rename' });
-    if (isOwner)                items.push({ label: 'Duration & progression', icon: 'tune',     value: 'settings' });
+    if (isOwner)                items.push({ label: $_('programs.rename'),           icon: 'edit',           value: 'rename' });
+    if (isOwner)                items.push({ label: $_('program_detail.duration_progression'), icon: 'tune',     value: 'settings' });
     /* Duplicate is available to anyone viewing the program (matches
        the previous unconditional Duplicate icon behaviour). */
-                                items.push({ label: 'Duplicate',        icon: 'content_copy',   value: 'duplicate' });
+                                items.push({ label: $_('programs.duplicate'),        icon: 'content_copy',   value: 'duplicate' });
     if (isCoach && isOwner)     items.push({ label: $_('program_detail.assign_to_client'), icon: 'person_add', value: 'assign' });
-    if (isOwner)                items.push({ label: 'Delete Program',   icon: 'delete',         value: 'delete',    danger: true });
+    if (isOwner)                items.push({ label: $_('program_detail.delete_program'),   icon: 'delete',         value: 'delete',    danger: true });
     return items;
   })();
   function onProgramMenuSelect(e) {
@@ -319,14 +320,14 @@
         on:keydown={onNameKey}
         disabled={savingName}
         maxlength="120"
-        aria-label="Program name"
+        aria-label={$_('programs.name_aria')}
       />
     {:else}
-      <h1>{program?.name || 'Program'}</h1>
+      <h1>{program?.name || $_('training.program')}</h1>
     {/if}
     <div class="header-actions">
       {#if programMenuActions.length}
-        <button class="btn-icon" on:click={() => programMenuOpen = true} title="Program actions" aria-label="Program actions" aria-haspopup="menu">
+        <button class="btn-icon" on:click={() => programMenuOpen = true} title={$_('programs.actions')} aria-label={$_('programs.actions')} aria-haspopup="menu">
           <span class="material-symbols-rounded">more_vert</span>
         </button>
       {/if}
@@ -335,33 +336,33 @@
 
   <ActionSheet
     bind:open={programMenuOpen}
-    title={program?.name || 'Program'}
+    title={program?.name || $_('training.program')}
     actions={programMenuActions}
     on:select={onProgramMenuSelect}
   />
 
   {#if loading}
-    <Spinner block label="Loading program…" />
+    <Spinner block label={$_('program_detail.loading')} />
   {:else if program}
     <div class="content">
       <!-- Info bar -->
       <div class="info-bar">
-        <span class="goal-tag">{program.goal}</span>
-        <span class="template-count">{program.templates?.length || 0} workouts</span>
+        <span class="goal-tag">{goalLabel(program.goal, $_)}</span>
+        <span class="template-count">{$_('training.workout_count', { values: { count: program.templates?.length || 0 } })}</span>
         {#if program.duration_weeks > 1}
           <span class="goal-tag week-tag">
             {program.is_active && program.current_week ? $_('programs.week_of', { values: { week: program.current_week, total: program.duration_weeks } }) : $_('programs.n_weeks', { values: { n: program.duration_weeks } })}
           </span>
         {/if}
         {#if program.is_active}
-          <button class="active-badge" on:click={deactivate} title="Tap to Deactivate">
+          <button class="active-badge" on:click={deactivate} title={$_('program_detail.tap_deactivate')}>
             <span class="material-symbols-rounded" style="font-size:14px">check_circle</span>
-            Active
+            {$_('programs.active')}
           </button>
         {:else}
           <button class="activate-btn" on:click={activate}>
             <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span>
-            Set Active
+            {$_('programs.set_active')}
           </button>
         {/if}
         <!-- Excused days push a calendar program back a day each (#121). -->
@@ -384,7 +385,7 @@
           {#if !othersProgram}
           <button class="btn-primary-sm" on:click={() => showAddTemplate = true}>
             <span class="material-symbols-rounded">add</span>
-            Add
+            {$_('diary_extra.add_menu_title')}
           </button>
           {/if}
         </div>
@@ -414,16 +415,16 @@
                      role="button"
                      tabindex="0">
                   <div class="tpl-left">
-                    {#if !othersProgram}<span class="material-symbols-rounded tpl-drag-handle" title="Drag to reorder">drag_indicator</span>{/if}
+                    {#if !othersProgram}<span class="material-symbols-rounded tpl-drag-handle" title={$_('training.drag_reorder')}>drag_indicator</span>{/if}
                     <span class="tpl-num">{idx + 1}</span>
                     <div class="tpl-info">
                       <span class="tpl-name">{t.name}</span>
-                      <span class="tpl-meta">{(t.exercises || []).length} exercises</span>
+                      <span class="tpl-meta">{$_('diary_extra.exercise_count', { values: { count: (t.exercises || []).length } })}</span>
                     </div>
                   </div>
                   <div class="tpl-right">
                     {#if !othersProgram}
-                    <button class="btn-icon-sm" on:click={e => deleteTemplate(e, t.id)} title="Delete">
+                    <button class="btn-icon-sm" on:click={e => deleteTemplate(e, t.id)} title={$_('common.delete')}>
                       <span class="material-symbols-rounded">close</span>
                     </button>
                     {/if}
@@ -436,7 +437,7 @@
         {:else}
           <div class="empty-templates">
             <span class="material-symbols-rounded">playlist_add</span>
-            <p>No workouts in this program yet.</p>
+            <p>{$_('programs.no_workouts')}</p>
             {#if !othersProgram}<button class="btn-primary-sm" on:click={() => showAddTemplate = true}>{$_('program_detail.add_workout')}</button>{/if}
           </div>
         {/if}
@@ -456,14 +457,14 @@
               </div>
             </div>
             {#if !(t.exercises || []).length}
-              <div class="ptp-empty-body">This workout has no exercises yet.</div>
+              <div class="ptp-empty-body">{$_('program_detail.workout_empty')}</div>
             {:else}
               <ol class="ptp-exercises">
                 {#each t.exercises as ex, i (ex.id || i)}
                   <li class="ptp-exercise">
                     <span class="ptp-ex-num">{i + 1}</span>
                     <div class="ptp-ex-body">
-                      <span class="ptp-ex-name">{ex.name || ex.exercise_name || 'Exercise'}</span>
+                      <span class="ptp-ex-name">{ex.name || ex.exercise_name || $_('training.exercise')}</span>
                       {#if ex.target_sets || ex.target_reps || ex.target_weight || ex.target_duration || ex.target_distance || ex.target_calories}
                         <span class="ptp-ex-spec">
                           {#if ex.target_sets}{ex.target_sets}{' × '}{/if}{#if ex.set_type === 'time'}{fmtSetDuration(parseDuration(ex.target_duration)) || ex.target_duration || ''}{:else if ex.set_type === 'distance'}{ex.target_distance ? `${ex.target_distance} ${distanceUnitOf(ex, $weightUnit === 'lbs')}` : ''}{:else if ex.set_type === 'calories'}{ex.target_calories ? `${ex.target_calories} cal` : ''}{:else if ex.target_reps}{ex.target_reps}{/if}{#if ex.target_weight}{' @ '}{ex.target_weight}{/if}
@@ -476,13 +477,13 @@
             {/if}
             <button class="btn btn-primary ptp-edit-btn" on:click={() => openTemplate(t.id)}>
               <span class="material-symbols-rounded">edit</span>
-              Edit Workout
+              {$_('program_detail.edit_workout')}
             </button>
           {:else}
             <div class="ptp-empty">
               <span class="material-symbols-rounded ptp-empty-icon">list_alt</span>
-              <p class="ptp-empty-title">Select a workout</p>
-              <p class="ptp-empty-desc">Tap any workout on the left to see its exercises here.</p>
+              <p class="ptp-empty-title">{$_('program_detail.select_workout')}</p>
+              <p class="ptp-empty-desc">{$_('program_detail.select_workout_hint')}</p>
             </div>
           {/if}
         </aside>
@@ -508,7 +509,7 @@
           <div class="avatar">{(m.full_name || m.username || '?')[0].toUpperCase()}</div>
           <div class="info">
             <span class="name">{m.full_name || m.username}</span>
-            <span class="sub">{m.active_program ? `Current: ${m.active_program}` : 'No active program'}</span>
+            <span class="sub">{m.active_program ? $_('program_detail.current_program', { values: { name: m.active_program } }) : $_('program_detail.no_active_program')}</span>
           </div>
           <span class="material-symbols-rounded chev">chevron_right</span>
         </button>
@@ -520,32 +521,32 @@
 <!-- Duration & progression settings (issue #13) -->
 <Sheet open={showSettings} on:close={() => showSettings = false}>
   <div class="form-sheet">
-    <h3 class="form-title">Duration & progression</h3>
+    <h3 class="form-title">{$_('program_detail.duration_progression')}</h3>
     <div class="form-group">
-      <label class="form-label">Duration (weeks)</label>
+      <label class="form-label">{$_('programs.duration_weeks')}</label>
       <input class="form-input" type="number" min="1" max="52" bind:value={settingsDuration} placeholder="1" />
-      <p class="form-hint">More than 1 enables a per-week progression matrix in the workout editor.</p>
+      <p class="form-hint">{$_('program_detail.duration_hint')}</p>
     </div>
     {#if settingsDuration > 1}
       <div class="form-group">
         <label class="form-label">{$_('program_detail.advance_week_by')}</label>
         <select class="form-select" bind:value={settingsAdvance}>
           <option value="sessions">{$_('program_detail.option_sessions')}</option>
-          <option value="calendar">Calendar (7 days per week)</option>
+          <option value="calendar">{$_('program_detail.option_calendar')}</option>
         </select>
       </div>
       <div class="form-group">
         <label class="form-label">{$_('program_detail.past_final_week')}</label>
         <select class="form-select" bind:value={settingsOnComplete}>
           <option value="hold">{$_('program_detail.option_hold')}</option>
-          <option value="repeat">Repeat from week 1</option>
+          <option value="repeat">{$_('program_detail.option_repeat')}</option>
         </select>
       </div>
     {/if}
     <div class="form-actions">
       <button class="btn btn-secondary" on:click={() => showSettings = false}>{$_('program_detail.cancel')}</button>
       <button class="btn btn-primary" on:click={saveSettings} disabled={savingSettings}>
-        {savingSettings ? 'Saving...' : 'Save'}
+        {savingSettings ? $_('common.saving') : $_('common.save')}
       </button>
     </div>
   </div>
@@ -557,13 +558,13 @@
     <h3 class="form-title">{$_('program_detail.new_workout')}</h3>
     <div class="form-group">
       <label class="form-label">{$_('program_detail.name')}</label>
-      <input class="form-input" type="text" bind:value={newTemplateName} placeholder="e.g. Upper Body A, Leg Day, Push" autofocus
+      <input class="form-input" type="text" bind:value={newTemplateName} placeholder={$_('program_detail.workout_name_ph')} autofocus
         on:keydown={e => e.key === 'Enter' && addTemplate()} />
     </div>
     <div class="form-actions">
       <button class="btn btn-secondary" on:click={() => showAddTemplate = false}>{$_('program_detail.cancel')}</button>
       <button class="btn btn-primary" on:click={addTemplate} disabled={creating || !newTemplateName.trim()}>
-        {creating ? 'Adding...' : 'Add Workout'}
+        {creating ? $_('program_detail.adding') : $_('program_detail.add_workout')}
       </button>
     </div>
   </div>

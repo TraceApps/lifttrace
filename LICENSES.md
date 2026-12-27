@@ -59,6 +59,7 @@ Same exercise data as the RapidAPI source but reachable at `oss.exercisedb.dev` 
 | ----- | ------- | ----- |
 | **Inter** (UI typeface) | [SIL Open Font License 1.1][ofl] | `public/fonts/inter-*.woff2` |
 | **Material Symbols Rounded** (icons) | [Apache License 2.0][apache] | `public/fonts/material-symbols-rounded.woff2` |
+| **Free Exercise DB** exercises and pictures (browser demo only) | [Public domain (Unlicense)](https://github.com/yuhonas/free-exercise-db) | `demo/exercises.json`, `demo/img/` |
 
 Fonts are served by your own instance, never from a CDN. One file per script
 subset, so a browser downloads only the scripts a page needs. Regenerate them

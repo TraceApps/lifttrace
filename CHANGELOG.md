@@ -10,6 +10,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **Sets ticked on a slow connection stay as you left them** ([#169](https://github.com/TraceApps/lifttrace/issues/169)). Each change in the Diary is saved a moment after you make it, and two saves could overlap: a set ticked and then unticked came back ticked, and one ticked right after another came back unticked. Saves now go one at a time, and changes made while one is on its way go up together in the next. A workout deleted while a change to it was still being saved no longer comes back.
+- **The clock and battery icons stay readable in the Android app.** They were white on the light theme too, and once the phone switched between light and dark with the app open, they could be black on dark. They now follow the theme the app is showing.
+
+### Translations
+
+- **French is in the language picker** ([#187](https://github.com/TraceApps/lifttrace/issues/187)), translated by @Drevilidan on Weblate. A phone set to French opens the app in it, and `DEFAULT_LANGUAGE` takes `fr`.
+- **The Diary, Programs and Exercises can be translated in full** (found with [#187](https://github.com/TraceApps/lifttrace/issues/187)). A few hundred words on these screens were written into the app in English, so they stayed English in every language: Today, Load Workout, the workout menu, set and superset actions, the calendar, program goals and exercise categories. They're on Weblate now, and dates there follow the app's language.
 
 ---
 
