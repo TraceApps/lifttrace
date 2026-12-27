@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.5.0-dev06] - 2026-12-27 (pre-release)
+
+Sixth dev pre-release of the 1.5.0 minor: finish a workout when you choose, restore backups on a phone without a server, a Settings search that finds everything, and LiftTrace in French.
+
 ### Added
 
 - **Finish a workout yourself instead of on the last set** ([#160](https://github.com/TraceApps/lifttrace/issues/160), by @daniel-bernardino747). Settings > Workout > Finish Workout Automatically, on by default. Turn it off if you add exercises as you go: ticking the last set no longer ends the workout, stops the timer and opens the summary; it ends when you tap Finish Workout. The watch still ends it on its last set.
