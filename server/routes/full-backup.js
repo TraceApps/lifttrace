@@ -302,27 +302,27 @@ function restoreFromZip(zip) {
     // every phone pulls the restored rows, the deleted ones as deleted, and
     // drops them. A backup from before deleted_at has none: all alive.
 
-    // Restore custom exercises (user-created, not global seeds)
-    const insExercise = db.prepare(`INSERT OR IGNORE INTO exercises (id,name,category,primary_muscles,secondary_muscles,equipment,instructions,tips,img_url,gif_url,video_url,external_id,source,is_global,created_by,created_at,load_type,set_type,field_times,deleted_at) VALUES (@id,@name,@category,@primary_muscles,@secondary_muscles,@equipment,@instructions,@tips,@img_url,@gif_url,@video_url,@external_id,@source,@is_global,@created_by,@created_at,@load_type,@set_type,@field_times,@deleted_at)`);
-    for (const e of data.exercises || []) insExercise.run({ load_type: null, set_type: null, field_times: null, deleted_at: null, ...e });
+    // The library stays, custom exercises come back. Where this server knows
+    // an exercise by another id than the backup, what names it follows.
+    const exerciseIds = restoreExercises(data.exercises || []);
 
     const insProgram = db.prepare(`INSERT OR IGNORE INTO programs (id,name,description,goal,created_by,visibility,created_at,duration_weeks,advance_mode,on_complete,field_times,deleted_at) VALUES (@id,@name,@description,@goal,@created_by,@visibility,@created_at,@duration_weeks,@advance_mode,@on_complete,@field_times,@deleted_at)`);
     for (const p of data.programs || []) insProgram.run({ field_times: null, deleted_at: null, ..._withProgramDefaults(p) });
 
     const insTemplate = db.prepare(`INSERT OR IGNORE INTO workout_templates (id,program_id,name,day_label,order_index,exercises,created_at,field_times,deleted_at) VALUES (@id,@program_id,@name,@day_label,@order_index,@exercises,@created_at,@field_times,@deleted_at)`);
-    for (const t of data.workout_templates || []) insTemplate.run({ field_times: null, deleted_at: null, ...t });
+    for (const t of data.workout_templates || []) insTemplate.run({ field_times: null, deleted_at: null, ..._withExerciseIds(t, exerciseIds) });
 
     const insAssign = db.prepare(`INSERT OR IGNORE INTO program_assignments (id,program_id,assigned_to,assigned_by,start_date,active,assigned_at,week_cursor,week_cursor_session_base,week_cursor_pinned_at,deleted_at) VALUES (@id,@program_id,@assigned_to,@assigned_by,@start_date,@active,@assigned_at,@week_cursor,@week_cursor_session_base,@week_cursor_pinned_at,@deleted_at)`);
     for (const a of data.program_assignments || []) insAssign.run(_withField(_withAssignDefaults(a), 'deleted_at'));
 
     // A backup from before the Accept step has no status: accepted, as at upgrade.
     const insPrescription = db.prepare(`INSERT OR IGNORE INTO coach_prescriptions (id,trainer_id,member_id,date,template_id,name,exercises,notes,created_at,status,responded_at) VALUES (@id,@trainer_id,@member_id,@date,@template_id,@name,@exercises,@notes,@created_at,@status,@responded_at)`);
-    for (const cp of data.coach_prescriptions || []) insPrescription.run({ responded_at: null, ...cp, status: cp.status || 'accepted' });
+    for (const cp of data.coach_prescriptions || []) insPrescription.run({ responded_at: null, ..._withExerciseIds(cp, exerciseIds), status: cp.status || 'accepted' });
 
     // session_seq: the order of a day's workouts (issue #76); 0, as at
     // upgrade, in a backup from before it.
     const insWorkout = db.prepare(`INSERT OR IGNORE INTO workout_log (id,user_id,date,template_id,program_id,name,exercises,notes,duration_min,completed,created_at,program_week,field_times,deleted_at,session_seq) VALUES (@id,@user_id,@date,@template_id,@program_id,@name,@exercises,@notes,@duration_min,@completed,@created_at,@program_week,@field_times,@deleted_at,@session_seq)`);
-    for (const w of data.workout_log || []) insWorkout.run({ ..._withField(_withField(_withField(w, 'program_week'), 'field_times'), 'deleted_at'), session_seq: w.session_seq ?? 0 });
+    for (const w of data.workout_log || []) insWorkout.run({ ..._withField(_withField(_withField(_withExerciseIds(w, exerciseIds), 'program_week'), 'field_times'), 'deleted_at'), session_seq: w.session_seq ?? 0 });
 
     // Exercises and sets deleted inside a workout or workout day
     // (workout_tombstones): what keeps a device that still holds one from
@@ -410,7 +410,7 @@ function restoreFromZip(zip) {
     }
 
     const insSettings = db.prepare(`INSERT OR IGNORE INTO user_settings (user_id,key,value,field_times) VALUES (@user_id,@key,@value,@field_times)`);
-    for (const s of data.user_settings || []) insSettings.run(_withField(s, 'field_times'));
+    for (const s of data.user_settings || []) insSettings.run(_withField(_settingWithExerciseIds(s, exerciseIds), 'field_times'));
 
     const insConfig = db.prepare(`INSERT OR REPLACE INTO app_config (key,value) VALUES (@key,@value)`);
     for (const c of data.app_config || []) insConfig.run(c);
@@ -530,6 +530,81 @@ function restoreFromZip(zip) {
   logTwoStepAfterRestore();
   // A backup from before TraceApps/cooktrace#92 holds secrets in the clear: stored encrypted.
   try { sealStoredSecrets(db); } catch (e) { logger.warn(`[secrets] not sealed after restore: ${e.message}`); }
+}
+
+/**
+ * Put back the backup's exercises next to the library this server has (it
+ * isn't emptied). Returns the ids that changed (backup's -> this server's):
+ * a library exercise this server has under another id (another server's
+ * backup, or a library imported in another order) keeps this server's, and
+ * one whose id is another exercise here gets a new one.
+ */
+function restoreExercises(rows) {
+  const insExercise = db.prepare(`INSERT INTO exercises (id,name,category,primary_muscles,secondary_muscles,equipment,instructions,tips,img_url,gif_url,video_url,external_id,source,is_global,created_by,created_at,load_type,set_type,field_times,deleted_at) VALUES (@id,@name,@category,@primary_muscles,@secondary_muscles,@equipment,@instructions,@tips,@img_url,@gif_url,@video_url,@external_id,@source,@is_global,@created_by,@created_at,@load_type,@set_type,@field_times,@deleted_at)`);
+  const insert = (e, id) => Number(insExercise.run({ load_type: null, set_type: null, field_times: null, deleted_at: null, ...e, id }).lastInsertRowid);
+  // The same library exercise: its catalog's id for it, else its name (one
+  // imported long ago has no catalog id). By name only among those this
+  // server had, and never a deleted one for one that isn't: a backup can
+  // hold a cleared library and the same one imported again.
+  const named = (here, e) => here.name === e.name && !!(e.deleted_at || !here.deleted_at);
+  const byId = new Map(), byCatalogId = new Map(), byName = new Map();
+  const add = (e, id) => {
+    byId.set(id, e);
+    if (!e.is_global) return;
+    if (e.external_id != null) byCatalogId.set(`${e.source}\n${e.external_id}`, id);
+  };
+  const known = e => {
+    if (!e.is_global) return null;
+    const others = (byName.get(`${e.source}\n${e.name}`) || []).filter(id => named(byId.get(id), e));
+    if (e.external_id == null) return others[0] ?? null;
+    return byCatalogId.get(`${e.source}\n${e.external_id}`) ?? others.find(id => byId.get(id).external_id == null) ?? null;
+  };
+  for (const e of db.prepare('SELECT * FROM exercises ORDER BY id').all()) {
+    add(e, e.id);
+    const key = `${e.source}\n${e.name}`;
+    if (e.is_global) byName.set(key, [...(byName.get(key) || []), e.id]);
+  }
+
+  const ids = new Map(), clashes = [];
+  for (const e of rows) {
+    const here = byId.get(e.id);
+    // Still the one it was, perhaps renamed since.
+    const same = here && here.is_global && e.is_global && here.source === e.source
+      && (here.external_id != null && e.external_id != null ? here.external_id === e.external_id : here.created_at === e.created_at || named(here, e));
+    if (same) continue;
+    const id = known(e);
+    if (id != null) ids.set(e.id, id);
+    else if (here) clashes.push(e);
+    else add(e, insert(e, e.id));
+  }
+  // Last, so a new id is above every id the backup uses.
+  for (const e of clashes) {
+    let id = known(e);
+    if (id == null) add(e, id = insert(e, null));
+    ids.set(e.id, id);
+  }
+  return ids;
+}
+
+// A row whose `exercises` name exercises by id, with the ids of this server.
+function _withExerciseIds(row, ids) {
+  if (!ids.size) return row;
+  const list = _entriesOf(row);
+  if (!list.some(e => ids.has(Number(e?.exercise_id)))) return row;
+  return { ...row, exercises: JSON.stringify(list.map(e => (ids.has(Number(e?.exercise_id)) ? { ...e, exercise_id: ids.get(Number(e.exercise_id)) } : e))) };
+}
+
+// Settings kept per exercise, by id (src/lib/sync.js keeps the same list).
+const EXERCISE_SETTINGS = new Set(['restPerExercise', 'exerciseLoadTypes', 'exerciseSetTypes', 'exerciseDistanceUnits', 'favoriteExercises']);
+function _settingWithExerciseIds(row, ids) {
+  if (!ids.size || !EXERCISE_SETTINGS.has(row.key)) return row;
+  let value;
+  try { value = JSON.parse(row.value); } catch { return row; }
+  const to = id => ids.get(Number(id)) ?? id;
+  if (Array.isArray(value)) value = [...new Set(value.map(to))];
+  else if (value && typeof value === 'object') value = Object.fromEntries(Object.entries(value).map(([id, v]) => [to(id), v]));
+  else return row;
+  return { ...row, value: JSON.stringify(value) };
 }
 
 // Tables whose rows a device pulls whole and that say a row is gone only by

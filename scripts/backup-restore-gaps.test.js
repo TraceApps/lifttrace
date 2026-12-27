@@ -331,3 +331,80 @@ test('a backup with accounts restored on a server without them keeps nothing of 
     assert.equal(S1.sql((d) => d.prepare(`SELECT COUNT(*) AS n FROM set_media WHERE url = 'set-media/solo.mp4'`).get().n), 0);
   } finally { await S1.close(); }
 });
+
+test("restored on a server with its own library, workouts still name their own exercises", { skip }, async () => {
+  const lib = (d, id, name, ext, global = 1) => d.prepare(`INSERT INTO exercises (id, name, source, external_id, is_global) VALUES (?, ?, ?, ?, ?)`).run(id, name, global ? 'wger' : 'custom', ext, global);
+  const uid = S.ids.lifter;
+  S.sql((d) => {
+    lib(d, 7001, 'Library Squat', 501); lib(d, 7002, 'Library Row', 502); lib(d, 7003, 'My Curl', null, 0); lib(d, 7004, 'Library Dip', 504);
+    const entries = JSON.stringify([7001, 7002, 7003, 7004].map((id) => ({ uuid: `lib${id}`, exercise_id: id, name: 'x', sets: [] })));
+    d.prepare(`INSERT INTO workout_log (user_id, date, name, exercises) VALUES (?, '2026-05-01', 'Library Day', ?)`).run(uid, entries);
+    const p = d.prepare(`INSERT INTO programs (name, created_by) VALUES ('Library Plan', ?)`).run(uid).lastInsertRowid;
+    d.prepare(`INSERT INTO workout_templates (program_id, name, exercises) VALUES (?, 'Library Day', ?)`).run(p, entries);
+    const put = d.prepare(`INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)`);
+    put.run(uid, 'favoriteExercises', '[7003,7001]'); put.run(uid, 'restPerExercise', '{"7003":90,"7002":60}');
+  });
+  let zip;
+  const names = (s) => s.sql((d) => {
+    const nameOf = (id) => d.prepare('SELECT name FROM exercises WHERE id = ?').get(id)?.name;
+    const of = (table) => JSON.parse(d.prepare(`SELECT exercises FROM ${table} WHERE name = 'Library Day'`).get().exercises).map((e) => nameOf(e.exercise_id));
+    const setting = (key) => JSON.parse(d.prepare('SELECT value FROM user_settings WHERE user_id = ? AND key = ?').get(uid, key).value);
+    return { log: of('workout_log'), day: of('workout_templates'), fav: setting('favoriteExercises').map(nameOf), rest: Object.fromEntries(Object.entries(setting('restPerExercise')).map(([id, v]) => [nameOf(id), v])) };
+  });
+  // One imported long ago, without its catalog's id.
+  S.sql((d) => d.prepare('UPDATE exercises SET external_id = NULL WHERE id = 7004').run());
+  const mine = ['Library Squat', 'Library Row', 'My Curl', 'Library Dip'];
+  const want = { log: mine, day: mine, fav: ['My Curl', 'Library Squat'], rest: { 'My Curl': 90, 'Library Row': 60 } };
+  assert.deepEqual(names(S), want);
+  zip = join(S.dir, 'backups', await S.backup());
+
+  const S1 = server();
+  try {
+    await S1.boot();
+    // Imported in another order there; 7002 and 7003 are something else.
+    S1.sql((d) => { lib(d, 7002, 'Library Squat', 501); lib(d, 7003, 'Other Lift', 599); lib(d, 7001, 'Library Row', 502); lib(d, 7009, 'Library Dip', 504); });
+    await S1.uploadRestore(zip);
+    assert.deepEqual(names(S1), want);
+    const count = () => S1.sql((d) => d.prepare('SELECT COUNT(*) AS n FROM exercises').get().n);
+    const before = count();
+    assert.equal(S1.sql((d) => d.prepare(`SELECT COUNT(*) AS n FROM exercises WHERE name = 'Library Dip'`).get().n), 1, 'known by its name too');
+    assert.equal(S1.sql((d) => d.prepare('SELECT name FROM exercises WHERE id = 7003').get().name), 'Other Lift', "that server's own library stays");
+    S1.tok.admin = S.tok.admin;
+    await S1.uploadRestore(zip);
+    assert.deepEqual(names(S1), want, 'the same after a second restore');
+    assert.equal(count(), before, 'which adds nothing');
+  } finally { await S1.close(); }
+
+  // Back on the server it came from, nothing moves, renamed or not.
+  S.sql((d) => d.prepare(`UPDATE exercises SET name = 'Renamed Dip' WHERE id = 7004`).run());
+  const ids = () => S.sql((d) => d.prepare(`SELECT exercises FROM workout_log WHERE name = 'Library Day'`).get().exercises);
+  const idsBefore = ids();
+  await S.uploadRestore(zip);
+  assert.equal(ids(), idsBefore);
+});
+
+test('a library cleared and imported again stays whole on another server', { skip }, async () => {
+  // The first import, from before exercises kept their catalog's id, was
+  // cleared; the second is the one in use, with the user's tips.
+  S.sql((d) => {
+    const put = d.prepare(`INSERT INTO exercises (id, name, source, external_id, is_global, tips, deleted_at) VALUES (?, ?, 'free-db', ?, 1, ?, ?)`);
+    for (let i = 0; i < 5; i++) { put.run(8000 + i, `Again ${i}`, null, null, '2026-01-01 00:00:00'); put.run(8100 + i, `Again ${i}`, 900 + i, 'mine', null); }
+    d.prepare(`INSERT INTO workout_log (user_id, date, name, exercises) VALUES (?, '2026-05-02', 'Again Day', '[{"uuid":"ag1","exercise_id":8101,"name":"x","sets":[]}]')`).run(S.ids.lifter);
+  });
+  const zip = join(S.dir, 'backups', await S.backup());
+  const check = async (prepare) => {
+    const S1 = server();
+    try {
+      await S1.boot();
+      S1.sql(prepare);
+      await S1.uploadRestore(zip);
+      return S1.sql((d) => {
+        const id = JSON.parse(d.prepare(`SELECT exercises FROM workout_log WHERE name = 'Again Day'`).get().exercises)[0].exercise_id;
+        return { live: d.prepare(`SELECT COUNT(*) AS n FROM exercises WHERE name LIKE 'Again %' AND deleted_at IS NULL AND tips = 'mine'`).get().n, used: d.prepare('SELECT name, tips, deleted_at FROM exercises WHERE id = ?').get(id) };
+      });
+    } finally { await S1.close(); }
+  };
+  const want = { live: 5, used: { name: 'Again 1', tips: 'mine', deleted_at: null } };
+  assert.deepEqual(await check(() => {}), want, 'an empty server');
+  assert.deepEqual(await check((d) => { for (let i = 0; i < 5; i++) d.prepare(`INSERT INTO exercises (id, name, source, is_global, created_at, deleted_at) VALUES (?, ?, 'free-db', 1, '2026-01-02 00:00:00', '2026-02-02 00:00:00')`).run(8100 + i, `Again ${i}`); }), want, 'one with a cleared library of its own');
+});
