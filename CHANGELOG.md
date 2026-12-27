@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - **Long questions to Trace work with the newest Claude models.** When a question needed every step Trace may take, Claude refused the last request and you got an error instead of an answer.
+- **The Android app shows today's workout right after you sign in.** Until the first sync finished, the Diary said there was nothing logged, and could for a while with a big exercise library.
 - **Trace says when Claude declined to answer** instead of showing an empty or cut-off reply.
 
 ### Security

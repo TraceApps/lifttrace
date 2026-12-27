@@ -118,6 +118,22 @@ function _isLocalFirstGet(path, method) {
   return LOCAL_FIRST_GET_PATTERNS.some(re => re.test(cleanPath));
 }
 
+// Right after the first sign-in the device's copy is still empty: until its
+// first sync is done, an empty answer means "not here yet", so the server is
+// asked (offline, the read fallback answers from the device after all). An
+// answer with something in it is always the device's.
+async function _notHereYet(res) {
+  if (res.ok) {
+    const v = await res.clone().json().catch(() => null);
+    const none = (x) => x == null || (Array.isArray(x) && !x.length);
+    if (!none(v) && !(typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(none))) return false;
+  }
+  try {
+    const { getSyncMeta } = await import('./db-native.js');
+    return !(await getSyncMeta('last_pull_at'));
+  } catch { return false; }
+}
+
 // Debounce + last-fired tracking for the background sync trigger so reads
 // fired in rapid succession (a route load fetching 4-5 endpoints) only kick
 // one pullSnapshot. The actual sync engine has its own `_syncing` re-entry
@@ -201,7 +217,7 @@ async function _dispatchServerWithFallback(url, init, serverUrl, origFetch) {
       // server rather than failing a request the server can serve (#101).
       if (cached.status !== 501) {
         _kickBackgroundSync();
-        return cached;
+        if (!(await _notHereYet(cached))) return cached;
       }
     } catch {
       // Local handler threw — fall through to server.
