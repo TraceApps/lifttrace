@@ -245,8 +245,51 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// Only this app's own backup: another Trace app's has a database.json too, and
+// restoring one emptied the server, its accounts as well.
+function _readBackup(zip) {
+  let data = null;
+  try { data = JSON.parse(zip.readAsText('database.json')); } catch { /* below */ }
+  if (!['users', 'exercises', 'programs', 'workout_log'].every(t => Array.isArray(data?.[t]))) {
+    throw Object.assign(new Error('This is not a LiftTrace backup. Nothing was changed.'), { status: 400 });
+  }
+  return data;
+}
+
+// Guarded against zip-slip + zip-bomb.
+function _restoreImages(zip) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  const allEntries = zip.getEntries();
+  if (allEntries.length > ZIP_MAX_ENTRIES) {
+    throw new Error(`Backup rejected: too many entries (${allEntries.length} > ${ZIP_MAX_ENTRIES}).`);
+  }
+  let totalBytes = 0;
+  for (const entry of allEntries) {
+    if (!entry.entryName.startsWith('images/') || entry.isDirectory) continue;
+    const dest = _safeZipExtractPath(entry.entryName.slice('images/'.length), UPLOADS_DIR);
+    if (!dest) continue;                    // path-traversal attempt: silently skip
+    const bytes = entry.getData();
+    if (bytes.length !== entry.header.size) throw new Error(`Damaged file in the backup: ${entry.entryName}`);
+    totalBytes += bytes.length;
+    if (totalBytes > ZIP_MAX_UNCOMPRESSED_BYTES) {
+      throw new Error(`Backup rejected: uncompressed size exceeds ${Math.floor(ZIP_MAX_UNCOMPRESSED_BYTES / 1024 / 1024 / 1024)} GB.`);
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, bytes);
+  }
+}
+
+// The columns both the backup and this version have; the rest get their defaults.
+function _insertKnown(table, row) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name).filter(c => c in row);
+  db.prepare(`INSERT OR IGNORE INTO ${table} (${cols.join(',')}) VALUES (${cols.map(c => '@' + c).join(',')})`).run(row);
+}
+
 function restoreFromZip(zip) {
-  const data = JSON.parse(zip.readAsText('database.json'));
+  const data = _readBackup(zip);
+  // The files first: a damaged one or a full disk stops here, with the data
+  // still as it was.
+  _restoreImages(zip);
   // Signed-out sessions stay signed out (lib/session-version.js).
   keepSessionVersions(() => db.transaction(() => {
     // What devices may hold of the tables that say a row is gone only with
@@ -472,25 +515,9 @@ function restoreFromZip(zip) {
     // round-tripped as-is. Restoring on a host with a different JWT_SECRET
     // (and no TOKEN_ENC_KEY override) will fail to decrypt — admin will
     // need to re-enter the secret in Settings → OIDC.
-    try {
-      const insProvider = db.prepare(`INSERT OR IGNORE INTO oidc_providers
-        (id,issuer_url,client_id,client_secret,redirect_uris,scope,token_endpoint_auth_method,response_types,
-         id_token_signed_response_alg,userinfo_signed_response_alg,request_timeout_ms,
-         auto_register,auto_link_verified_email,auto_register_new_users,
-         admin_group_claim,admin_group_value,display_name,logo_url,is_active,created_at,updated_at)
-        VALUES (@id,@issuer_url,@client_id,@client_secret,@redirect_uris,@scope,@token_endpoint_auth_method,@response_types,
-                @id_token_signed_response_alg,@userinfo_signed_response_alg,@request_timeout_ms,
-                @auto_register,@auto_link_verified_email,@auto_register_new_users,
-                @admin_group_claim,@admin_group_value,@display_name,@logo_url,@is_active,@created_at,@updated_at)`);
-      for (const p of data.oidc_providers || []) insProvider.run(p);
-      const insLink = db.prepare(`INSERT OR IGNORE INTO user_oidc_links
-        (id,user_id,oidc_provider_id,oidc_sub,email_verified,last_login_at,created_at)
-        VALUES (@id,@user_id,@oidc_provider_id,@oidc_sub,@email_verified,@last_login_at,@created_at)`);
-      for (const l of data.user_oidc_links || []) insLink.run(l);
-    } catch (e) {
-      // OIDC tables may not exist on a backup taken from a pre-OIDC build —
-      // skip silently rather than abort the whole restore.
-    }
+    // One from an older version lacks the newer columns.
+    for (const p of data.oidc_providers || []) _insertKnown('oidc_providers', p);
+    for (const l of data.user_oidc_links || []) _insertKnown('user_oidc_links', l);
 
     // Backups taken during the pre-#34 window can carry duplicate global
     // exercises (INSERT OR IGNORE was a no-op without a UNIQUE constraint).
@@ -502,26 +529,6 @@ function restoreFromZip(zip) {
     catch (e) { logger.warn?.(`[restore] exercise dedupe skipped: ${e?.message || e}`); }
   })(), data.users);
 
-  // Restore images — guarded against zip-slip + zip-bomb
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  const allEntries = zip.getEntries();
-  if (allEntries.length > ZIP_MAX_ENTRIES) {
-    throw new Error(`Backup rejected: too many entries (${allEntries.length} > ${ZIP_MAX_ENTRIES}).`);
-  }
-  let totalBytes = 0;
-  for (const entry of allEntries) {
-    if (!entry.entryName.startsWith('images/') || entry.isDirectory) continue;
-    const rel = entry.entryName.slice('images/'.length);
-    const dest = _safeZipExtractPath(rel, UPLOADS_DIR);
-    if (!dest) continue;                    // path-traversal attempt — silently skip
-    const data = entry.getData();
-    totalBytes += data.length;
-    if (totalBytes > ZIP_MAX_UNCOMPRESSED_BYTES) {
-      throw new Error(`Backup rejected: uncompressed size exceeds ${Math.floor(ZIP_MAX_UNCOMPRESSED_BYTES / 1024 / 1024 / 1024)} GB.`);
-    }
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, data);
-  }
   seedSmtpFromEnv();
   seedAiFromEnv();
   // A backup from before coaching asked for consent: its trainers stay, as
@@ -726,9 +733,10 @@ function restoreTombstones(rows) {
 }
 
 function dumpDatabase() {
-  // OIDC tables may be missing on installs that haven't run the new schema
-  // yet — guard so an admin can still take a backup mid-upgrade.
-  const safe = (sql) => { try { return db.prepare(sql).all(); } catch { return []; } };
+  // A table not made yet is left out; one that can't be read stops the
+  // backup, which without it would look complete.
+  const has = db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`);
+  const safe = (sql) => (has.get(sql.split(' ').pop()) ? db.prepare(sql).all() : []);
   return {
     users:               db.prepare('SELECT * FROM users').all(),
     exercises:           db.prepare('SELECT * FROM exercises').all(),
@@ -827,13 +835,13 @@ router.post('/:name/restore', requireAdmin, (req, res) => {
   const filePath = path.join(BACKUPS_DIR, filename);
   if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Not found' });
   try { restoreFromZip(new AdmZip(filePath)); res.json({ ok: true }); }
-  catch (err) { res.status(500).json({ error: err.message }); }
+  catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 
 router.post('/upload-restore', requireAdmin, upload.single('backup'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   try { restoreFromZip(new AdmZip(req.file.path)); res.json({ ok: true }); }
-  catch (err) { res.status(500).json({ error: err.message }); }
+  catch (err) { res.status(err.status || 500).json({ error: err.message }); }
   finally { try { fs.unlinkSync(req.file.path); } catch {} }
 });
 

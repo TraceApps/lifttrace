@@ -302,6 +302,8 @@ test('every table is backed up and every column restored', { skip }, async () =>
   for (const m of restore.matchAll(/INSERT(?:\s+OR\s+\w+)?\s+INTO\s+(\w+)\s*\(([^)]*)\)/g)) {
     for (const c of m[2].split(',').map((x) => x.trim()).filter(Boolean)) (written[m[1]] ||= new Set()).add(c);
   }
+  // _insertKnown writes every column the table has now.
+  for (const m of restore.matchAll(/_insertKnown\('(\w+)'/g)) written[m[1]] = { has: () => true };
   const tables = S.sql((d) => d.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).all().map((r) => r.name));
   for (const t of tables) {
     if (NOT_BACKED_UP.has(t)) continue;
@@ -437,4 +439,46 @@ test("a library cleared in the backup stays in use on another server that has th
     await S1.uploadRestore(zip);
     assert.equal(S1.sql((d) => d.prepare('SELECT deleted_at FROM exercises WHERE id = 8300').get()).deleted_at, null);
   } finally { await S1.close(); }
+});
+
+test("a file that isn't LiftTrace's, or is damaged, changes nothing", { skip }, async () => {
+  const AdmZip = serverRequire('adm-zip');
+  const S1 = server();
+  try {
+    await S1.setup();
+    const all = () => S1.sql((d) => d.prepare('SELECT username FROM users ORDER BY id').all().map((u) => u.username));
+    const before = all();
+    const send = async (zip) => {
+      const form = new FormData();
+      form.append('backup', new Blob([zip]), 'b.zip');
+      const r = await fetch(S1.base + '/api/full-backup/upload-restore', { method: 'POST', headers: { Authorization: `Bearer ${S1.tok.admin}` }, body: form });
+      return [r.status, (await r.json()).error];
+    };
+    const other = new AdmZip();
+    other.addFile('database.json', Buffer.from(JSON.stringify({ users: [{ id: 1, username: 'x', password_hash: 'x', full_name: null, nickname: null, email: null, birthday: null, gender: null, avatar_url: null, role: 'admin', created_at: '2026-01-01' }], notes: [], recipes: [], app_config: [] })));
+    const answer = await send(other.toBuffer());
+    assert.deepEqual(all(), before, 'the accounts stay');
+    assert.deepEqual(answer, [400, 'This is not a LiftTrace backup. Nothing was changed.']);
+
+    // A picture whose bytes no longer match their checksum.
+    const zip = new AdmZip(join(S1.dir, 'backups', await S1.backup()));
+    const data = JSON.parse(zip.readAsText('database.json'));
+    zip.updateFile('database.json', Buffer.from(JSON.stringify({ ...data, users: data.users.slice(0, 1) })));
+    const mark = Buffer.from('PICTURE-BYTES-PICTURE-BYTES');
+    zip.addFile('images/a.jpg', mark);
+    zip.getEntry('images/a.jpg').header.method = 0;
+    const bytes = zip.toBuffer();
+    const at = bytes.indexOf(mark);
+    assert.ok(at > 0, 'stored as it is');
+    bytes[at] ^= 0xff;
+    assert.equal((await send(bytes))[0], 500);
+    assert.deepEqual(all(), before);
+  } finally { await S1.close(); }
+});
+
+test('a sign-in provider comes back from a backup made before its newer columns', { skip }, async () => {
+  S.sql((d) => d.prepare(`INSERT INTO oidc_providers (issuer_url, client_id, redirect_uris, display_name) VALUES ('https://idp.example.com', 'lt', '[]', 'Old IdP')`).run());
+  const zip = join(S.dir, 'backups', await S.backup());
+  await S.uploadRestore(zip, (data) => { for (const p of data.oidc_providers) { delete p.logo_url; delete p.request_timeout_ms; } });
+  assert.equal(S.sql((d) => d.prepare('SELECT display_name FROM oidc_providers').get())?.display_name, 'Old IdP');
 });
