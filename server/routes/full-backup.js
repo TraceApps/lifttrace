@@ -487,6 +487,14 @@ function restoreFromZip(zip) {
       id: null, used_at: null, created_at: null, ...r,
     });
 
+    // An email changed and not confirmed yet: without its row, the restored
+    // account's new address would count as confirmed.
+    db.prepare('DELETE FROM user_email_changes').run();
+    const insEmailChange = db.prepare(`INSERT OR IGNORE INTO user_email_changes (user_id, email, previous_email, changed_at) VALUES (@user_id, @email, @previous_email, @changed_at)`);
+    for (const c of (data.user_email_changes || []).filter(x => restoredUsers.has(x.user_id))) insEmailChange.run({
+      email: null, previous_email: null, changed_at: Date.now(), ...c,
+    });
+
     // What other apps and scripts use to reach this server, set up by hand:
     // API tokens (hashed) and webhooks (the secret locked with this server's
     // key, so on another server a delivery fails until the webhook is made
@@ -770,6 +778,7 @@ function dumpDatabase() {
     // are hashes.
     user_two_step:   db.prepare('SELECT * FROM user_two_step').all(),
     user_two_step_recovery: db.prepare('SELECT * FROM user_two_step_recovery').all(),
+    user_email_changes:  safe('SELECT * FROM user_email_changes'),
   };
 }
 

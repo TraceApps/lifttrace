@@ -277,16 +277,35 @@ test('a backup from before these columns restores', { skip }, async () => {
   assert.ok(S.sql((d) => d.prepare('SELECT COUNT(*) AS n FROM coach_feedback').get().n) >= 1);
 });
 
+test('an email not confirmed yet is still unconfirmed after a restore', { skip }, async () => {
+  const u = S.ids.lifter;
+  const row = { user_id: u, email: 'new@example.com', previous_email: 'old@example.com', changed_at: 1767225600000 };
+  S.sql((d) => {
+    d.prepare('UPDATE users SET email = ? WHERE id = ?').run(row.email, u);
+    d.prepare('INSERT INTO user_email_changes (user_id, email, previous_email, changed_at) VALUES (@user_id, @email, @previous_email, @changed_at)').run(row);
+  });
+  const filename = await S.backup();
+  const held = () => S.sql((d) => d.prepare('SELECT * FROM user_email_changes').all());
+  S.sql((d) => d.prepare('DELETE FROM user_email_changes').run());
+  await S.restore(filename);
+  assert.deepEqual(held(), [row]);
+  await S.restore(filename);
+  assert.deepEqual(held(), [row], 'once');
+  // A backup from before it was kept has none, and still restores.
+  await S.uploadRestore(join(S.dir, 'backups', filename), (data) => { delete data.user_email_changes; });
+  assert.deepEqual(held(), []);
+});
+
 // Every table is in the backup and every column comes back, so a column or
 // table added later can't go missing from a restore without this failing.
 // Left out on purpose: updated_at where the restore leaves it to the
 // trigger (now), so devices pull the rows again; users.trainer_id, set by
 // a second pass, and users.session_version, kept by keepSessionVersions
 // (lib/session-version.js); and short-lived or server-kept tables.
-// Minutes-to-days state: sign-in hand-offs, email-change and link
-// grants (lib/link-grant.js), replay keys of creates (lib/create-keys.js),
+// Minutes-to-days state: sign-in hand-offs, link grants
+// (lib/link-grant.js), replay keys of creates (lib/create-keys.js),
 // and the server's own deletion records.
-const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'create_keys', 'user_email_changes', 'oidc_link_grants']);
+const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'create_keys', 'oidc_link_grants']);
 const NOT_RESTORED = new Set([...NOT_BACKED_UP, 'password_reset_tokens']);
 const LEFT_TO_TRIGGER = {
   updated_at: ['ai_chat_history', 'body_stats_log', 'excused_days', 'exercises', 'program_assignments', 'programs', 'user_settings', 'workout_log', 'workout_templates', 'body_stat_media', 'set_media'],
