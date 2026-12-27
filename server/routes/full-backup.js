@@ -576,7 +576,11 @@ function restoreExercises(rows) {
     // Still the one it was, perhaps renamed since.
     const same = here && here.is_global && e.is_global && here.source === e.source
       && (here.external_id != null && e.external_id != null ? here.external_id === e.external_id : here.created_at === e.created_at || named(here, e));
-    if (same) { asBackedUp(e, e.id); continue; }
+    if (same) {
+      // Cleared or not is the backup's to say on its own server only.
+      asBackedUp(here.created_at === e.created_at ? e : { ...e, deleted_at: here.deleted_at }, e.id);
+      continue;
+    }
     const id = known(e);
     if (id != null) { ids.set(e.id, id); if (!e.deleted_at) asBackedUp(e, id); }
     else if (here) clashes.push(e);

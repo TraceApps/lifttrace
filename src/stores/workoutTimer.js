@@ -63,6 +63,11 @@ export function timerStampedAt() {
  */
 export function adoptTimer(state, at = 0) {
   state = sane(state);
+  // The watch doesn't know which of the day's workouts it is; this one does.
+  const mine = get(timerState);
+  // (Counting from zero, and not this one: started on the watch, for another.)
+  const fresh = state && !state.paused && !state.baseElapsed && state.startTime !== mine?.startTime;
+  if (state && !fresh && mine?.workoutId != null && mine.date === state.date) state = { ...state, workoutId: mine.workoutId };
   localStorage.setItem(AT_KEY, String(at || state?.at || Date.now()));
   if (state) localStorage.setItem(KEY, JSON.stringify(state));
   else localStorage.removeItem(KEY);
@@ -199,6 +204,19 @@ export function formatTimerMs(ms, opts = { centi: true }) {
     ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
     : `${m}:${String(s).padStart(2,'0')}`;
   return opts.centi ? `${base}.${String(cs).padStart(2,'0')}` : base;
+}
+
+// A workout made offline gets the server's id on its first sync (see
+// stores/workout.js). Kept as it is otherwise: not a change to tell the watch.
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('lt:workout-ids', (e) => {
+    const map = new Map(e?.detail?.map || []);
+    const state = get(timerState);
+    if (!state || !map.has(state.workoutId)) return;
+    const moved = { ...state, workoutId: map.get(state.workoutId) };
+    timerState.set(moved);
+    localStorage.setItem(KEY, JSON.stringify({ ..._raw(), workoutId: moved.workoutId }));
+  });
 }
 
 // Re-sync when tab becomes visible

@@ -1823,26 +1823,6 @@
    *  celebrate, show summary. Also used by the auto-complete path. */
   async function finishWorkout({ auto = false } = {}) {
     if (isFuture) return;
-    // Re-opening an already-completed workout (manual tap on "View
-    // workout summary", or an auto-fire after toggling a set off+on on
-    // a prior session) must NOT re-run the celebrate / save / timer
-    // reset path. The daily dedup in celebrateWorkoutComplete resets
-    // at midnight, so without this guard, viewing yesterday's summary
-    // today would fire a fresh local + push notification. resetTimer()
-    // would also nuke today's running timer if viewing a past day.
-    const wasAlreadyCompleted = !!$todayLog?.completed;
-    if (wasAlreadyCompleted) {
-      // Its timer started again to carry on: the time added counts.
-      // (Less than was saved is a timer started from zero, for something else.)
-      const total = Math.round($timerMs / 60000 * 10) / 10;
-      if ($timerState?.date === $currentDate && total > ($todayLog.duration_min || 0)
-          && ($todaySessions.length < 2 || $timerState.workoutId === $todayLog.id)) {
-        resetTimer();
-        await handleSummaryDurationChange(total);
-      }
-      if (!auto) showSummary = true;
-      return;
-    }
     // A paired watch can have started, paused or stopped this session's
     // timer while the phone sat open on this screen. Take its word before
     // writing the length down, or a phone that kept counting would overwrite
@@ -1852,6 +1832,28 @@
         const { syncWorkoutTimer } = await import('../lib/wear-pairing.js');
         await syncWorkoutTimer();
       } catch { /* no watch */ }
+    }
+    // Re-opening an already-completed workout (manual tap on "View
+    // workout summary", or an auto-fire after toggling a set off+on on
+    // a prior session) must NOT re-run the celebrate / save / timer
+    // reset path. The daily dedup in celebrateWorkoutComplete resets
+    // at midnight, so without this guard, viewing yesterday's summary
+    // today would fire a fresh local + push notification. resetTimer()
+    // would also nuke today's running timer if viewing a past day.
+    const wasAlreadyCompleted = !!$todayLog?.completed;
+    if (wasAlreadyCompleted) {
+      if (!auto) showSummary = true;
+      // Its timer started again to carry on: the time added counts.
+      // (Less than was saved is a timer started from zero, for something else.)
+      const total = Math.round($timerMs / 60000 * 10) / 10;
+      const day = $currentDate;
+      if ($timerState?.date === day && total > ($todayLog.duration_min || 0)
+          && ($todaySessions.length < 2 || $timerState.workoutId === $todayLog.id)) {
+        await handleSummaryDurationChange(total);
+        // Kept when that save fails, so the time isn't lost.
+        if ($timerState?.date === day) resetTimer();
+      }
+      return;
     }
     // Pause timer + persist elapsed
     let finalDuration = $todayLog?.duration_min || 0;

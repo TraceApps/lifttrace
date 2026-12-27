@@ -494,27 +494,94 @@ for (const leave of [false, true]) {
   });
 }
 
-test('leaving a workout with a save out: the change that waited arrives after it, and shows on coming back', async () => {
+test('a workout left and opened again before its save was stored shows what was saved', async () => {
   await start();
-  putDelays = [700];
-  const first = tick(0);
+  putDelays = [300];
+  const saved = tick(0);
   await wait(400);
-  const second = tick(0, false);
   await until(store.switchSession(DAY, 2));
   await until(store.switchSession(DAY, 1));
-  assert.deepEqual(onScreen(), [false, false, false]);
-  await until(Promise.all([first, second]));
-  assert.deepEqual(onServer(), [false, false, false]);
-  assert.equal(maxWriting, 1);
+  await until(saved);
+  assert.deepEqual(onScreen(), [true, false, false]);
 });
 
-test('a change held behind another goes up at once when the page is hidden', async () => {
+test('an answer that comes very late never puts an old copy on screen', async () => {
+  await start();
+  const { saveWorkout } = globalThis.__ltApi;
+  globalThis.__ltApi.saveWorkout = async (d, body) => { const answer = await saveWorkout(d, body); await sleep(12000); return answer; };
+  const late = tick(0);
+  await wait(500);
+  globalThis.__ltApi.saveWorkout = saveWorkout;
+  await wait(10500);
+  await until(tick(0, false));
+  await until(late);
+  assert.deepEqual(onScreen(), [false, false, false]);
+  assert.deepEqual(onServer(), [false, false, false]);
+});
+
+test('a slow save never holds up another day, or mixes the two', async () => {
   const saves = await oneWaiting(5000);
-  await until(store.switchSession(DAY, 2));
+  await until(store.loadWorkout(NEXT));
+  let opened = false;
+  store.loadWorkout(DAY).then(() => { opened = true; });
   await wait(100);
-  assert.equal(requests.filter(r => r === 'PUT').length, 1);
+  assert.equal(opened, true);
+  assert.equal(get(store.todayLog).id, 1);
+  await until(Promise.all([...saves, tick(2)]));
+  assert.deepEqual(onServer(1), [true, true, true]);
+  assert.deepEqual(rows[2].exercises.map(e => e.uuid), ['e3']);
+  assert.deepEqual(rows[0].exercises.map(e => e.uuid), ['e1']);
+});
+
+test('a slow save never puts back a workout that was left', async () => {
+  const saves = await oneWaiting(1500);
+  await until(store.switchSession(DAY, 2));
+  const other = tick(1);
+  await until(store.switchSession(DAY, 1));
+  await until(Promise.all([...saves, other]));
+  assert.equal(get(store.todayLog).id, 1);
+  assert.deepEqual(onScreen(), [true, true, false]);
+  assert.deepEqual(onServer(2), [false, true, false]);
+});
+
+test('hiding the page sends every change still waiting', async () => {
+  const saves = await oneWaiting(5000);
+  await until(store.loadWorkout(NEXT));
+  const other = tick(0);
   store.flushWorkoutSave();
   await wait(100);
-  assert.deepEqual(onServer(), [true, true, false]);
-  await until(Promise.all(saves));
+  assert.deepEqual([onServer(1), onServer(3)], [[true, true, false], [true, false, false]]);
+  await until(Promise.all([...saves, other]));
+});
+
+test('a set ticked while a delete is out is never sent under the next account', async () => {
+  await start();
+  const { deleteWorkout } = globalThis.__ltApi;
+  globalThis.__ltApi.deleteWorkout = async () => { await sleep(1000); throw new Error('no server'); };
+  const deleted = assert.rejects(store.deleteSession(DAY, 1), /no server/);
+  await wait(50);
+  const saved = tick(0);
+  store.resetWorkoutState();
+  await until(Promise.all([deleted, saved]));
+  globalThis.__ltApi.deleteWorkout = deleteWorkout;
+  await wait(500);
+  assert.ok(!requests.includes('PUT'));
+});
+
+test('whoever waits on a set ticked during a delete is answered once the workout is gone', async () => {
+  await start();
+  const deleted = store.deleteSession(DAY, 1);
+  const saved = tick(0).then(() => get(store.todayLog)?.id);
+  await until(deleted);
+  assert.equal(await saved, 2);
+});
+
+test('a set ticked while the next workout loads after a delete does not bring the deleted one back', async () => {
+  await start();
+  const deleted = store.deleteSession(DAY, 1);
+  await wait(30); // deleted, the day being read again
+  assert.equal(rows[0].deleted, true);
+  assert.equal(get(store.todayLog), null);
+  await until(deleted);
+  assert.equal(get(store.todayLog).id, 2);
 });

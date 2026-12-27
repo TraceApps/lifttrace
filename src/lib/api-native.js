@@ -294,9 +294,10 @@ const Settings = {
     await dbRun(`DELETE FROM excused_days`, []);
     await dbRun(`DELETE FROM ai_chat_history WHERE user_id = ?`, [ME]);
     await dbRun(`DELETE FROM cardio_log WHERE user_id = ?`, [ME]);
-    // The user's own programs and their days, and which one is followed.
-    await dbRun(`DELETE FROM workout_templates WHERE program_id IN (SELECT id FROM programs WHERE created_by = ?)`, [ME]);
-    await dbRun(`DELETE FROM programs WHERE created_by = ?`, [ME]);
+    // Every program but the starter ones (as in sync.js _ownPairs: one kept
+    // from a server has that account's id, or none), and which is followed.
+    await dbRun(`DELETE FROM workout_templates WHERE program_id IN (SELECT id FROM programs WHERE NOT (created_by IS NULL AND visibility = 'shared'))`, []);
+    await dbRun(`DELETE FROM programs WHERE NOT (created_by IS NULL AND visibility = 'shared')`, []);
     await dbRun(`DELETE FROM program_assignments`, []);
     return { ok: true };
   },

@@ -138,6 +138,9 @@ test('on a phone without a server', { skip }, () => {
     const p = await api.handle('POST', '/api/programs', { name: 'Mine' }, {});
     await dbRun("INSERT INTO workout_templates (program_id, name) VALUES (?, 'Day')", [p.id]);
     await dbRun("INSERT INTO programs (name, visibility) VALUES ('Starter', 'shared')", []);
+    // Kept from a server the phone was connected to: by its account 5, and by none.
+    await dbRun("INSERT INTO programs (name, visibility, created_by) VALUES ('Kept', 'private', 5)", []);
+    await dbRun("INSERT INTO programs (name, visibility) VALUES ('Kept too', 'private')", []);
     await dbRun("INSERT INTO ai_chat_history (user_id, role, content) VALUES (1, 'user', 'hi')", []);
     await api.handle('POST', '/api/exercises', { name: 'Curl' }, {});
     const count = async () => { const o = {}; for (const t of ['workout_log', 'cardio_log', 'body_stats_log', 'ai_chat_history', 'workout_templates', 'programs', 'exercises']) o[t] = (await dbQuery('SELECT COUNT(*) AS n FROM ' + t, []))[0].n; return Object.values(o); };
@@ -147,5 +150,5 @@ test('on a phone without a server', { skip }, () => {
     process.exit(0);
   `;
   const out = execFileSync(process.execPath, ['--import', './scripts/android-sync/register.mjs', '--input-type=module', '-e', script], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(out.trim().split('\n').pop()), [[1, 1, 1, 1, 1, 2, 1], [0, 0, 0, 0, 0, 1, 1]]);
+  assert.deepEqual(JSON.parse(out.trim().split('\n').pop()), [[1, 1, 1, 1, 1, 4, 1], [0, 0, 0, 0, 0, 1, 1]]);
 });

@@ -78,21 +78,22 @@ test('the timer used for the save is cleared if it is still current', async () =
 });
 
 // Finished at 12 minutes, its timer started again and now at 25.
-async function carryOn({ sessions = [{ id: 12 }], ms = 25 * 60000, state = timer() } = {}) {
+async function carryOn({ sessions = [{ id: 12 }], ms = 25 * 60000, state = timer(), fails = false } = {}) {
   const f = fixture(state);
   Object.assign(f.state, {
     $todayLog: { id: 12, duration_min: 12, completed: 1 }, $todaySessions: sessions, $timerMs: ms, showSummary: false,
     handleSummaryDurationChange: async (min) => { f.calls.push(['length', min]); },
   });
-  await f.finish();
+  if (fails) f.state.handleSummaryDurationChange = async () => { throw new Error('refused'); };
+  await f.finish().catch(() => {});
   assert.equal(f.state.showSummary, true);
   return f.calls;
 }
 const TWO = [{ id: 12 }, { id: 13 }];
 
 test('time added to a finished workout is saved', async () => {
-  assert.deepEqual(await carryOn(), ['reset', ['length', 25]]);
-  assert.deepEqual(await carryOn({ sessions: TWO, state: { ...timer(), workoutId: 12 } }), ['reset', ['length', 25]]);
+  assert.deepEqual(await carryOn(), [['length', 25], 'reset']);
+  assert.deepEqual(await carryOn({ sessions: TWO, state: { ...timer(), workoutId: 12 } }), [['length', 25], 'reset']);
 });
 
 test("looking at a finished workout leaves the timer of the day's other one, or another day's, running", async () => {
@@ -102,4 +103,29 @@ test("looking at a finished workout leaves the timer of the day's other one, or 
 
 test("a timer started from zero leaves a finished workout's length, and runs on", async () => {
   assert.deepEqual(await carryOn({ ms: 3 * 60000 }), []);
+});
+
+test('when the added time cannot be saved, the timer keeps it and the summary still opens', async () => {
+  assert.deepEqual(await carryOn({ fails: true }), []);
+});
+
+test('the watch has its say before a finished workout\'s length is changed', () => {
+  const sync = finishPrefix.indexOf('await syncWorkoutTimer()');
+  assert.ok(sync > 0 && sync < finishPrefix.indexOf('if (wasAlreadyCompleted)'));
+});
+
+test('a timer the watch hands back keeps its workout, a new one started there does not take it', async () => {
+  const kept = new Map();
+  globalThis.localStorage ??= { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
+  globalThis.requestAnimationFrame ??= () => 1;
+  globalThis.cancelAnimationFrame ??= () => {};
+  const { get } = await import('svelte/store');
+  const t = await import('../src/stores/workoutTimer.js');
+  const id = () => get(t.timerState).workoutId ?? null;
+  t.startTimer(date, 0, 12);
+  t.adoptTimer({ ...get(t.timerState), workoutId: undefined, paused: true, pausedElapsed: 60 });
+  assert.equal(id(), 12);
+  t.adoptTimer({ date, startTime: Date.now() + 5000, baseElapsed: 0, paused: false });
+  assert.equal(id(), null);
+  t.resetTimer();
 });

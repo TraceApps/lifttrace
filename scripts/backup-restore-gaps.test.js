@@ -425,3 +425,16 @@ test('a library cleared or edited after the backup comes back as it was', { skip
     assert.deepEqual(row(S1, 55001), want, 'on another one, under its id there');
   } finally { await S1.close(); }
 });
+
+test("a library cleared in the backup stays in use on another server that has the same ids", { skip }, async () => {
+  const put = (s, created, deleted) => s.sql((d) => d.prepare(`INSERT INTO exercises (id, name, source, external_id, is_global, created_at, deleted_at) VALUES (8300, 'Kept Lift', 'wger', 8300, 1, ?, ?)`).run(created, deleted));
+  put(S, '2026-01-01 00:00:00', '2026-02-01 00:00:00');
+  const zip = join(S.dir, 'backups', await S.backup());
+  const S1 = server();
+  try {
+    await S1.boot();
+    put(S1, '2026-03-01 00:00:00', null);
+    await S1.uploadRestore(zip);
+    assert.equal(S1.sql((d) => d.prepare('SELECT deleted_at FROM exercises WHERE id = 8300').get()).deleted_at, null);
+  } finally { await S1.close(); }
+});
