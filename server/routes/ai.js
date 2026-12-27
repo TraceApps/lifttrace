@@ -25,6 +25,8 @@ const AI_MODEL_RENAMES = {
   'gemini-3.1-pro': 'gemini-3.1-pro-preview',
   'gemini-3-pro-preview': 'gemini-3.1-pro-preview',
   'gpt-5.6': 'gpt-5.6-sol',
+  'gpt-4o': 'gpt-6-luna',
+  'gpt-4o-mini': 'gpt-6-luna',
 };
 const renamedModel = (model) => AI_MODEL_RENAMES[model] || model;
 

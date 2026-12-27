@@ -4,7 +4,7 @@
  * The same lists as NutriTrace.
  *
  * The lists were checked against the vendors' model and deprecation pages on
- * 2026-10-09 (again on 2026-10-16). These tests keep the two copies
+ * 2026-12-27. These tests keep the two copies
  * identical, keep shut-down and renamed IDs working for anyone who saved
  * them, and keep the picker to models a new user can actually use.
  */
@@ -40,11 +40,11 @@ test.after(() => { app?.close(); try { db?.close(); } catch {} if (dir) rmSync(d
 const ids = provider => client.AI_MODELS[provider].map(m => m.value).filter(v => v !== '__custom__');
 
 test('the picker lists the current models, with the cheapest and the most capable marked', () => {
-  assert.deepEqual(ids('claude'), ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1',
-    'claude-sonnet-5', 'claude-opus-5', 'claude-fable-5', 'claude-opus-4-8']);
-  assert.deepEqual(ids('openai'), ['gpt-6-luna', 'gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-5.6-luna', 'gpt-4o-mini', 'gpt-4o']);
-  // Trace needs tool calls over Chat Completions, which GPT-6.1 Sol and GPT-6 Astra don't do.
-  assert.ok(!ids('openai').includes('gpt-6.1-sol') && !ids('openai').includes('gpt-6-astra'));
+  assert.deepEqual(ids('claude'), ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-2',
+    'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1']);
+  assert.deepEqual(ids('openai'), ['gpt-6-luna', 'gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-5.6-luna']);
+  // Trace needs tool calls over Chat Completions, which the GPT-6 models above Luna don't do.
+  assert.ok(ids('openai').every(m => !/^gpt-6(?!-luna)/.test(m)));
   assert.deepEqual(ids('gemini'), ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash',
     'gemini-3.1-pro-preview', 'gemini-3.6-flash']);
   for (const p of ['claude', 'openai', 'gemini']) {
@@ -84,6 +84,8 @@ test('saved models: renamed ones go out under the new name, shut-down Gemini one
   assert.equal(g(''), 'gemini-3.8-flash');
   assert.equal(client.renamedModel('gpt-5.6'), 'gpt-5.6-sol');
   assert.equal(client.renamedModel('claude-opus-5'), 'claude-opus-5');
+  // Shut down by OpenAI on 2027-01-14; its own replacement is GPT-6 Luna.
+  for (const gone of ['gpt-4o', 'gpt-4o-mini']) assert.equal(client.renamedModel(gone), 'gpt-6-luna');
   // OpenAI-compatible endpoints name their own models: never renamed there.
   const src = readFileSync(new URL('../src/lib/aiChat.js', import.meta.url), 'utf8');
   assert.match(src, /case 'openai':\s+return _callOpenAIWithTools\(apiKey, renamedModel\(model\)/);
@@ -106,6 +108,9 @@ test("the server's proxy uses the same defaults, renames and shut-down list", (t
 const SAVED_BEFORE = [
   ['claude', 'claude-haiku-4-5-20251001', 'claude-haiku-4-5-20251001'],
   ['openai', 'gpt-5.6', 'gpt-5.6-sol'],
+  ['openai', 'gpt-4o', 'gpt-6-luna'],
+  ['openai', 'gpt-4o-mini', 'gpt-6-luna'],
+  ['claude', 'claude-opus-4-8', 'claude-opus-4-8'],
   ['openai', 'gpt-5.6-luna', 'gpt-5.6-luna'],
   ['gemini', 'gemini-3.1-pro', 'gemini-3.1-pro-preview'],
   ['gemini', 'gemini-2.5-flash', 'gemini-2.5-flash'],

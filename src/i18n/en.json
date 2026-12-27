@@ -31,6 +31,7 @@
     "add_coach_prescription": "Added a coach plan"
   },
   "trace_reply": {
+    "stopped_refused": "The AI provider's safety check stopped this reply, so it wasn't used. Try wording it another way, or pick another model.",
     "stopped_length": "The reply was cut off before the end, so it wasn't used. Try again, or ask for less at once.",
     "stopped_thinking": "The model gave its reasoning but no answer. Try again, or turn its reasoning down.",
     "stopped_empty": "The model sent back an empty answer. Anything Trace already did this turn is kept, so check before asking again.",

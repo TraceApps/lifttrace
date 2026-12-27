@@ -28,7 +28,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 // text; `perRound`: tool calls asked for in each round. Each call asks for
 // another page, as a model going through a year does, unless a test plans
 // the calls itself (`plan`, TraceApps/nutritrace#287).
-let stopAfter = Infinity, rejectChoice = false, rejectStatus = 400, ignoreChoice = false, perRound = 1, argPad = '', plan = null;
+let stopAfter = Infinity, rejectChoice = false, rejectStatus = 400, ignoreChoice = false, perRound = 1, argPad = '', plan = null, thinking = false;
 const callOf = (n, i) => (plan ? plan(n, i) : { name: 'get_workouts', args: { page: n * perRound + i + 1, ...(argPad ? { pad: argPad } : {}) } });
 const seen = [];
 const toolRounds = (b, path) => (path.startsWith('/claude')
@@ -51,9 +51,16 @@ const endpoint = http.createServer((req, res) => {
     const ids = Array.from({ length: perRound }, (_, i) => `r${n}_${i}`);
     let out;
     if (req.url.startsWith('/claude')) {
+      // As Claude Opus 5.6, Sonnet 5.6 and Fable 5.2: a thought sent back is
+      // refused when the system prompt, the tools or a message before it changed.
+      const signed = (upTo) => JSON.stringify([b.system, b.tools, b.messages.slice(0, upTo)]).length + ':' + JSON.stringify([b.system, b.messages.slice(0, upTo)]).slice(0, 400);
+      if (b.messages.some((m, i) => Array.isArray(m.content) && m.content.some((c) => c.type === 'thinking' && c.signature !== signed(i)))) {
+        return res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { message: 'thinking block is bound to a different conversation' } }));
+      }
+      const thought = thinking ? [{ type: 'thinking', thinking: '', signature: signed(b.messages.length) }] : [];
       out = b.tool_choice?.type === 'none' || n >= stopAfter
         ? { content: [{ type: 'text', text: `answer after ${n}` }], stop_reason: 'end_turn' }
-        : { content: ids.map((id, i) => { const c = callOf(n, i); return { type: 'tool_use', id, name: c.name, input: c.args }; }), stop_reason: 'tool_use' };
+        : { content: [...thought, ...ids.map((id, i) => { const c = callOf(n, i); return { type: 'tool_use', id, name: c.name, input: c.args }; })], stop_reason: 'tool_use' };
     } else if (req.url.startsWith('/gemini')) {
       out = b.toolConfig?.functionCallingConfig?.mode === 'NONE' || n >= stopAfter
         ? { candidates: [{ content: { parts: [{ text: `answer after ${n}` }] }, finishReason: 'STOP' }] }
@@ -116,7 +123,7 @@ const onToolCall = async () => { calls++; return toolResult; };
 const TOOLS = [{ name: 'get_workouts', description: 'List workouts.', parameters: { type: 'object', properties: {} } }];
 const fresh = (o = {}) => {
   seen.length = 0; calls = 0; stopAfter = o.stopAfter ?? Infinity; rejectChoice = !!o.rejectChoice;
-  rejectStatus = o.rejectStatus ?? 400; ignoreChoice = !!o.ignoreChoice; perRound = o.perRound ?? 1; argPad = o.argPad ?? ''; toolResult = o.toolResult ?? []; plan = o.plan ?? null;
+  rejectStatus = o.rejectStatus ?? 400; ignoreChoice = !!o.ignoreChoice; perRound = o.perRound ?? 1; argPad = o.argPad ?? ''; toolResult = o.toolResult ?? []; plan = o.plan ?? null; thinking = !!o.thinking;
 };
 const question = (extra = {}) => [{ role: 'user', content: 'Go through every workout I logged this year.', ...extra }];
 const ask = (provider, messages = question()) => client.callAI({
@@ -126,7 +133,9 @@ const ask = (provider, messages = question()) => client.callAI({
 const askProxy = (provider, messages = question()) => { serverUses(provider); return client.callAIProxy({ messages, systemPrompt: 'You are Trace.', tools: TOOLS, onToolCall }); };
 const PROVIDERS = ['oai-compat', 'claude', 'gemini'];
 const needsServer = (t) => { if (!db) { t.skip('better-sqlite3 is not built for this Node'); return true; } return false; };
-const systemOf = (s) => (s.path.startsWith('/claude') ? s.body.system : s.path.startsWith('/gemini') ? s.body.systemInstruction.parts[0].text : s.body.messages[0].content);
+// Claude, asked directly, is told at the end of the last message, the others in the system prompt.
+const claudeNote = (b) => { const c = b.messages.at(-1).content; return Array.isArray(c) && c.at(-1).type === 'text' ? `\n\n${c.at(-1).text}` : ''; };
+const systemOf = (s) => (s.path.startsWith('/claude') ? s.body.system + claudeNote(s.body) : s.path.startsWith('/gemini') ? s.body.systemInstruction.parts[0].text : s.body.messages[0].content);
 const toolsOff = (s) => (s.path.startsWith('/claude') ? s.body.tool_choice?.type === 'none'
   : s.path.startsWith('/gemini') ? s.body.toolConfig?.functionCallingConfig?.mode === 'NONE' : s.body.tool_choice === 'none');
 
@@ -154,7 +163,8 @@ test('out of rounds, a last request with the tools off answers from what was fou
     assert.ok(!toolsOff(before), `${label}: only on the last request`);
     assert.ok(last.body.tools?.length, `${label}: still declared, the history has tool calls in it`);
     assert.equal(systemOf(before), 'You are Trace.');
-    assert.equal(systemOf(last), `You are Trace.\n\n${client.OUT_OF_ROUNDS}`, `${label}: told to answer in the system prompt`);
+    assert.equal(systemOf(last), `You are Trace.\n\n${client.OUT_OF_ROUNDS}`, `${label}: told to answer`);
+    if (label === 'claude') assert.equal(last.body.system, 'You are Trace.', 'the system prompt never changes');
     // The conversation itself isn't changed: the last message is the tool results.
     if (last.path.startsWith('/claude')) assert.equal(last.body.messages.at(-1).content[0].type, 'tool_result');
     else if (last.path.startsWith('/gemini')) assert.ok(last.body.contents.at(-1).parts[0].functionResponse);
@@ -171,6 +181,16 @@ test('out of rounds, a last request with the tools off answers from what was fou
     assert.equal(await askProxy(provider), 'answer after 12', `server ${provider}`);
     check(`server ${provider}`);
   }
+});
+
+test('Claude models that check their own thinking: a question that runs out of rounds is still answered', async (t) => {
+  fresh({ thinking: true });
+  assert.equal(await ask('claude'), 'answer after 12');
+  assert.equal(seen.length, 13);
+  assert.equal(seen[12].body.messages.filter((m) => m.role === 'assistant' && m.content[0].type === 'thinking').length, 12, 'every thought goes back');
+  if (needsServer(t)) return;
+  fresh({ thinking: true });
+  assert.equal(await askProxy('claude'), 'answer after 12', 'through the server');
 });
 
 test('a server that refuses tool_choice is asked once more without it; one that ignores it still gets an answer said', async (t) => {
