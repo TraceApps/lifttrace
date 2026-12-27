@@ -45,6 +45,7 @@
   import Sheet from '../components/ui/Sheet.svelte';
   import { portal } from '../lib/portal.js';
   import { foldText } from '../lib/search-text.js';
+  import { SETTING_LABELS } from '../lib/setting-labels.js';
 
   import {
     isNative, getNativeMode, setNativeMode, getServerUrl, setServerUrl,
@@ -570,7 +571,7 @@
     radio:          ['radio','music','player','subsonic','navidrome','jellyfin','streaming','audio','playlist'],
     federation:     ['federation','nutritrace','nt','sync','integration','calorie sync','log workouts','log calories','api','api token','access token','instance','wearable','double count'],
     catalog:        ['catalog','catalogue','exercise','exercises','source','sources','wger','free','db','exercisedb','rapidapi','import','sync','library','custom','custom exercise','custom exercises','my exercises','create exercise','offline','offline exercise library','image cache'],
-    data:           ['data','export','import','backup','reset','json','defaults','local backup','full backup','restore','schedule'],
+    data:           ['data','export','import','backup','reset','json','defaults','local backup','full backup','restore','restore from file','new phone','schedule'],
     workoutImport:  ['import','workout','strong','hevy','fitnotes','jefit','garmin','fit','fit file','garmin connect','watch','strength training','migration','csv'],
     notifications:  ['notifications','reminders','workout reminder','rest day','rest timer','rest complete','streak','push','gotify','ntfy','apprise','celebration','pr','weekly summary','alert','permission','channel','sound','vibrate','vibration','battery','low battery','android','coaching','coach','client','request','coaching request','recommendation','new recommendation','prescription','answer','client answer','accepted','declined','left','message','messages','new message','conversation','chat','email me too','coaching email'],
     email:          ['email','smtp','mail','host','port','tls','password reset','invite','test','test email','send test','recipient','change password','stored password'],
@@ -692,7 +693,10 @@
     if (currentSection) return keyOrInline === currentSection;
     if (!query) return true;
     if (SECTION_KEYWORDS[keyOrInline]) {
-      return SECTION_KEYWORDS[keyOrInline].some(kw => kw.includes(query));
+      // The words on screen, in the app's language, then the English extras.
+      return [SECTION_META[keyOrInline]?.titleKey, ...(SETTING_LABELS[keyOrInline] || [])]
+        .some(key => key && foldText($_(key)).includes(query))
+        || SECTION_KEYWORDS[keyOrInline].some(kw => kw.includes(query));
     }
     return String(keyOrInline || '').toLowerCase().split(/\s+/).filter(Boolean)
       .some(kw => kw.includes(query));
