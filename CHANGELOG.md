@@ -7,8 +7,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Finish a workout yourself instead of on the last set** ([#160](https://github.com/TraceApps/lifttrace/issues/160), by @daniel-bernardino747). Settings > Workout > Finish Workout Automatically, on by default. Turn it off if you add exercises as you go: ticking the last set no longer ends the workout, stops the timer and opens the summary; it ends when you tap Finish Workout. The watch still ends it on its last set.
+
+### Changed
+
+- **Add Exercise opens with an empty search after you've added something** ([#161](https://github.com/TraceApps/lifttrace/issues/161), by @daniel-bernardino747). The search for the exercise before was still there and had to be cleared each time. The muscle and equipment filters stay, and closing it without adding keeps the search too.
+
 ### Fixed
 
+- **A superset can hold the same exercise twice.** Adding an exercise that was already in the superset saved it, but the superset didn't show it.
 - **Sets ticked on a slow connection stay as you left them** ([#169](https://github.com/TraceApps/lifttrace/issues/169)). Each change in the Diary is saved a moment after you make it, and two saves could overlap: a set ticked and then unticked came back ticked, and one ticked right after another came back unticked. Saves now go one at a time, and changes made while one is on its way go up together in the next. A save the server never answers holds the others for 10 seconds at most, and in a browser, switching to another tab or app sends what is waiting at once. A set logged on the watch while the Diary was saving is no longer deleted by the next change. A workout deleted while a change to it was still being saved, or after switching away from it, no longer comes back, and a new workout started right after a day's first change stays separate from it. Fixed by @nkwib.
 - **The clock and battery icons stay readable in the Android app.** They were white on the light theme too, and once the phone switched between light and dark with the app open, they could be black on dark. They now follow the theme the app is showing.
 
