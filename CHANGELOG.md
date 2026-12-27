@@ -7,6 +7,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Trace offers the current AI models.** Claude Sonnet 5.6, Opus 5.6 and Fable 5.2 and GPT-6 Luna join the list. OpenAI shuts down GPT-4o and GPT-4o mini on January 14, 2027, so a saved one is now sent as GPT-6 Luna, the replacement OpenAI names. An older Android app does the same through your server when Trace is set by environment variables.
+
+### Fixed
+
+- **Long questions to Trace work with the newest Claude models.** When a question needed every step Trace may take, Claude refused the last request and you got an error instead of an answer.
+- **Trace says when Claude declined to answer** instead of showing an empty or cut-off reply.
+
+### Security
+
+- **Dependencies updated** (vite, the Capacitor command line and its tar, cross-spawn, fast-uri, serialize-javascript, hono and others): `npm audit` reports 0 vulnerabilities for the app and the server. All but hono, which only the MCP server uses, are build tools and aren't in what you install.
+
 ---
 
 ## [1.5.0-dev06] - 2026-12-27 (pre-release)
