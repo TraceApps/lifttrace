@@ -6,6 +6,10 @@ import { logger } from './logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// What seedPrograms makes, for Clear All Data: without accounts they have no
+// owner, as the user's own programs don't.
+export const STARTER_NAMES = ['Push / Pull / Legs', 'Upper / Lower', 'Full Body 3x'];
+
 /**
  * Seeds generic starter program templates on first boot.
  * These are standard training splits that any lifter can use as a starting point.

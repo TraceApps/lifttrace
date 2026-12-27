@@ -146,7 +146,8 @@ export async function exportBackup({ share = true, includeUploads = true } = {})
   let writeRes, saved = true;
   try { writeRes = await write(Directory.Documents); }
   catch (e) {
-    // Android 10 keeps apps out of Documents: the share sheet still saves it.
+    // Documents can't be written (the storage permission refused on Android 10
+    // and older): the share sheet still saves it.
     if (!share) throw e;
     saved = false;
     writeRes = await write(Directory.Cache);

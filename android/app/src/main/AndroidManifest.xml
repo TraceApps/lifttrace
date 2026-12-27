@@ -7,6 +7,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:requestLegacyExternalStorage="true"
         android:theme="@style/AppTheme"
         android:networkSecurityConfig="@xml/network_security_config">
 
@@ -141,7 +142,7 @@
          ≤ Android 12) so exercise media import + shared-file save fall
          back gracefully. Modern Android uses scoped storage via the
          @capacitor/filesystem and @capacitor/camera plugins. -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Visualizer needs MODIFY_AUDIO_SETTINGS to attach to ExoPlayer's
          audio session for real-time FFT (Trace FAB frequency ring on streams). -->

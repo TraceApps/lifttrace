@@ -2,6 +2,8 @@ import { Router } from 'express';
 import db from '../db.js';
 import { wrap } from '../logger.js';
 import { requireAuth, userMgmtActive, uid } from '../middleware/auth.js';
+import { writeSoloKeys } from '../lib/solo-program.js';
+import { STARTER_NAMES } from '../seed-templates.js';
 import { decide } from '../lib/newer-wins.js';
 import { resetWins } from '../lib/deleted-rows.js';
 import { pushNotify } from '../lib/push-notify.js';
@@ -77,26 +79,29 @@ router.delete('/', wrap((req, res) => {
   res.json({ ok: true });
 }));
 
-// Clear all workout data for the current user (keeps exercises, settings, account)
+// Clear all workout data for the current user (keeps exercises, settings,
+// account). `IS`: without accounts the owner is NULL, which `= ?` never matches.
 router.delete('/clear-data', wrap((req, res) => {
   const userId = uid(req);
-  db.prepare('DELETE FROM workout_log WHERE user_id = ?').run(userId);
-  db.prepare('DELETE FROM body_stats_log WHERE user_id = ?').run(userId);
-  // Excused days are the diary's too (issue #121). Without accounts they're
-  // the NULL owner's, which `= ?` never matches.
-  db.prepare('DELETE FROM excused_days WHERE user_id IS ?').run(userId);
-  // Progress photos own files on disk, so they need the file-aware
-  // helper rather than a plain row delete, or the images are orphaned.
+  db.transaction(() => {
+    for (const t of ['workout_log', 'cardio_log', 'body_stats_log', 'excused_days', 'ai_chat_history']) {
+      db.prepare(`DELETE FROM ${t} WHERE user_id IS ?`).run(userId);
+    }
+    // The user's own programs and their days; the starter ones stay.
+    const mine = db.prepare('SELECT id, name, visibility FROM programs WHERE created_by IS ?').all(userId)
+      .filter(p => userId != null || p.visibility !== 'shared' || !STARTER_NAMES.includes(p.name));
+    for (const p of mine) {
+      db.prepare('DELETE FROM workout_templates WHERE program_id = ?').run(p.id);
+      db.prepare('DELETE FROM programs WHERE id = ?').run(p.id);
+    }
+    db.prepare('DELETE FROM program_assignments WHERE assigned_to IS ?').run(userId);
+    // The program followed without accounts (an assignment with them).
+    if (userId == null) writeSoloKeys({ id: null });
+  })();
+  // Progress photos and set videos own files on disk, so they need the
+  // file-aware helpers rather than a plain row delete, or those are orphaned.
   deleteMediaForUser(userId);
   deleteSetMediaForUser(userId);
-  db.prepare('DELETE FROM ai_chat_history WHERE user_id = ?').run(userId);
-  // Delete user-created programs and their templates
-  const userPrograms = db.prepare('SELECT id FROM programs WHERE created_by = ?').all(userId);
-  for (const p of userPrograms) {
-    db.prepare('DELETE FROM workout_templates WHERE program_id = ?').run(p.id);
-  }
-  db.prepare('DELETE FROM programs WHERE created_by = ?').run(userId);
-  db.prepare('DELETE FROM program_assignments WHERE assigned_to = ?').run(userId);
   res.json({ ok: true });
 }));
 

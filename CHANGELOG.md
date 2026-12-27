@@ -21,9 +21,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **A phone's own backup holds everything.** Without a server, scheduled backups left out cardio sessions and some settings. They have them now, and API keys and passwords, which were in the file, are left out. Files saved before this still hold them, so don't pass those on.
 - **Restoring a Full Backup on another server keeps your exercises right.** When that server had its own exercise library already, a workout could show a different exercise from the one you did. Exercises are now matched to that server's library, in workouts, programs, favorites and remembered rest times.
+- **Backups reach Documents on Android 10 and older.** The Android app used on its own couldn't write there, so scheduled backups were never saved. Android asks once for access to files.
+- **A Full Backup brings your exercise library back.** Restored on the server it came from, exercises you had cleared or changed since stayed that way.
+- **Clear All Data clears it all.** On a server without accounts it said it worked and cleared nothing. It now also covers cardio sessions, and on a phone without a server your own programs.
 - **Body measurements keep to the range you chose without a server.** The Android app used on its own showed all of them whatever the range.
 - **A superset can hold the same exercise twice.** Adding an exercise that was already in the superset saved it, but the superset didn't show it.
 - **Sets ticked on a slow connection stay as you left them** ([#169](https://github.com/TraceApps/lifttrace/issues/169)). Each change in the Diary is saved a moment after you make it, and two saves could overlap: a set ticked and then unticked came back ticked, and one ticked right after another came back unticked. Saves now go one at a time, and changes made while one is on its way go up together in the next. A save the server never answers holds the others for 10 seconds at most, and in a browser, switching to another tab or app sends what is waiting at once. A set logged on the watch while the Diary was saving is no longer deleted by the next change. A workout deleted while a change to it was still being saved, or after switching away from it, no longer comes back, and a new workout started right after a day's first change stays separate from it. Fixed by @nkwib.
+- **A deleted workout stays deleted** when you tick a set while it's being deleted.
+- **Finish Workout always opens the summary**, also when you change something right before or after tapping it, and the workout's timer stops with it.
+- **Time added to a finished workout counts.** Starting its timer again and carrying on left the length as it was. View Workout Summary now saves the new one.
 - **The clock and battery icons stay readable in the Android app.** They were white on the light theme too, and once the phone switched between light and dark with the app open, they could be black on dark. They now follow the theme the app is showing.
 
 ### Translations

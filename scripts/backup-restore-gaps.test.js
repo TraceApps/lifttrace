@@ -408,3 +408,20 @@ test('a library cleared and imported again stays whole on another server', { ski
   assert.deepEqual(await check(() => {}), want, 'an empty server');
   assert.deepEqual(await check((d) => { for (let i = 0; i < 5; i++) d.prepare(`INSERT INTO exercises (id, name, source, is_global, created_at, deleted_at) VALUES (?, ?, 'free-db', 1, '2026-01-02 00:00:00', '2026-02-02 00:00:00')`).run(8100 + i, `Again ${i}`); }), want, 'one with a cleared library of its own');
 });
+
+test('a library cleared or edited after the backup comes back as it was', { skip }, async () => {
+  S.sql((d) => d.prepare(`INSERT INTO exercises (id, name, source, external_id, is_global, tips) VALUES (8200, 'Cleared Lift', 'wger', 8200, 1, 'my tip')`).run());
+  const zip = join(S.dir, 'backups', await S.backup());
+  const row = (s, id) => s.sql((d) => d.prepare('SELECT name, tips, deleted_at FROM exercises WHERE id = ?').get(id));
+  const want = { name: 'Cleared Lift', tips: 'my tip', deleted_at: null };
+  S.sql((d) => d.prepare(`UPDATE exercises SET deleted_at = datetime('now'), tips = 'later' WHERE id = 8200`).run());
+  await S.uploadRestore(zip);
+  assert.deepEqual(row(S, 8200), want, 'on the same server');
+  const S1 = server();
+  try {
+    await S1.boot();
+    S1.sql((d) => d.prepare(`INSERT INTO exercises (id, name, source, external_id, is_global, deleted_at) VALUES (55001, 'Cleared Lift', 'wger', 8200, 1, datetime('now'))`).run());
+    await S1.uploadRestore(zip);
+    assert.deepEqual(row(S1, 55001), want, 'on another one, under its id there');
+  } finally { await S1.close(); }
+});

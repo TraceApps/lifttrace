@@ -534,7 +534,7 @@ function restoreFromZip(zip) {
 
 /**
  * Put back the backup's exercises next to the library this server has (it
- * isn't emptied). Returns the ids that changed (backup's -> this server's):
+ * isn't emptied: what the backup doesn't have stays). Returns the ids that changed (backup's -> this server's):
  * a library exercise this server has under another id (another server's
  * backup, or a library imported in another order) keeps this server's, and
  * one whose id is another exercise here gets a new one.
@@ -565,15 +565,20 @@ function restoreExercises(rows) {
     if (e.is_global) byName.set(key, [...(byName.get(key) || []), e.id]);
   }
 
+  // One this server has comes back as the backup had it: its edits, and in
+  // the library again if it was cleared since. It keeps its id and catalog id.
+  const update = db.prepare(`UPDATE exercises SET name=@name, category=@category, primary_muscles=@primary_muscles, secondary_muscles=@secondary_muscles, equipment=@equipment, instructions=@instructions, tips=@tips, img_url=@img_url, gif_url=@gif_url, video_url=@video_url, load_type=@load_type, set_type=@set_type, field_times=@field_times, deleted_at=@deleted_at WHERE id=@here`);
+  const asBackedUp = (e, here) => update.run({ load_type: null, set_type: null, field_times: null, deleted_at: null, ...e, here });
+
   const ids = new Map(), clashes = [];
   for (const e of rows) {
     const here = byId.get(e.id);
     // Still the one it was, perhaps renamed since.
     const same = here && here.is_global && e.is_global && here.source === e.source
       && (here.external_id != null && e.external_id != null ? here.external_id === e.external_id : here.created_at === e.created_at || named(here, e));
-    if (same) continue;
+    if (same) { asBackedUp(e, e.id); continue; }
     const id = known(e);
-    if (id != null) ids.set(e.id, id);
+    if (id != null) { ids.set(e.id, id); if (!e.deleted_at) asBackedUp(e, id); }
     else if (here) clashes.push(e);
     else add(e, insert(e, e.id));
   }
@@ -581,6 +586,7 @@ function restoreExercises(rows) {
   for (const e of clashes) {
     let id = known(e);
     if (id == null) add(e, id = insert(e, null));
+    else if (!e.deleted_at) asBackedUp(e, id);
     ids.set(e.id, id);
   }
   return ids;
