@@ -121,7 +121,7 @@
 
     {#if expanded}
       <div class="superset-exercises" transition:slide={{ duration: 180 }}>
-        {#each exercises as ex, i (ex.exercise_id || i)}
+        {#each exercises as ex, i (ex.uuid || i)}
           <div class="ss-exercise">
             <div class="ss-connector">
               {#if i < exercises.length - 1}
