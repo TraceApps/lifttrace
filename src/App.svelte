@@ -414,6 +414,23 @@
       }
     }
 
+    // Web/PWA fallbacks — same reason as above but for the browser
+    // page lifecycle (tab hidden, page unload). Cheap idempotent
+    // flush; no-op if nothing pending.
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'hidden') return;
+      try {
+        const { flushWorkoutSave } = await import('./stores/workout.js');
+        await flushWorkoutSave();
+      } catch {}
+    });
+    window.addEventListener('pagehide', async () => {
+      try {
+        const { flushWorkoutSave } = await import('./stores/workout.js');
+        await flushWorkoutSave();
+      } catch {}
+    });
+
     // Native server mode: kick off background sync (pull + flush queue, then
     // re-trigger on online events / app foreground). No-op in web/standalone.
     if (isNative && getNativeMode() === 'server') {
@@ -509,22 +526,6 @@
             window.dispatchEvent(new CustomEvent('lt:diary-open-date'));
           }
         })).catch(() => {});
-        // Web/PWA fallbacks — same reason as above but for the browser
-        // page lifecycle (tab hidden, page unload). Cheap idempotent
-        // flush; no-op if nothing pending.
-        document.addEventListener('visibilitychange', async () => {
-          if (document.visibilityState !== 'hidden') return;
-          try {
-            const { flushWorkoutSave } = await import('./stores/workout.js');
-            await flushWorkoutSave();
-          } catch {}
-        });
-        window.addEventListener('pagehide', async () => {
-          try {
-            const { flushWorkoutSave } = await import('./stores/workout.js');
-            await flushWorkoutSave();
-          } catch {}
-        });
       } catch (e) { console.warn('[App] background sync init failed:', e?.message || e); }
     } else {
       // Web / native+local — preserve existing behavior (no periodic).
