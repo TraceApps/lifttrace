@@ -2482,7 +2482,6 @@
       "enabled": "Chrono de repos",
       "enabled_desc": "Compte à rebours entre les séries",
       "duration": "Durée de repos",
-      "duration_desc": "Par défaut, mémorisée par exercice après la première utilisation",
       "duration_seconds": "{s} s",
       "auto_start": "Démarrage automatique",
       "auto_start_desc": "Lance le chrono dès que tu coches une série",
