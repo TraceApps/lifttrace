@@ -1676,7 +1676,6 @@
       "enabled": "Timer recupero",
       "enabled_desc": "Conto alla rovescia tra le serie",
       "duration": "Durata riposo",
-      "duration_desc": "Predefinito, ricordato per esercizio dopo il primo utilizzo",
       "duration_seconds": "{s}s",
       "auto_start": "Avvio automatico dopo la serie",
       "auto_start_desc": "Avvia il timer di recupero quando spunti una serie",
