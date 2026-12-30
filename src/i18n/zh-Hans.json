@@ -1846,7 +1846,6 @@
       "enabled": "休息计时器",
       "enabled_desc": "组间倒计时",
       "duration": "休息时长",
-      "duration_desc": "默认值，首次使用后会按动作记住",
       "duration_seconds": "{s} 秒",
       "auto_start": "完成组后自动开始",
       "auto_start_desc": "勾选一组后自动开始休息计时",
