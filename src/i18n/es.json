@@ -1497,7 +1497,6 @@
       "enabled": "Temporizador de descanso",
       "enabled_desc": "Cuenta atrás entre series",
       "duration": "Duración del descanso",
-      "duration_desc": "Valor por defecto; se recuerda por ejercicio después del primer uso",
       "duration_seconds": "{s}s",
       "auto_start": "Iniciar al marcar una serie",
       "auto_start_desc": "Arranca el temporizador de descanso cuando marcas una serie",
