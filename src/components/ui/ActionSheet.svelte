@@ -67,6 +67,8 @@
   }
   .as-panel {
     width: 100%;
+    max-height: calc(100% - var(--safe-top, 0px) - 12px);
+    overflow-y: auto;
     background: var(--surface-1);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     border-top: 1px solid var(--border);
@@ -76,6 +78,7 @@
     gap: 8px;
   }
   .as-handle {
+    flex-shrink: 0;
     width: 36px; height: 4px;
     background: var(--border-strong);
     border-radius: 99px;

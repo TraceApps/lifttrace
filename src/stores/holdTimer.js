@@ -101,7 +101,7 @@ function _schedule(state) {
 export function startHold(ctx) {
   const state = newHold(ctx, Date.now());
   // You are working now, so a running rest countdown no longer applies.
-  stopRest(false);
+  stopRest();
   holdResult.set(null);
   holdTimer.set(state);
   _persist(state);

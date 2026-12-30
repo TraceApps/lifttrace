@@ -41,7 +41,7 @@
           aria-label={paused ? $_('rest_bar.resume') : $_('rest_bar.pause')}>
           <span class="material-symbols-rounded">{paused ? 'play_arrow' : 'pause'}</span>
         </button>
-        <button class="rest-btn icon tap" on:click={() => stopRest(false)} title={$_('rest_bar.skip')} aria-label={$_('rest_bar.skip')}>
+        <button class="rest-btn icon tap" on:click={() => stopRest()} title={$_('rest_bar.skip')} aria-label={$_('rest_bar.skip')}>
           <span class="material-symbols-rounded">skip_next</span>
         </button>
       </div>

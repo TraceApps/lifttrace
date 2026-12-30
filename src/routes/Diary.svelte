@@ -11,7 +11,7 @@
   import { dateLocale, relMoment, weekdayNames, monthNames } from '../lib/rel-time.js';
   import { isNative, getServerUrl } from '../lib/platform.js';
   import { currentDate, todayLog, loadWorkout, loadWorkoutSessions, saveWorkout, saveMadeTheFinish, completedSetsToday, activeProgram, loadActiveProgram, todayPrescription, todaySessions, currentSessionId, switchSession, startNewSession, deleteSession } from '../stores/workout.js';
-  import { weightUnit, screenKeepAwake, pageBanners, bannerStyle, restTimerEnabled, restAutoStart, restDuration, autoFillLastWeights, showCompletionSummary, autoFinishWorkout, exerciseReorderMethod, autoCollapseCompleted, autoNameWorkouts, bodyStatsVisible, confirmExerciseRemoval, autoGenerateWarmups, exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, caloriesBurnedEnabled, currentWeightKg, heightCm, ntFederationEnabled, cardioEnabled } from '../stores/settings.js';
+  import { weightUnit, screenKeepAwake, pageBanners, bannerStyle, restTimerEnabled, restAutoStart, restAlert, restDuration, restPerExercise, autoFillLastWeights, showCompletionSummary, autoFinishWorkout, exerciseReorderMethod, autoCollapseCompleted, autoNameWorkouts, bodyStatsVisible, confirmExerciseRemoval, autoGenerateWarmups, exerciseLoadTypes, exerciseSetTypes, exerciseDistanceUnits, caloriesBurnedEnabled, currentWeightKg, heightCm, ntFederationEnabled, cardioEnabled } from '../stores/settings.js';
   import { screenOn, enableWakeLock, disableWakeLock, toggleWakeLock } from '../stores/wakeLock.js';
   import { timerState, timerMs, pauseTimer, resetTimer, formatTimerMs } from '../stores/workoutTimer.js';
   import WorkoutSummary from '../components/diary/WorkoutSummary.svelte';
@@ -20,6 +20,7 @@
   import { estimateWorkoutCalories, ageFromDob, setKind, parseDuration, fmtSetDuration, startSetType, distanceUnitOf, fmtSetAmount, lastCompletedSession, setReps } from '../lib/workout.js';
   import Spinner from '../components/ui/Spinner.svelte';
   import { startRest as startRestTimer, stopRest, noteRestLastTime } from '../stores/restTimer.js';
+  import { REST_LENGTHS, restLength, ownRest, withOwnRest, restLengthLabel } from '../lib/rest-length.js';
   import { nextUp, lastTimeFor } from '../lib/rest-next.js';
   import BodyStats from '../components/diary/BodyStats.svelte';
   import GymTools from '../components/diary/GymTools.svelte';
@@ -1745,9 +1746,8 @@
             // Nothing left to lift: no name, rather than the lift just
             // finished.
             exerciseName: next ? next.name || '' : '',
-            // A plan's per-exercise rest (issue #13) overrides the global
-            // default when present; otherwise fall back to the user's setting.
-            durationSec:  Number(nextEx.rest_sec) > 0 ? Number(nextEx.rest_sec) : $restDuration,
+            // A plan's own rest (issue #13), then this exercise's, then the default.
+            durationSec:  restLength(nextEx, $restPerExercise, $restDuration),
             date:         restDay,
             next,
           });
@@ -1872,7 +1872,7 @@
     // object: the watch can hand back this timer while the save is out.
     if ($timerState?.date === finishedDate) resetTimer();
     // Kill any rest still counting down.
-    stopRest(false);
+    stopRest();
     // Not when the server says it was finished already: the watch finished
     // it while this Diary showed an older copy, and the server has said it
     // and sent the calories (server/lib/watch-finish.js).
@@ -2278,9 +2278,33 @@
         actions.push({ label: $_('training.new_superset'), icon: 'add_link', value: 'new_ss' });
       }
     }
+    // A program that sets this exercise's rest decides it, so there is
+    // nothing to choose here then, nor when no rest starts by itself.
+    const rests = restOwner(ex);
+    if ($restTimerEnabled && $restAutoStart && $restAlert && rests.exercise_id != null && !(Number(rests.rest_sec) > 0)) {
+      const time = _restLabel(restLength(rests, $restPerExercise, $restDuration));
+      actions.push({ label: $_('training.rest_time_now', { values: { time } }), icon: 'timer', value: 'rest_time' });
+    }
     exActionsList = actions;
     exActionsOpen = true;
   }
+
+  // Rest Time: how long to rest for this exercise, every time you do it. In a
+  // superset the rest is between rounds and goes by the exercise that starts
+  // one, so that is the one it is kept for.
+  let restSheetOpen = false;
+  let restSheetEx = null;
+  function restOwner(ex) {
+    return ex.superset_id != null && ex.superset_size > 1
+      ? exercises.find(e => e.superset_id === ex.superset_id) || ex : ex;
+  }
+  $: _restLabel = (sec) => restLengthLabel(sec, (s) => $_('settings_workout.rest.duration_seconds', { values: { s } }));
+  $: restSheetOwn = ownRest(restSheetEx?.exercise_id, $restPerExercise);
+  $: restSheetActions = [0, ...REST_LENGTHS].map(sec => ({
+    label: sec ? _restLabel(sec) : $_('training.rest_time_default', { values: { time: _restLabel($restDuration) } }),
+    icon: sec === restSheetOwn ? 'radio_button_checked' : 'radio_button_unchecked',
+    value: sec,
+  }));
 
   function handleExAction(e) {
     const val = e.detail.value;
@@ -2294,6 +2318,10 @@
       case 'film': openVideoSheet(idx); break;
       case 'leave_ss': leaveSuperset(idx); break;
       case 'join_ss': joinPickerOpen = true; break;
+      case 'rest_time':
+        restSheetEx = exercises[idx] ? restOwner(exercises[idx]) : null;
+        restSheetOpen = !!restSheetEx;
+        break;
       case 'new_ss':
         newSsPicks = [];
         newSsPickerOpen = true;
@@ -3561,6 +3589,14 @@
     actions={exActionsList}
     on:select={handleExAction}
     on:cancel={() => exActionsOpen = false}
+  />
+
+  <!-- How long to rest for one exercise -->
+  <ActionSheet
+    bind:open={restSheetOpen}
+    title={$_('training.rest_time_for', { values: { name: restSheetEx?.exercise_name || '' } })}
+    actions={restSheetActions}
+    on:select={(e) => restPerExercise.update(cur => withOwnRest(cur, restSheetEx.exercise_id, e.detail.value))}
   />
 
   <!-- Join existing superset picker -->

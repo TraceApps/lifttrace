@@ -576,6 +576,18 @@ class SessionTest {
     }
 
     @Test
+    fun `an exercise's own rest beats the account's, and a plan's beats both`() {
+        val w = Session.parse(superset)!!
+        val settings = JSONObject("""{"restDuration":60,"restPerExercise":{"31":45,"32":45,"33":180}}""")
+        assertEquals(180, Session.restFor(w, "a3", settings))
+        assertEquals(120, Session.restFor(w, "a2", settings))
+        // As text, and with nothing usable in it.
+        assertEquals(180, Session.restFor(w, "a3", JSONObject().put("restDuration", 60).put("restPerExercise", "{\"33\":180}")))
+        assertEquals(60, Session.restFor(w, "a3", JSONObject("""{"restDuration":60,"restPerExercise":{"33":0}}""")))
+        assertEquals(60, Session.restFor(w, "a3", JSONObject("""{"restDuration":60,"restPerExercise":"x"}""")))
+    }
+
+    @Test
     fun `the rest timer stays off until the account turns it on`() {
         assertFalse(Session.restEnabled(null))
         assertFalse(Session.restEnabled(JSONObject("{}")))

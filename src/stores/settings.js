@@ -352,8 +352,8 @@ export const restAlertToneId  = createSettingStore('restAlertToneId',  'classic'
 // through Do Not Disturb). Opt-in, since an alarm-loud beep is startling if
 // you did not ask for it.
 export const restAlertOutput  = createSettingStore('restAlertOutput',  'notification');
-// Per-exercise rest memory (map of exercise_id -> seconds). Auto-populated each
-// time the timer runs to completion; overrides the global restDuration when present.
+// The rest chosen for one exercise in its Diary menu (map of exercise_id ->
+// seconds). Beats restDuration; a program's own rest beats both (rest-length.js).
 export const restPerExercise  = createSettingStore('restPerExercise',  {});
 
 // Notifications

@@ -77,7 +77,7 @@ test('there is a lead-in, it can be skipped, and stopping inside it records noth
 });
 
 test('starting a hold stops the rest countdown, and cues honour the rest alert settings', () => {
-  assert.match(store, /stopRest\(false\)/);
+  assert.match(store, /stopRest\(\)/);
   const rest = read('../src/stores/restTimer.js');
   const cue = rest.slice(rest.indexOf('export function playTimerCue'));
   assert.match(cue.slice(0, 700), /get\(restAlertTone\)/);

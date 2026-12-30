@@ -233,10 +233,11 @@ object Pairing {
     /**
      * Only what the watch actually reads. The settings a LiftTrace account
      * holds include API keys, a radio password and notification tokens, and
-     * none of that has any business sitting on a wrist: four values decide how
-     * this app behaves, so four values are what it keeps.
+     * none of that has any business sitting on a wrist: these few values decide
+     * how this app behaves, so they are all it keeps.
      */
-    private val KEPT_SETTINGS = listOf("restDuration", "restAutoStart", "restTimerEnabled", "weightUnit")
+    private val KEPT_SETTINGS =
+        listOf("restDuration", "restPerExercise", "restAutoStart", "restTimerEnabled", "weightUnit")
 
     fun putSettings(ctx: Context, settings: JSONObject) {
         val kept = JSONObject()

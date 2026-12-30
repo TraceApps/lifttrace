@@ -30,7 +30,7 @@ export async function resetUserState() {
   await Promise.allSettled([
     import('../stores/settings.js').then(m => m.reloadSettingStores({ force: true })),
     import('../stores/workout.js').then(m => m.resetWorkoutState()),
-    import('../stores/restTimer.js').then(m => m.stopRest(false)),
+    import('../stores/restTimer.js').then(m => m.stopRest()),
     import('../stores/holdTimer.js').then(m => m.cancelHold()),
     import('../stores/workoutTimer.js').then(m => m.resetTimer()),
     import('../stores/player.js').then(m => m.clearQueue()),

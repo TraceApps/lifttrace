@@ -1,6 +1,6 @@
 import { writable, get } from 'svelte/store';
 import { _ } from 'svelte-i18n';
-import { restAlert, restAlertVibrate, restAlertTone, restAlertToneId, restAlertOutput, restPerExercise, weightUnit, notifLocalEnabled, notifRestTimer } from './settings.js';
+import { restAlert, restAlertVibrate, restAlertTone, restAlertToneId, restAlertOutput, weightUnit, notifLocalEnabled, notifRestTimer } from './settings.js';
 import { getTone } from '../lib/restTones.js';
 import { isNative } from '../lib/platform.js';
 import { restLeftMs, pausedRest, resumedRest, extendedRest, restFromWire, REST_ADD_SEC } from '../lib/rest-state.js';
@@ -494,7 +494,7 @@ async function _finish() {
   // playing), and an indiscriminate cancel here would dismiss the
   // notification before the user even sees it. Manual stop / skip-set
   // paths still cancel as normal.
-  setTimeout(() => stopRest(false, { keepNativeNotif: true }), 700);
+  setTimeout(() => stopRest({ keepNativeNotif: true }), 700);
 }
 
 // ── Tick loop (for UI updates only, NOT authoritative) ─────────────────────
@@ -651,7 +651,7 @@ function _adopt(theirs, at, { fromNative = false } = {}) {
     _watchPaused = !r.stop && !!r.state?.paused;
   }
   if (r.stop) {
-    if (get(restTimer)) stopRest(false, { fromWatch: true });
+    if (get(restTimer)) stopRest({ fromWatch: true });
     else if (!fromNative) _shade(null, at);
     return;
   }
@@ -718,12 +718,7 @@ export async function syncRest() {
  * Returns the rest, or null when none was started.
  */
 export function startRest({ exerciseId, exerciseName, durationSec, date, next } = {}) {
-  // Prefer per-exercise memory if caller didn't specify
-  let total = durationSec;
-  if (total == null && exerciseId != null) {
-    const memory = get(restPerExercise) || {};
-    if (memory[exerciseId]) total = memory[exerciseId];
-  }
+  const total = durationSec;
   if (total == null || total <= 0) return null;
   if (!get(restAlert)) return null;
 
@@ -829,7 +824,7 @@ export function resumeRest() {
   const state = get(restTimer);
   if (!state || !state.paused) return;
   const next = resumedRest(state);
-  if (next.endTime <= Date.now()) { stopRest(false); return; }
+  if (next.endTime <= Date.now()) { stopRest(); return; }
   restTimer.set(next);
   _persist(next);
   _scheduleBeeps(next.endTime);
@@ -840,16 +835,7 @@ export function resumeRest() {
   _startTick();
 }
 
-export function stopRest(rememberIfFull = true, opts = {}) {
-  const { keepNativeNotif = false, fromWatch = false } = opts;
-  const state = get(restTimer);
-  // Write back per-exercise memory on natural finish (or skip > 0 remaining)
-  if (rememberIfFull && state && state.exerciseId != null && state.total > 0) {
-    const memory = get(restPerExercise) || {};
-    if (memory[state.exerciseId] !== state.total) {
-      restPerExercise.set({ ...memory, [state.exerciseId]: state.total });
-    }
-  }
+export function stopRest({ keepNativeNotif = false, fromWatch = false } = {}) {
   restTimer.set(null);
   restRemaining.set(0);
   _persist(null);

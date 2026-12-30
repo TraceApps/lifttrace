@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A rest time for each exercise.** An exercise's ⋮ menu in the Diary has Rest Time: pick a length and the rest timer uses it for that exercise from then on, on the watch too, or go back to the default. A rest set in a program still comes first, and in a superset it's the rest between rounds. Settings said rest times were remembered per exercise, but they never were. Thanks @wretchedxx for the suggestion ([discussion #152](https://github.com/TraceApps/lifttrace/discussions/152)).
+
 ---
 
 ## [1.5.0-dev07] - 2026-12-27 (pre-release)

@@ -21,7 +21,7 @@ test('a rest adopted from the watch is not echoed back to it', () => {
   const src = read('../src/stores/restTimer.js');
   // The echo would carry a newer stamp and beat whatever either device does
   // next, which is how a skipped rest restarts itself.
-  assert.match(src, /stopRest\(false, \{ fromWatch: true \}\)/);
+  assert.match(src, /stopRest\(\{ fromWatch: true \}\)/);
   assert.match(src, /if \(!fromWatch\) _tellWatch\(null\)/);
 });
 

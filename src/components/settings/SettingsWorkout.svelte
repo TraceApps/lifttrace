@@ -10,6 +10,7 @@
     bodyStatsVisible, autoGenerateWarmups, trackRpe, restAlertToneId,
     caloriesBurnedEnabled, restAlertOutput,
   } from '../../stores/settings.js';
+  import { REST_LENGTHS, restLengthLabel } from '../../lib/rest-length.js';
   import { isNative } from '../../lib/platform.js';
   import { REST_TONES } from '../../lib/restTones.js';
   import { LtApi } from '../../lib/api.js';
@@ -224,11 +225,11 @@
           <div class="setting-row">
             <div class="setting-label-group">
               <span class="setting-label">{$_('settings_workout.rest.duration')}</span>
-              <span class="setting-hint">{$_('settings_workout.rest.duration_desc')}</span>
+              <span class="setting-hint">{$_('settings_workout.rest.duration_hint')}</span>
             </div>
             <select class="form-select-sm" bind:value={$restDuration}>
-              {#each [30,45,60,75,90,120,150,180,240,300] as s}
-                <option value={s}>{s >= 60 ? `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}` : $_('settings_workout.rest.duration_seconds', { values: { s } })}</option>
+              {#each REST_LENGTHS as s}
+                <option value={s}>{restLengthLabel(s, (n) => $_('settings_workout.rest.duration_seconds', { values: { s: n } }))}</option>
               {/each}
             </select>
           </div>

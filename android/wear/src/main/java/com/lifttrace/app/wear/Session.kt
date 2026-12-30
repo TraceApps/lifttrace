@@ -708,12 +708,25 @@ object Session {
 
     /**
      * How long to rest after that set: what the plan puts on the exercise you
-     * are about to do, or the account's own rest length. Both are the phone's
-     * rule, so a programme's three minutes on squats is three minutes here.
+     * are about to do, the length chosen for that exercise, or the account's
+     * own rest length. The phone's rule (src/lib/rest-length.js), so a
+     * programme's three minutes on squats is three minutes here.
      */
     fun restFor(workout: Workout, exerciseUuid: String, settings: JSONObject?): Int {
-        val own = upNext(workout, exerciseUuid)?.restSec ?: 0
-        return if (own > 0) own else restSeconds(settings)
+        val next = upNext(workout, exerciseUuid)
+        val own = next?.restSec ?: 0
+        if (own > 0) return own
+        val chosen = next?.let { ownRest(it.exerciseId, settings) } ?: 0
+        return if (chosen > 0) chosen else restSeconds(settings)
+    }
+
+    /** The rest chosen for one exercise in the phone's Diary, or 0. */
+    private fun ownRest(exerciseId: Int, settings: JSONObject?): Int {
+        val raw = settings?.opt("restPerExercise")
+        val map = raw as? JSONObject
+            ?: (raw as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            ?: return 0
+        return map.optInt(exerciseId.toString(), 0).takeIf { it in 5..3600 } ?: 0
     }
 
     // ── Words and numbers ────────────────────────────────────────────────
