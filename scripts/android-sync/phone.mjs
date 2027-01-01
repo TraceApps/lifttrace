@@ -2504,7 +2504,9 @@ const scenarios = {
     await auth.loadAuthState();
     return {
       afterSignOut,
-      athleteServer: (await web('phone', 'GET', '/api/settings')).radioPassword ?? null,
+      // The phone's own session ended with Sign Out: read with another of the account's.
+      athleteServer: (await web('phoneElsewhere', 'GET', '/api/settings')).radioPassword ?? null,
+      phoneSessionEnded: await web('phone', 'GET', '/api/settings').then(() => false, (e) => / 401 /.test(e.message)),
       coachLocal: get(st.forceMobileLayout),
     };
   },

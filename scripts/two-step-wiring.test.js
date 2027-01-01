@@ -44,9 +44,11 @@ test('a pending token is never a session: its own key, and typed tokens refused'
   assert.match(mw, /if \(!\(payload && typeof payload === 'object' && payload\.typ == null\)\) return null;/);
   assert.match(mw, /const \{ session, ended \} = checkSession\(payload\);/);
   // The bearer, and the cookie (or the native image loader's _lt_t).
-  assert.match(mw, /req\.user = _session\(jwt\.verify\(bearer, JWT_SECRET\)\)/);
-  assert.match(mw, /req\.user = _session\(jwt\.verify\(token, JWT_SECRET\)\)/);
-  assert.equal([...mw.matchAll(/jwt\.verify\(/g)].length, 3, 'the bearer check, the bearer and the cookie: no other');
+  assert.match(mw, /req\.user = _session\(jwt\.verify\(bearer, JWT_SECRET\), bearer\)/);
+  assert.match(mw, /req\.user = _session\(jwt\.verify\(token, JWT_SECRET\), token\)/);
+  // Sign Out (endRequestSession) reads a token too, to end it: never a typed one.
+  assert.match(mw, /try \{ payload = jwt\.verify\(token, JWT_SECRET\); \} catch \{ continue; \}\s*if \(!\(payload && typeof payload === 'object' && payload\.typ == null\)\) continue;/);
+  assert.equal([...mw.matchAll(/jwt\.verify\(/g)].length, 4, "the bearer check, the bearer, the cookie and Sign Out's: no other");
 });
 
 test('every password sign-in screen shows the second step', () => {

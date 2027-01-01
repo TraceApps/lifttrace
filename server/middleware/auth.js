@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import db from '../db.js';
 import { sessionVersion, checkSession } from '../lib/session-version.js';
+import { endSession, sessionEnded } from '../lib/ended-sessions.js';
 import { resolveSessionSecret, isWeakTokenKey, isWeakRecoveryToken } from '../lib/session-secret.js';
 
 // In production, refuse to start without an explicit JWT_SECRET.
@@ -57,10 +59,13 @@ export function userMgmtActive() {
  * (lib/session-version.js). `authTime`: when the person last signed in, for
  * a session given again without a sign-in (a password change, Sign Out
  * Everywhere), so it never counts as a fresh sign-in (lib/link-grant.js).
+ * `jti`: a random id, so two sign-ins of one account in the same second are
+ * two sessions, and Sign Out on one device (lib/ended-sessions.js) never
+ * ends the other.
  */
 export function signToken(user, { authTime = null } = {}) {
   const hours = _resolveSessionHours();
-  const claims = { id: user.id, username: user.username, role: user.role, sv: sessionVersion(user.id) };
+  const claims = { id: user.id, username: user.username, role: user.role, sv: sessionVersion(user.id), jti: crypto.randomBytes(16).toString('hex') };
   if (Number.isFinite(authTime)) claims.auth_time = authTime;
   return jwt.sign(claims, JWT_SECRET, { expiresIn: `${hours}h` });
 }
@@ -74,13 +79,15 @@ export function sessionMaxAge() {
 // with a key of its own, so this is a second lock) is no session
 // (nutritrace#222). Nor is one whose account signed every session out
 // since it was made (lib/session-version.js), whichever way it came (the
-// header, the cookie, or an image address's _lt_t): `_ended` notes that, so
-// the answer can say so.
+// header, the cookie, or an image address's _lt_t), or one that Sign Out
+// ended (`token` is listed in lib/ended-sessions.js): `_ended` notes that,
+// so the answer can say so.
 let _ended = false;
-function _session(payload) {
+function _session(payload, token) {
   if (!(payload && typeof payload === 'object' && payload.typ == null)) return null;
   const { session, ended } = checkSession(payload);
   if (ended) _ended = true;
+  if (session && sessionEnded(token)) { _ended = true; return null; }
   return session;
 }
 
@@ -123,7 +130,7 @@ export function authenticate(req, res, next) {
   const bearer = auth?.startsWith('Bearer ') ? auth.slice(7) : null;
   if (bearer && _ours(bearer)) {
     req.authVia = 'bearer';
-    try { req.user = _session(jwt.verify(bearer, JWT_SECRET)); } catch { req.user = null; }
+    try { req.user = _session(jwt.verify(bearer, JWT_SECRET), bearer); } catch { req.user = null; }
     req.sessionEnded = _ended;
     return next();
   }
@@ -142,12 +149,31 @@ export function authenticate(req, res, next) {
   }
   if (!token) { req.user = null; req.sessionEnded = false; return next(); }
   try {
-    req.user = _session(jwt.verify(token, JWT_SECRET));
+    req.user = _session(jwt.verify(token, JWT_SECRET), token);
   } catch {
     req.user = null;
   }
   req.sessionEnded = _ended;
   next();
+}
+
+/**
+ * Sign Out: ends the session this request came with at the server
+ * (lib/ended-sessions.js), in the header (the Android app, the watch) and
+ * in the cookie (a browser) alike; the Android app's HTTP layer can carry
+ * both. Only a session of ours that is still good is listed: anything else
+ * (no token, someone else's, one that ran out) is left alone, and Sign Out
+ * answers ok all the same.
+ */
+export function endRequestSession(req) {
+  const auth = req.headers.authorization;
+  for (const token of [auth?.startsWith('Bearer ') ? auth.slice(7) : null, req.cookies?.lt_token]) {
+    if (!token) continue;
+    let payload = null;
+    try { payload = jwt.verify(token, JWT_SECRET); } catch { continue; }
+    if (!(payload && typeof payload === 'object' && payload.typ == null)) continue;
+    try { endSession(token, payload); } catch (e) { console.warn('[sessions] Sign Out could not end the session at the server:', e?.message || e); }
+  }
 }
 
 /** What a request whose session was signed out is told, beside the 401. */

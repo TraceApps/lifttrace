@@ -313,8 +313,9 @@ test('an email not confirmed yet is still unconfirmed after a restore', { skip }
 // (lib/session-version.js); and short-lived or server-kept tables.
 // Minutes-to-days state: sign-in hand-offs, link grants
 // (lib/link-grant.js), replay keys of creates (lib/create-keys.js),
-// and the server's own deletion records.
-const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'create_keys', 'oidc_link_grants']);
+// which sessions Sign Out ended (lib/ended-sessions.js), and the server's
+// own deletion records.
+const NOT_BACKED_UP = new Set(['oauth_state', 'sync_deletions', 'create_keys', 'oidc_link_grants', 'ended_sessions']);
 const NOT_RESTORED = new Set([...NOT_BACKED_UP, 'password_reset_tokens']);
 const LEFT_TO_TRIGGER = {
   updated_at: ['ai_chat_history', 'body_stats_log', 'excused_days', 'exercises', 'program_assignments', 'programs', 'user_settings', 'workout_log', 'workout_templates', 'body_stat_media', 'set_media'],

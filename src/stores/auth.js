@@ -4,7 +4,7 @@ import { isNative, getServerUrl, apiUrl, setAuthToken, getAuthToken } from '../l
 import { clearPhotoBlobs } from '../lib/photo-blobs.js';
 import { setCoachingFromServer, loadCachedCoaching, clearCoaching } from './coaching.js';
 import { authPlan, signedOutAtLaunch, tokenClaims } from '../lib/auth-plan.js';
-import { responseJson, serverJson, readSession, webPageError } from '../lib/server-signin.js';
+import { responseJson, serverJson, readSession, webPageError, endServerSession } from '../lib/server-signin.js';
 import { deadlineSignal, SIGN_IN_CHECK_MS } from '../lib/request-deadline.js';
 import { say } from '../lib/say.js';
 
@@ -252,6 +252,10 @@ export async function logout() {
   try { await within((await import('./workout.js')).flushWorkoutSave(), 4000); } catch { /* nothing waiting */ }
   try { await within((await import('./settings.js')).flushSettingSaves(), 4000); } catch { /* nothing waiting */ }
   const leavingId = localStorage.getItem('wl:userId');
+  // The Android app's session and its server, read before the phone lets go
+  // of them below: the server is told to end that very session further down.
+  const leavingToken = isNative ? getAuthToken() : null;
+  const leavingServer = isNative ? getServerUrl() : null;
   if (isNative) {
     // Signed out at once, connection or not: nothing more goes up as this
     // account, no sync runs until someone signs in (its queued changes wait
@@ -337,8 +341,14 @@ export async function logout() {
       await clearOffline();
     } catch { /* nothing queued, or no database */ }
   }
+  // The session ends at the server, so a copy of it stops working
+  // (server/lib/ended-sessions.js). On Android the phone let go of it above,
+  // so it goes along by name; sent without it, the server had nothing to
+  // end. Offline it is skipped, and the session runs out on its own.
   try {
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    if (isNative) {
+      await endServerSession(leavingServer, leavingToken);
+    } else if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include', signal: AbortSignal.timeout?.(5000) });
     }
   } catch { /* the server's cookie goes with the jar on Android; on the web it expires */ }

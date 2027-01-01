@@ -227,6 +227,37 @@ export async function accountFor(url, token) {
   return data.user;
 }
 
+/**
+ * Ends a session at its server (POST /api/auth/logout, which lists it in
+ * server/lib/ended-sessions.js), for the ways of leaving that only dropped
+ * it from this device: Disconnect, and a Connect given up part way. A copy
+ * of the token stops working too. Best effort and never in the way:
+ * offline, or with a server that doesn't answer in a few seconds, leaving
+ * goes on and the session runs out on its own. True when the server said ok.
+ */
+export async function endServerSession(url, token, { waitMs = 4000 } = {}) {
+  if (!url || !token || token === 'local') return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  let timer = null;
+  try {
+    const http = await _http();
+    const sent = Promise.resolve(http.post({
+      url: `${url}/api/auth/logout`,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      data: {},
+      connectTimeout: waitMs,
+      readTimeout: waitMs,
+    }));
+    sent.catch(() => {}); // an answer after the wait is nobody's to handle
+    const res = await Promise.race([sent, new Promise((r) => { timer = setTimeout(() => r(null), waitMs); })]);
+    return !!res && _ok(res);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** The SSO sign-in page for the app's browser hand-off (lib/oidc-app-handoff.js). */
 export async function ssoSignInUrl(url, providerId) {
   const { appChallengeParam } = await import('./oidc-app-handoff.js');
@@ -384,7 +415,10 @@ export async function leaveServer({ leaving = () => {} } = {}) {
   if (!(await settleQueuedChanges('disconnect'))) return false;
   leaving();
   await setLocalOwner();
-  const { setServerUrl, setAuthToken, setNativeMode } = await import('./platform.js');
+  const { setServerUrl, setAuthToken, setNativeMode, getServerUrl, getAuthToken } = await import('./platform.js');
+  // The session ends at the server too, not only on this device
+  // (endServerSession above: best effort, offline it is skipped).
+  await endServerSession(getServerUrl(), getAuthToken());
   setServerUrl(null);
   setAuthToken(null);
   setNativeMode('local');

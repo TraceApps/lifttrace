@@ -104,6 +104,8 @@ async function startServer({ accounts = true, env = {} } = {}) {
     member = await call(admin.token, 'POST', '/api/auth/register', { username: 'athlete', password: 'Str0ng-Pass-88!y', role: 'member', coach_id: admin.user.id });
   } catch (e) { stop(); throw e; }
   const memberToken = jwt.sign({ id: member.user.id, username: member.user.username, role: member.user.role }, SECRET, { expiresIn: '1h' });
+  // The same account signed in somewhere else: still good after the phone signs out.
+  const memberElsewhere = jwt.sign({ id: member.user.id, username: member.user.username, role: member.user.role, jti: 'elsewhere' }, SECRET, { expiresIn: '1h' });
   const expired = jwt.sign({ id: member.user.id, username: member.user.username, role: member.user.role, exp: Math.floor(Date.now() / 1000) - 60 }, SECRET);
   // The member was created with the admin as their coach (a request); the
   // member accepts it, so the admin is their coach as before.
@@ -112,7 +114,7 @@ async function startServer({ accounts = true, env = {} } = {}) {
     await call(memberToken, 'POST', `/api/coaching/pairings/${requests[0].id}/accept`, {});
   } catch (e) { stop(); throw e; }
   return {
-    base, call, tokens: { other: admin.token, phone: memberToken, expired }, memberId: member.user.id, adminId: admin.user.id, dbPath: join(dir, 'app.db'),
+    base, call, tokens: { other: admin.token, phone: memberToken, phoneElsewhere: memberElsewhere, expired }, memberId: member.user.id, adminId: admin.user.id, dbPath: join(dir, 'app.db'),
     stop,
   };
 }
@@ -676,7 +678,7 @@ test('the same user id on a server that can\'t say which it is is asked about, a
 
 test('signing out sends a setting changed just before, ends the session, and the next account\'s own values show at once', { skip, timeout: SCENARIO_MS }, async () => {
   const { out } = await scenario('signOutIn');
-  assert.deepEqual(out, { afterSignOut: { token: null, radio: '' }, athleteServer: 'athlete-radio-late', coachLocal: true });
+  assert.deepEqual(out, { afterSignOut: { token: null, radio: '' }, athleteServer: 'athlete-radio-late', phoneSessionEnded: true, coachLocal: true });
 });
 
 test('a program workout added while its phone-only program is on its way up is made once', { skip, timeout: SCENARIO_MS }, async () => {
