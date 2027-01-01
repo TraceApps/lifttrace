@@ -2809,8 +2809,6 @@
     },
     "email": {
       "title": "Confirmer ta nouvelle adresse e-mail",
-      "explain": "Saisis ton mot de passe pour la confirmer. D'ici là, les réinitialisations de mot de passe vont à ton ancienne adresse et le SSO ne se lie pas à ton compte avec celle-ci.",
-      "explain_sso": "Confirme-la dans les 15 minutes suivant la connexion. D'ici là, les réinitialisations vont à ton ancienne adresse et le SSO ne se lie pas avec celle-ci. Si cela remonte à plus longtemps, déconnecte-toi puis reconnecte-toi d'abord.",
       "confirm": "Confirmer l'e-mail",
       "confirmed": "E-mail confirmé"
     },
