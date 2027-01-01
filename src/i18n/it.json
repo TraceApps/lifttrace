@@ -2799,8 +2799,6 @@
     },
     "email": {
       "title": "Conferma la nuova email",
-      "explain": "Inserisci la password per confermarla. Fino ad allora, i ripristini della password vanno all'email precedente e il single sign-on non si collega al tuo account tramite questa.",
-      "explain_sso": "Confermala entro 15 minuti dall'accesso. Fino ad allora, i ripristini della password vanno all'email precedente e il single sign-on non si collega al tuo account tramite questa. Se è passato più tempo, esci e accedi di nuovo.",
       "confirm": "Conferma email",
       "confirmed": "Email confermata"
     },
