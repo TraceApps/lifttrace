@@ -281,6 +281,8 @@
   $: hasWarmups    = sets.some(s => s.warmup);
   $: firstWorking  = sets.find(s => !s.warmup);
   $: workingWeight = parseFloat(firstWorking?.weight ?? exercise.target_weight ?? 0) || 0;
+  // Empty at or below the empty bar: no ramp to add, so no button either.
+  $: warmupSets    = notReps || hasWarmups ? [] : generateWarmupSets(workingWeight, unit);
   // Working-set numbering skips warm-ups: W / W / W / 1 / 2 / 3
   function _workingSetNum(i) {
     let n = 0;
@@ -288,9 +290,8 @@
     return n;
   }
   function addWarmups() {
-    const generated = generateWarmupSets(workingWeight, unit);
-    if (generated.length === 0) return;
-    dispatch('update', { ...exercise, sets: [...generated, ...sets] });
+    if (warmupSets.length === 0) return;
+    dispatch('update', { ...exercise, sets: [...warmupSets, ...sets] });
   }
 
   function updateSet(setIdx, set) {
@@ -506,7 +507,7 @@
           <span class="material-symbols-rounded">add</span>
           {$_('training.add_set')}
         </button>
-        {#if !notReps && !hasWarmups && workingWeight > 0}
+        {#if warmupSets.length > 0}
           <button class="add-warmup-btn tap" on:click={addWarmups} title={$_('exercise_card.warmups_title')}>
             <span class="material-symbols-rounded">bolt</span>
             {$_('exercise_card.warmups')}
