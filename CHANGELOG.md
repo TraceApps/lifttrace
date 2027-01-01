@@ -255,6 +255,23 @@ First dev pre-release of the 1.5.0 minor. Two-step sign-in, excused days, sets t
 
 ---
 
+## [1.4.1] - 2027-01-01
+
+Security release, with the fixes that matter most from the 1.5.0 development builds. Update as soon as you can.
+
+> **Upgrade note.** If your server runs without `JWT_SECRET`, or with the value from the examples, everyone signs in once more after the update, and the Android app and the watch sign in again too. A server with its own long random `JWT_SECRET` keeps its sessions. If your server was reachable from the internet with a public secret, look over the accounts in Settings, Users after updating.
+
+### Security
+
+- **Sessions are no longer signed with a public value.** A server started without `JWT_SECRET`, or with the example value from the README, signed its sessions with a value anyone can read in the source, so anyone who could reach the server could sign themselves in as any account, an admin included. LiftTrace now makes its own secret the first time it starts, keeps it in `session-secret.key` next to the database, and treats every value from the examples as not set. Keys and tokens saved in Settings that the public value locked are locked again with the server's own. Reported by @furkan-arslan-sec.
+- **A name can no longer run script in someone else's browser.** A member's name, or the name of a program or an exercise, went into a few sentences as markup, so a member could make script run in a coach's or an admin's session (Coaching, Programs, the workout editor, Statistics, and the invite and reset pages). Names are always shown as plain text now. Reported by @ucsurf.
+- **An email an account set itself no longer links single sign-on.** With "link by verified email" on, an account could put someone else's address in its Profile and receive that person's first single sign-on. An address changed in Profile, or one the identity provider didn't vouch for, now links nothing: the person links the provider themselves in Profile, Linked Accounts.
+- **Invitations end with the admin who made them, and reset links end when the password changes.** An invitation made by an admin who was later removed or made a regular user no longer works, a password changed any other way ends the reset links already sent, and with password sign-in turned off a reset link no longer signs anyone in.
+- **A `RECOVERY_TOKEN` copied from the examples recovers nothing.** It counts as not set.
+- **Dependency updates.** Non-breaking updates to the packages with open advisories. `npm audit` reports 0 for the server and 0 for what the app itself uses; four advisories remain in build-only tools (`glob`, `minimatch`, `tar`), which the running app doesn't include.
+
+---
+
 ## [1.4.0] - 2026-10-16
 
 Minor release. Big themes: LiftTrace on your watch, offline mode for gyms with no signal, coaching that asks first and talks back (with a conversation and set videos), layouts made for foldables and tablets, and an Android sync rebuilt so accounts, offline edits and deletes stay right. Plus a large security round.
