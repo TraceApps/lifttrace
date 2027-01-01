@@ -288,9 +288,18 @@ test('an email not confirmed yet is still unconfirmed after a restore', { skip }
   const held = () => S.sql((d) => d.prepare('SELECT * FROM user_email_changes').all());
   S.sql((d) => d.prepare('DELETE FROM user_email_changes').run());
   await S.restore(filename);
-  assert.deepEqual(held(), [row]);
+  // Whether it was confirmed is kept too: here, not yet.
+  const kept = { ...row, confirmed_at: null, confirmed_email: null };
+  assert.deepEqual(held(), [kept]);
   await S.restore(filename);
-  assert.deepEqual(held(), [row], 'once');
+  assert.deepEqual(held(), [kept], 'once');
+  // One it has confirmed comes back confirmed: still the account's own word for its email.
+  S.sql((d) => d.prepare('UPDATE user_email_changes SET confirmed_at = 1767225700000, confirmed_email = email').run());
+  const confirmed = await S.backup();
+  S.sql((d) => d.prepare('DELETE FROM user_email_changes').run());
+  await S.restore(confirmed);
+  assert.deepEqual(held(), [{ ...row, confirmed_at: 1767225700000, confirmed_email: row.email }]);
+  S.sql((d) => d.prepare('UPDATE user_email_changes SET confirmed_at = NULL, confirmed_email = NULL').run());
   // A backup from before it was kept has none, and still restores.
   await S.uploadRestore(join(S.dir, 'backups', filename), (data) => { delete data.user_email_changes; });
   assert.deepEqual(held(), []);

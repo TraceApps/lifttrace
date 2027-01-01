@@ -11,6 +11,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **A rest time for each exercise.** An exercise's ⋮ menu in the Diary has Rest Time: pick a length and the rest timer uses it for that exercise from then on, on the watch too, or go back to the default. A rest set in a program still comes first, and in a superset it's the rest between rounds. Settings said rest times were remembered per exercise, but they never were. Thanks @wretchedxx for the suggestion ([discussion #152](https://github.com/TraceApps/lifttrace/discussions/152)).
 
+### Security
+
+- **The app's single sign-on link is only shown again to the browser that started the sign-in.** In the 1.5.0 dev builds the link back to the Android app was offered a second time to anyone who knew that sign-in's address, so a person who got someone to open a sign-in they had started could end up with that person's session. Servers with single sign-on set up were affected. Thanks @Cosmess for the report.
+- **Sessions are never signed with a value anyone can read.** A server started without `JWT_SECRET`, or with the placeholder from the examples, signed sessions with a public value, so anyone could sign in as an administrator. Such a server now makes its own secret the first time it starts and keeps it in `session-secret.key` next to the database; everyone signs in once more. Keys and tokens it had stored under the public value (single sign-on client secrets and the keys saved in Settings) are locked again with its own secret at the next start. Servers with their own `JWT_SECRET` were not affected and change nothing. The example values once shown for `RECOVERY_TOKEN` and `TOKEN_ENC_KEY` are treated the same way: a `RECOVERY_TOKEN` copied from an example no longer works for Locked Out? until you set your own. Thanks @furkan-arslan-sec for the report.
+- **Single sign-on never links itself to an account by an email the account set itself.** Confirming a changed email with your password proved the account was yours, not the address, so an account could name someone else's address and receive that person's first single sign-on. The same goes for an account made at first single sign-on with an email the provider didn't mark as verified. To use single sign-on with an email you added or changed yourself, link the provider in Profile > Linked Accounts. An email an account set and confirmed before this update can't be told apart from one it was given, so admins with single sign-on may want to look over the emails in User Management once. Thanks @zachariah-mithani, @abdelrahmanwesamgad, @Cosmess and @danielmarinhom for the reports.
+- **An invite only works while the admin who made it is still an admin.** An invite link kept working for its 7 days after the admin who made it was demoted or removed, so a former admin could come back through a link made earlier, as an admin if the invite said so. Invites from someone who is no longer an admin are refused and removed. A password reset link also stops working once the password is changed another way, and does nothing while password sign-in is turned off. Thanks @danielmarinhom for the report.
+
 ---
 
 ## [1.5.0-dev07] - 2026-12-27 (pre-release)
@@ -72,7 +79,7 @@ Sixth dev pre-release of the 1.5.0 minor: finish a workout when you choose, rest
 
 ### Security
 
-- **Names are always shown as plain text.** A name written as HTML, such as a member's, a program's or an exercise's, could change the page on a few screens, Coaching and Statistics among them.
+- **Names are always shown as plain text.** A name written as HTML, such as a member's, a program's or an exercise's, could change the page on a few screens, Coaching and Statistics among them. Thanks @ucsurf for the report.
 
 ---
 

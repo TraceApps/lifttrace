@@ -16,6 +16,7 @@ import { effectiveTimeZone, nextBackupAt, backupFileStamp, newestFirst } from '.
 import { logAfterRestore as logTwoStepAfterRestore } from '../lib/two-step.js';
 import { keepSessionVersions } from '../lib/session-version.js';
 import { sealStoredSecrets } from '../lib/secret-settings.js';
+import { relockStored } from '../lib/relock-stored.js';
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -490,9 +491,9 @@ function restoreFromZip(zip) {
     // An email changed and not confirmed yet: without its row, the restored
     // account's new address would count as confirmed.
     db.prepare('DELETE FROM user_email_changes').run();
-    const insEmailChange = db.prepare(`INSERT OR IGNORE INTO user_email_changes (user_id, email, previous_email, changed_at) VALUES (@user_id, @email, @previous_email, @changed_at)`);
+    const insEmailChange = db.prepare(`INSERT OR IGNORE INTO user_email_changes (user_id, email, previous_email, changed_at, confirmed_at, confirmed_email) VALUES (@user_id, @email, @previous_email, @changed_at, @confirmed_at, @confirmed_email)`);
     for (const c of (data.user_email_changes || []).filter(x => restoredUsers.has(x.user_id))) insEmailChange.run({
-      email: null, previous_email: null, changed_at: Date.now(), ...c,
+      email: null, previous_email: null, confirmed_at: null, confirmed_email: null, changed_at: Date.now(), ...c,
     });
 
     // What other apps and scripts use to reach this server, set up by hand:
@@ -545,6 +546,8 @@ function restoreFromZip(zip) {
   logTwoStepAfterRestore();
   // A backup from before TraceApps/cooktrace#92 holds secrets in the clear: stored encrypted.
   try { sealStoredSecrets(db); } catch (e) { logger.warn(`[secrets] not sealed after restore: ${e.message}`); }
+  // A backup from a server that ran on a public secret: locked with this one's own.
+  try { relockStored(db); } catch (e) { logger.warn(`[secrets] not locked again after restore: ${e.message}`); }
 }
 
 /**

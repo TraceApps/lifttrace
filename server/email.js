@@ -149,9 +149,8 @@ function fallbackUrl(url) {
   return `<p style="margin:20px 0 0;font-size:12px;color:#4A5268;text-align:center;word-break:break-all;">If the button above doesn't work, copy and paste this URL:<br/><a href="${_escapeHtml(url)}" style="color:#FF7433;text-decoration:none;">${_escapeHtml(url)}</a></p>`;
 }
 
-export async function sendPasswordReset(email, resetUrl) {
+export async function sendPasswordReset(email, resetUrl, user = null) {
   const origin = new URL(resetUrl).origin;
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
   const name = user?.nickname || user?.full_name || null;
   const body = `${greeting(name)}
     <p style="margin:0 0 10px;font-size:22px;font-weight:700;color:#FFFFFF;">Password reset requested</p>

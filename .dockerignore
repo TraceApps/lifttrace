@@ -9,3 +9,4 @@ android
 *.aab
 *.keystore
 **/two-step.key
+**/session-secret.key

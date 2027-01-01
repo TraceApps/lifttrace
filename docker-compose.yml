@@ -10,7 +10,8 @@ services:
     environment:
       - DB_PATH=/data/db/lifttrace.db
       - UPLOADS_PATH=/data/uploads
-      # Required if using user management — set a long random secret
+      # The secret sessions are signed with (openssl rand -base64 48). Unset,
+      # LiftTrace makes its own in session-secret.key next to the database.
       - JWT_SECRET=${JWT_SECRET}
       # Or mount a Swarm/Docker secret and set JWT_SECRET_FILE=/run/secrets/<name>
       # Optional: set to 1 only when browsers open the app over plain HTTP (no
