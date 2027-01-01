@@ -137,7 +137,9 @@ services:
     environment:
       DB_PATH: /data/db/lifttrace.db
       UPLOADS_PATH: /data/uploads
-      JWT_SECRET: change-me-to-a-long-random-string
+      # Sessions are signed with a key the server makes and keeps next to the database.
+      # To set your own (openssl rand -base64 48):
+      # JWT_SECRET: ""
     restart: unless-stopped
 ```
 
@@ -156,7 +158,9 @@ services:
       # Required
       DB_PATH: /data/db/lifttrace.db
       UPLOADS_PATH: /data/uploads
-      JWT_SECRET: change-me-to-a-long-random-string
+      # Sessions are signed with a key the server makes and keeps next to the database.
+      # To set your own (openssl rand -base64 48):
+      # JWT_SECRET: ""
 
       # Optional: SMTP for password reset / invite emails
       SMTP_HOST: smtp.example.com
@@ -183,7 +187,7 @@ services:
 | `DB_PATH` | Yes | `./lifttrace.db` | Path to SQLite database file |
 | `UPLOADS_PATH` | Yes | `./uploads` | Path for uploaded exercise images / GIFs / videos, avatars, and progress photos (`body-stats/` subdirectory) |
 | `UPDATE_CHECK` | No | unset | Set to `off` (or `0`, `false`, `no`) to stop the server asking GitHub about new releases for good, whatever Settings, Updates says; it also locks that setting. Unset, checks are off on a fresh install until setup or Settings, Updates turns them on. |
-| `JWT_SECRET` | Yes (prod) | `dev-secret` | Secret for signing JWT auth tokens — **change this**. Server refuses to start in production with the dev default. |
+| `JWT_SECRET` | Recommended | generated | Secret that sessions are signed with. Generate one with `openssl rand -base64 48`. Unset (or left at a value from the examples), LiftTrace makes its own the first time it starts and keeps it in `session-secret.key` next to the database (the `/data/db` volume). |
 | `TOKEN_ENC_KEY` | No | derived from `JWT_SECRET` | At-rest encryption key (AES-GCM, HKDF) for OIDC client secrets. By default we derive a key from `JWT_SECRET`, which means rotating `JWT_SECRET` invalidates every stored secret too. Set `TOKEN_ENC_KEY` explicitly if you want to rotate session tokens without forcing admins to re-enter OIDC client secrets. Use a long random string (e.g. `openssl rand -base64 48`). |
 | `PORT` | No | `3002` | Internal Express port (map to host in docker-compose) |
 | `LOG_LEVEL` | No | `info` | `error` \| `warn` \| `info` \| `debug`. Use `debug` for verbose request and sync output. |

@@ -1,4 +1,5 @@
 import express from 'express';
+import '../lib/link-grant.js'; // makes sure user_email_changes is there
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -347,6 +348,17 @@ function restoreFromZip(zip) {
     const insChat = db.prepare(`INSERT OR IGNORE INTO ai_chat_history (id,user_id,role,content,created_at) VALUES (@id,@user_id,@role,@content,@created_at)`);
     for (const m of data.ai_chat_history || []) insChat.run(m);
 
+    // An email an account set itself (lib/link-grant.js): without its row,
+    // the restored account's address would link single sign-on again.
+    try { db.prepare('DELETE FROM user_email_changes').run(); } catch {}
+    {
+      const ids = new Set(db.prepare('SELECT id FROM users').all().map((u) => u.id));
+      const insEmailChange = db.prepare(`INSERT OR IGNORE INTO user_email_changes (user_id, email, previous_email, changed_at, confirmed_at, confirmed_email) VALUES (@user_id, @email, @previous_email, @changed_at, @confirmed_at, @confirmed_email)`);
+      for (const c of (data.user_email_changes || []).filter((x) => ids.has(x?.user_id))) {
+        insEmailChange.run({ email: null, previous_email: null, confirmed_at: null, confirmed_email: null, changed_at: Date.now(), ...c });
+      }
+    }
+
     // OIDC providers: client_secret stays encrypted in the dump and is
     // round-tripped as-is. Restoring on a host with a different JWT_SECRET
     // (and no TOKEN_ENC_KEY override) will fail to decrypt — admin will
@@ -435,6 +447,7 @@ function dumpDatabase() {
     invite_tokens:       db.prepare('SELECT * FROM invite_tokens').all(),
     oidc_providers:      safe('SELECT * FROM oidc_providers'),
     user_oidc_links:     safe('SELECT * FROM user_oidc_links'),
+    user_email_changes:  safe('SELECT * FROM user_email_changes'),
   };
 }
 

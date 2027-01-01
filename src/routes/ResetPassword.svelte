@@ -1,4 +1,5 @@
 <script>
+  import { escapeHtml } from '../lib/escape-html.js';
   import { onMount } from 'svelte';
   import { push, querystring } from 'svelte-spa-router';
   import { currentUser } from '../stores/auth.js';
@@ -91,7 +92,7 @@
     {:else}
       {#if username}
         <p class="text-3" style="font-size:14px;text-align:center">
-          {@html $_('reset_password.set_for', { values: { username } })}
+          {@html $_('reset_password.set_for', { values: { username: escapeHtml(username) } })}
         </p>
       {/if}
 

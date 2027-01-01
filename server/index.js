@@ -60,6 +60,10 @@ import { adoptExistingPairings } from './lib/coaching.js';
 // Initialise DB (runs schema)
 import db from './db.js';
 
+// Stored keys and tokens that a public secret locked get this server's own (lib/relock-stored.js).
+import('./lib/relock-stored.js').then(({ relockStored }) => { relockStored(db); })
+  .catch(e => console.warn(`[secrets] not locked again: ${e.message}`));
+
 // Seed config from env vars
 seedSmtpFromEnv();
 seedAiFromEnv();

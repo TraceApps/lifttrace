@@ -99,7 +99,9 @@ services:
     environment:
       - DB_PATH=/data/db/lifttrace.db
       - UPLOADS_PATH=/data/uploads
-      - JWT_SECRET=change-me-to-a-long-random-string
+      # Sessions are signed with a key the server makes and keeps next to the database.
+      # To set your own (openssl rand -base64 48):
+      # - JWT_SECRET=
     restart: unless-stopped
 ```
 
@@ -123,7 +125,7 @@ The essentials. Full reference in [DEPLOY.md](DEPLOY.md), [.env.example](.env.ex
 |---|---|---|
 | `DB_PATH` | `./lifttrace.db` | SQLite database file path |
 | `UPLOADS_PATH` | `./uploads` | Uploaded exercise media directory |
-| `JWT_SECRET` | (required in prod) | JWT signing secret; server refuses to start in prod with the dev default |
+| `JWT_SECRET` | a generated `session-secret.key` next to the database | Secret that sessions are signed with. A long random string (`openssl rand -base64 48`). |
 | `TOKEN_ENC_KEY` | derived from `JWT_SECRET` | At-rest encryption key for OIDC client secrets |
 | `PORT` | `3002` | Server port inside the container (3003 before 1.3.0) |
 | `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `debug` |
