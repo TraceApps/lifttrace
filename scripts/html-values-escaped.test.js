@@ -32,9 +32,10 @@ test('every value in a sentence shown as HTML is escaped', () => {
     lines.forEach((line, i) => {
       const m = line.match(/\{@html \$_\([^)]*values:\s*\{(.*)\}\s*\}\s*\)\s*\}/);
       if (!m) return;
-      // Each value: an escapeHtml(…) call, alone or inside a template, or fixed markup.
+      // Each value: an escapeHtml(…) call, alone or inside a template, a number, a translated text, or fixed markup.
       const values = m[1];
-      const dynamic = values.replace(/(\$\{)?escapeHtml\((?:[^()]|\([^()]*\))*\)(\})?/g, '').replace(/'[^']*'/g, '');
+      // A number, or another translated text, carries no markup of a person's own.
+      const dynamic = values.replace(/\$\{Number\([^()]*\)\}/g, '').replace(/\$\{\$_\('[^']*'\)\}/g, '').replace(/(\$\{)?escapeHtml\((?:[^()]|\([^()]*\))*\)(\})?/g, '').replace(/'[^']*'/g, '');
       if (/\$\{|:\s*[A-Za-z_]|\{\s*[A-Za-z_]+\s*$|^\s*[A-Za-z_]+\s*$/.test(dynamic)) bad.push(`${p.slice(src.length + 1)}:${i + 1}`);
     });
   }
