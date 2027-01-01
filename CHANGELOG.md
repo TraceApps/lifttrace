@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **A rest time for each exercise.** An exercise's ⋮ menu in the Diary has Rest Time: pick a length and the rest timer uses it for that exercise from then on, on the watch too, or go back to the default. A rest set in a program still comes first, and in a superset it's the rest between rounds. Settings said rest times were remembered per exercise, but they never were. Thanks @wretchedxx for the suggestion ([discussion #152](https://github.com/TraceApps/lifttrace/discussions/152)).
 
+### Fixed
+
+- **No Warm-ups button when there is no warm-up to add.** With a first working set at or below the empty bar (20 kg or 45 lbs), tapping Warm-ups in the Diary did nothing. The button now shows only when the weight is high enough for a warm-up ([issue #192](https://github.com/TraceApps/lifttrace/issues/192)).
+
 ### Security
 
 - **The app's single sign-on link is only shown again to the browser that started the sign-in.** In the 1.5.0 dev builds the link back to the Android app was offered a second time to anyone who knew that sign-in's address, so a person who got someone to open a sign-in they had started could end up with that person's session. Servers with single sign-on set up were affected. Thanks @Cosmess for the report.
