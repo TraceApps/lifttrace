@@ -1,4 +1,5 @@
 <script>
+  import { escapeHtml } from '../lib/escape-html.js';
   import { onMount } from 'svelte';
   import { isTimedSet, fmtSetDuration } from '../lib/workout.js';
   import { push } from 'svelte-spa-router';
@@ -913,7 +914,7 @@
      assignment lands on the right user without a separate member-picker step. -->
 <Sheet open={showAssignProgram} on:close={() => showAssignProgram = false} title={$_('coaching.sheets.assign_program')}>
   <div class="prescribe-sheet">
-    <p class="hint">{@html $_('coaching.assign_hint', { values: { name: `<strong>${memberLabel(overview?.user)}</strong>` } })}</p>
+    <p class="hint">{@html $_('coaching.assign_hint', { values: { name: `<strong>${escapeHtml(memberLabel(overview?.user))}</strong>` } })}</p>
 
     <div class="field">
       <label>{$_('coaching.program_label')}</label>

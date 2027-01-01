@@ -8,3 +8,4 @@ android
 *.apk
 *.aab
 *.keystore
+**/session-secret.key

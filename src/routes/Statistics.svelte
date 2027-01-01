@@ -1,4 +1,5 @@
 <script>
+  import { escapeHtml } from '../lib/escape-html.js';
   import { onMount, onDestroy } from 'svelte';
   import { push, querystring } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
@@ -834,7 +835,7 @@
         {:else if !chartData.length}
           <div class="empty-state">
             <span class="material-symbols-rounded">info</span>
-            <p>{@html $_('statistics.no_sets', { values: { name: `<strong>${selectedExercise?.name}</strong>` } })}</p>
+            <p>{@html $_('statistics.no_sets', { values: { name: `<strong>${escapeHtml(selectedExercise?.name)}</strong>` } })}</p>
           </div>
         {:else}
           <div class="summary-row">

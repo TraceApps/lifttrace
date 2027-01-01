@@ -1,4 +1,5 @@
 <script>
+  import { escapeHtml } from '../lib/escape-html.js';
   import { onMount, onDestroy } from 'svelte';
   import { wideContent } from '../lib/wide.js';
   import { fmtSetDuration, parseDuration } from '../lib/workout.js';
@@ -478,7 +479,7 @@
         <p class="hint">{$_('program_detail.no_clients_hint')}</p>
       </div>
     {:else}
-      <p class="hint">{@html $_('program_detail.assign_hint', { values: { name: `<strong>${program?.name ?? ''}</strong>` } })}</p>
+      <p class="hint">{@html $_('program_detail.assign_hint', { values: { name: `<strong>${escapeHtml(program?.name)}</strong>` } })}</p>
       {#each assignMembers as m (m.id)}
         <button class="assign-row" on:click={() => assignTo(m.id)} disabled={assigning}>
           <div class="avatar">{(m.full_name || m.username || '?')[0].toUpperCase()}</div>

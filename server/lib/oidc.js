@@ -10,6 +10,7 @@
  * secrets are stored encrypted via server/lib/token-crypto.js.
  */
 import { Issuer, generators, custom } from 'openid-client';
+import { emailSetByAccount, noteUnvouchedEmail } from './link-grant.js';
 
 // openid-client v5.7.x defaults outgoing HTTP requests to a 3500ms timeout,
 // which is too tight in practice — first-time Authentik / Keycloak / Authelia
@@ -234,7 +235,17 @@ export function resolveUser(provider, claims) {
     : !!provider.auto_register;
 
   if (email && emailVerified && autoLink) {
-    const localByEmail = db.prepare(`SELECT * FROM users WHERE email = ?`).get(email);
+    // Among accounts with this email, one that didn't set it itself comes
+    // first: an account naming someone else's address never stands in the
+    // way of the account the address belongs to.
+    const withEmail = db.prepare(`SELECT * FROM users WHERE email = ? ORDER BY id`).all(email);
+    const localByEmail = withEmail.find((u) => !emailSetByAccount(u)) || withEmail[0];
+    // An email the account set itself links nothing: the account could name
+    // someone else's address and receive that person's first single sign-on
+    // (lib/link-grant.js). They link it themselves.
+    if (localByEmail && emailSetByAccount(localByEmail)) {
+      throw new Error(`Your ${provider.display_name || 'OIDC'} account matches a LiftTrace account that set this email itself. If the account is yours, sign in the way you usually do and link this provider from Profile, Linked Accounts. Otherwise ask an administrator to invite you.`);
+    }
     if (localByEmail) {
       db.prepare(
         `INSERT INTO user_oidc_links (user_id, oidc_provider_id, oidc_sub, email_verified, last_login_at)
@@ -271,6 +282,7 @@ export function resolveUser(provider, claims) {
       `INSERT INTO user_oidc_links (user_id, oidc_provider_id, oidc_sub, email_verified, last_login_at)
        VALUES (?, ?, ?, ?, datetime('now'))`
     ).run(newUser.id, provider.id, sub, emailVerified ? 1 : 0);
+    if (emailVal && !emailVerified) noteUnvouchedEmail(newUser.id, emailVal);
     return { user: newUser, created: true, linked: true };
   }
 
